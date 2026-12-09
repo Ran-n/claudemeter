@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.315492
-+ Revised: 	2026/12/09 17:54:23.747892
++ Revised: 	2026/12/09 23:23:53.161027
 */
 
 use std::sync::Mutex;
@@ -115,12 +115,27 @@ fn failures_are_named_for_the_user() {
 }
 
 #[test]
-fn the_account_carries_the_linked_api_organisation() {
-    let http = FakeHttp::new(vec![Ok(PROFILE.to_vec()), Ok(ACCOUNT.to_vec())]);
-    let account = client(vec![token("t")], http.clone()).account().unwrap();
-    assert_eq!(account.api_org.map(|org| org.name).as_deref(), Some("Ada's Individual Org"));
+fn the_account_carries_the_linked_api_organisation_and_its_balance() {
+    let http = FakeHttp::new(vec![Ok(PROFILE.to_vec()), Ok(ACCOUNT.to_vec()), Ok(PREPAID.to_vec())]);
+    let org = client(vec![token("t")], http.clone()).account().unwrap().api_org.unwrap();
+    assert_eq!(org.name, "Ada's Individual Org");
+    assert_eq!(org.balance, Some(Money { minor: 10000, currency: "USD".to_owned(), exponent: 2 }));
     let urls: Vec<String> = http.asked().into_iter().map(|(url, _)| url).collect();
-    assert_eq!(urls, ["https://api.test/api/oauth/profile", "https://api.test/api/oauth/account"]);
+    assert_eq!(
+        urls,
+        [
+            "https://api.test/api/oauth/profile",
+            "https://api.test/api/oauth/account",
+            "https://api.test/api/oauth/organizations/00000000-0000-4000-8000-000000000002/prepaid/credits",
+        ]
+    );
+}
+
+#[test]
+fn without_the_balance_the_linked_organisation_still_shows() {
+    let http = FakeHttp::new(vec![Ok(PROFILE.to_vec()), Ok(ACCOUNT.to_vec()), Err(HttpError::Status(404))]);
+    let org = client(vec![token("t")], http).account().unwrap().api_org.unwrap();
+    assert_eq!((org.name.as_str(), org.balance), ("Ada's Individual Org", None));
 }
 
 #[test]
@@ -137,3 +152,4 @@ fn the_client_name_is_claude_codes() {
 
 const PROFILE: &[u8] = include_bytes!("../../tests/fixtures/profile.json");
 const ACCOUNT: &[u8] = include_bytes!("../../tests/fixtures/account.json");
+const PREPAID: &[u8] = include_bytes!("../../tests/fixtures/prepaid.json");

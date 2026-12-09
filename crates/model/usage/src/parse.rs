@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.581684
-+ Revised: 	2026/12/09 17:54:23.904718
++ Revised: 	2026/12/09 23:23:53.225742
 */
 
 //! Reads the service's JSON field by field, so a missing, null or renamed field costs only that
@@ -46,8 +46,24 @@ pub fn parse_linked_org(bytes: &[u8]) -> Result<Option<LinkedOrg>, UsageError> {
     let root = object(bytes)?;
     let Some(memberships) = root["memberships"].as_array() else { return Ok(None) };
     Ok(memberships.iter().find(|membership| is_api_only(&membership["organization"])).and_then(|membership| {
-        Some(LinkedOrg { name: text(&membership["organization"]["name"])?, linked_at: time(&membership["created_at"]) })
+        let organization = &membership["organization"];
+        Some(LinkedOrg {
+            uuid: text(&organization["uuid"]).filter(|uuid| is_uuid(uuid)),
+            name: text(&organization["name"])?,
+            linked_at: time(&membership["created_at"]),
+            balance: None,
+        })
     }))
+}
+
+/// Prepaid credits JSON (`/api/oauth/organizations/{org}/prepaid/credits`) into the balance.
+pub fn parse_prepaid_balance(bytes: &[u8]) -> Result<Option<Money>, UsageError> {
+    Ok(money(&object(bytes)?["balance"]["money"]))
+}
+
+/// Only a plain id goes into a request path.
+fn is_uuid(text: &str) -> bool {
+    text.len() == 36 && text.chars().all(|c| c.is_ascii_hexdigit() || c == '-')
 }
 
 fn is_api_only(organization: &Value) -> bool {

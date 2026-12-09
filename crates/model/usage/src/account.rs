@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.267777
-+ Revised: 	2026/12/09 17:54:23.592011
++ Revised: 	2026/12/09 23:23:53.094830
 */
 
 //! Who is signed in and on which plan.
@@ -48,9 +48,13 @@ fn multiple(tier: &str) -> Option<u32> {
 /// The API (Console) organisation linked to the account, whose API credits the plan tops up.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LinkedOrg {
+    /// The service's id, to ask for its balance; never shown.
+    pub uuid: Option<String>,
     pub name: String,
     /// When the account joined it, which claude.ai shows as "Linked".
     pub linked_at: Option<chrono::DateTime<chrono::Utc>>,
+    /// Its prepaid API credit balance, when the service gave it.
+    pub balance: Option<crate::Money>,
 }
 
 /// The signed-in account; every part is optional because the service may leave any out.

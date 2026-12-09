@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/09 22:47:57.872017
++ Revised: 	2026/12/09 23:23:53.320628
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -55,6 +55,7 @@ texts! {
     ResetUseBy => "Use by {}", "Úsalo antes del {}";
     ApiCreditsTitle => "API credits", "Créditos de API";
     ApiLinked => "Linked {}", "Vinculada el {}";
+    ApiBalance => "{} in credits", "{} en créditos";
     BreakdownTitle => "This week by where you used Claude", "Esta semana según dónde usaste Claude";
     PlanNameFree => "Free", "Gratuito";
     PlanTimes => "{}× usage", "{}× de uso";

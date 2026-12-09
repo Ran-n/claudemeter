@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:49:23.053928
-+ Revised: 	2026/12/09 22:47:55.824702
++ Revised: 	2026/12/09 23:23:53.288049
 */
 
 //! The usage screen's groups below the limits: extra-usage credits, limit resets, the linked API
@@ -83,6 +83,8 @@ fn reset_row(language: Language, grant: &ResetGrant, clock: Clock, cx: &App) -> 
 pub fn api_org(language: Language, org: &LinkedOrg, clock: Clock, cx: &App) -> AnyElement {
     let muted = cx.theme().muted_foreground;
     let linked = org.linked_at.map(|at| tr_with(language, Text::ApiLinked, &[&format_date(language, clock.local(at))]));
+    let balance =
+        org.balance.as_ref().map(|money| tr_with(language, Text::ApiBalance, &[&format_money(language, money)]));
     group(cx)
         .child(section_title(tr(language, Text::ApiCreditsTitle), cx))
         .child(
@@ -91,6 +93,7 @@ pub fn api_org(language: Language, org: &LinkedOrg, clock: Clock, cx: &App) -> A
                 .flex_col()
                 .gap_0p5()
                 .child(div().text_sm().child(org.name.clone()))
+                .children(balance.map(|line| div().text_sm().font_weight(FontWeight::MEDIUM).child(line)))
                 .children(linked.map(|line| div().text_xs().text_color(muted).child(line))),
         )
         .into_any_element()

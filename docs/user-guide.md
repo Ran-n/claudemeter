@@ -53,8 +53,9 @@ The window is wide and low. The tabs along the top are **Usage**, **Credits**, *
 - **Limit resets:** resets your plan has granted (for example for a new model's launch). Each one
   wipes some limits once, when you use it from Claude Code; claudemeter shows how many are left
   and the date to use them by, and marks used ones *Used*. It never uses one itself.
-- **API credits** (on the Credits tab): the API (Console) organisation linked to your account and
-  when it was linked.
+- **API credits** (on the Credits tab): the API (Console) organisation linked to your account, its
+  prepaid credit balance, and when it was linked. A monthly credit shows in the balance once it
+  has arrived; the amount and date of the next one are only on claude.ai.
 
 **Activity** shows **This week by where you used Claude:** each surface's share of the weekly
 limit (Claude Code, chats, …). Turning it off in **Settings › General** hides the tab too.

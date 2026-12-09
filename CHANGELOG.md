@@ -24,7 +24,7 @@ All notable changes to claudemeter are recorded here. The format follows
 - Settings behind a gear, in tabs: General, Appearance, Updates and About.
 - The limit resets your plan grants: how many are left, the date to use them by, and which are
   used. Read-only: claudemeter never uses one.
-- The API organisation linked to your account and when it was linked.
+- The API organisation linked to your account, its prepaid credit balance, and when it was linked.
 - Reads Claude Code's own sign-in, read-only, and asks the same usage service as `/usage`, under
   Claude Code's client name;
   refreshes every 1 to 60 minutes (5 by default), waits longer when the service asks to slow

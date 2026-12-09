@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.541945
-+ Revised: 	2026/12/09 17:54:23.981535
++ Revised: 	2026/12/09 23:23:53.256855
 */
 
 use chrono::TimeZone;
@@ -126,4 +126,23 @@ fn the_linked_org_is_the_api_only_membership() {
         Ok(None)
     );
     assert_eq!(parse_linked_org(br#"{}"#), Ok(None));
+}
+
+#[test]
+fn only_a_plain_id_is_kept_for_the_balance_request() {
+    assert_eq!(
+        parse_linked_org(ACCOUNT).unwrap().unwrap().uuid.as_deref(),
+        Some("00000000-0000-4000-8000-000000000002")
+    );
+    let odd = br#"{"memberships":[{"organization":{"uuid":"../../x?y=000000000000000000000000000","name":"X","capabilities":["api"]}}]}"#;
+    let org = parse_linked_org(odd).unwrap().unwrap();
+    assert_eq!((org.name.as_str(), org.uuid), ("X", None));
+}
+
+#[test]
+fn the_prepaid_balance_is_read_in_minor_units() {
+    let balance = parse_prepaid_balance(include_bytes!("../../tests/fixtures/prepaid.json")).unwrap().unwrap();
+    assert_eq!(balance, Money { minor: 10000, currency: "USD".to_owned(), exponent: 2 });
+    assert_eq!(parse_prepaid_balance(br#"{"balance":null}"#), Ok(None));
+    assert!(parse_prepaid_balance(b"not json").is_err());
 }

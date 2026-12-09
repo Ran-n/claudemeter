@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.360282
-+ Revised: 	2026/12/09 17:54:23.670431
++ Revised: 	2026/12/09 23:23:53.127640
 */
 
 //! The usage service as Claude Code's `/usage` asks it, with Claude Code's own sign-in.
@@ -11,7 +11,10 @@ use std::sync::Arc;
 use network::{HttpClient, HttpError};
 use sign_in::{ReadSignIn, SignIn, SignInError};
 
-use crate::{Account, UsageError, UsageReport, UsageSource, parse_linked_org, parse_profile, parse_usage};
+use crate::{
+    Account, LinkedOrg, Money, UsageError, UsageReport, UsageSource, parse_linked_org, parse_prepaid_balance,
+    parse_profile, parse_usage,
+};
 
 pub const API_BASE: &str = "https://api.anthropic.com";
 /// `cedar_ember=1` adds the limit resets to the usage answer.
@@ -94,12 +97,30 @@ fn refusal_means_expired(error: HttpError) -> UsageError {
     }
 }
 
+impl AnthropicUsage {
+    /// The linked organisation's prepaid API credit balance; `None`, logged, when it can't be read.
+    fn balance(&self, org: &LinkedOrg) -> Option<Money> {
+        let uuid = org.uuid.as_deref()?;
+        self.get(&prepaid_path(uuid))
+            .and_then(|bytes| parse_prepaid_balance(&bytes))
+            .inspect_err(|error| tracing::warn!(target: "claudemeter::usage", %error, "API credit balance not read"))
+            .ok()
+            .flatten()
+    }
+}
+
+/// Where an organisation's prepaid API credits are read (GET only).
+pub fn prepaid_path(uuid: &str) -> String {
+    format!("/api/oauth/organizations/{uuid}/prepaid/credits")
+}
+
 impl UsageSource for AnthropicUsage {
     fn usage(&self) -> Result<UsageReport, UsageError> {
         parse_usage(&self.get(USAGE_PATH)?)
     }
 
-    /// The profile, plus the linked API organisation; without the latter the account still shows.
+    /// The profile, plus the linked API organisation and its balance; without those the account
+    /// still shows.
     fn account(&self) -> Result<Account, UsageError> {
         let mut account = parse_profile(&self.get(PROFILE_PATH)?)?;
         account.api_org = self
@@ -109,7 +130,8 @@ impl UsageSource for AnthropicUsage {
                 |error| tracing::warn!(target: "claudemeter::usage", %error, "linked API organisation not read"),
             )
             .ok()
-            .flatten();
+            .flatten()
+            .map(|org| LinkedOrg { balance: self.balance(&org), ..org });
         Ok(account)
     }
 }
