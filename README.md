@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.935149
-+ Revised: 	2026/12/09 17:54:23.365009
++ Revised: 	2026/12/09 18:03:36.508477
 -->
 
 <div align="center">
@@ -26,7 +26,7 @@ A small Windows app for people on a Claude plan. It shows how much of your curre
 <a href="LICENSE"><img src="assets/badges/license.svg" alt="License: PayBack License v2.0"></a>
 <a href="#questions"><img src="assets/badges/languages.svg" alt="In English and Spanish"></a>
 
-<img src="assets/screenshots/meter.svg" width="380" alt="claudemeter's window: the account and plan at the top, then bars for the current session (24.7 % used, resets in 1 h 49 min), the week for all models (44.1 %), the week for Fable (0 %), the extra-usage credits (0.00 of 17.00 EUR) and where the week's usage went">
+<img src="assets/screenshots/meter.svg" width="380" alt="claudemeter's window: the account and plan at the top, an arc gauge for the current session (24.7 % used, resets in 1 h 49 min), then bars for the week for all models (44.1 %), the week for Fable (0 %), the extra-usage credits (0.00 of 17.00 EUR) and where the week's usage went">
 
 [Why](#why-claudemeter) · [A closer look](#a-closer-look) · [A day with it](#a-day-with-claudemeter) · [Download](#download-and-install) · [Getting started](#getting-started) · [Privacy](#privacy-and-your-data) · [Questions](#questions) · [From source](#run-from-source) · [Technical details](#technical-details)
 

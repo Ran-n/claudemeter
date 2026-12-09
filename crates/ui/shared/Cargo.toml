@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:30.319062
-#+ Revised: 	2026/12/09 17:10:30.319062
+#+ Revised: 	2026/12/09 18:03:37.136792
 # ------------------------------------------------------------------------------
 
 [package]
@@ -19,6 +19,7 @@ settings.workspace = true
 usage.workspace = true
 chrono.workspace = true
 tracing.workspace = true
+serde_json.workspace = true
 
 [lints]
 workspace = true

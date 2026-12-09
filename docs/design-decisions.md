@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.478081
-+ Revised: 	2026/12/09 17:54:24.964065
++ Revised: 	2026/12/09 18:03:37.508451
 -->
 
 # claudemeter design decisions
@@ -59,3 +59,7 @@ Bars use the theme's `success` colour, `warning` from 75 % and `danger` from 90 
 ## D10. Asking as Claude Code
 
 The service lists the limit resets only to Claude Code: with claudemeter's own client name it answers `ineligible_reason: "surface"`. So the usage requests go out as Claude Code's command line does, with `User-Agent: claude-cli/<version> (external, cli)` and `x-app: cli`; the user chose this on 2026-12-09, knowing it is a client name that isn't claudemeter's. The version is the newest `*Version` field of Claude Code's `~/.claude.json` (`sign_in::installed_claude_code_version`), so it follows the installed Claude Code, with `usage::CLAUDE_CODE_FALLBACK_VERSION` when that file can't be read. Update checks keep claudemeter's own name.
+
+## D11. The app's own palette and the session gauge
+
+The kit's stock grey theme made claudemeter look like every other kit app. `assets/theme/claudemeter.json` holds a light and a dark palette taken from the app icon (slate surfaces, the gauge's green for normal use, gold and orange for warnings, coral for danger), loaded over the kit's defaults, which fill any colour it leaves out (`ui::apply_theme`). Light mode is a cool grey with white panels rather than a warm paper tone. The current session is the page's one showpiece, an arc gauge drawn with GPUI paths like the icon's (`meter/src/gauge.rs`); every other group sits in the same quiet panel (`ui::panel`), on the usage page and in Settings alike.

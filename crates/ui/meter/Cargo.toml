@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:29.333421
-#+ Revised: 	2026/12/09 17:10:29.333421
+#+ Revised: 	2026/12/09 18:03:36.585319
 # ------------------------------------------------------------------------------
 
 [package]
@@ -14,6 +14,7 @@ edition.workspace = true
 name = "meter_ui"
 
 [dependencies]
+tracing.workspace = true
 gpui-kit.workspace = true
 session.workspace = true
 settings.workspace = true

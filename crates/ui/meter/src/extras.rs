@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:49:23.053928
-+ Revised: 	2026/12/09 17:54:25.231035
++ Revised: 	2026/12/09 18:03:36.724202
 */
 
 //! The usage screen's groups below the limits: extra-usage credits, limit resets, the linked API
@@ -14,7 +14,7 @@ use settings::Language;
 use ui::{Text, format_date, format_money, format_percent, section_title, tr, tr_with};
 use usage::{Credits, LinkedOrg, ResetGrant, UsageShare};
 
-use crate::bar::{self, Thickness};
+use crate::bar;
 use crate::sections::group;
 use crate::{bar_level, words};
 
@@ -25,9 +25,8 @@ pub fn credits(language: Language, credits: &Credits, cx: &App) -> AnyElement {
         Some(limit) => tr_with(language, Text::CreditsUsed, &[&used, &format_money(language, limit)]),
         None => tr_with(language, Text::CreditsUsedNoCap, &[&used]),
     };
-    let bar = credits
-        .percent_used()
-        .map(|percent| bar::render(percent, bar_level(percent, usage::Severity::Normal), Thickness::Thin, cx));
+    let bar =
+        credits.percent_used().map(|percent| bar::render(percent, bar_level(percent, usage::Severity::Normal), cx));
     group(cx)
         .child(section_title(tr(language, Text::CreditsTitle), cx))
         .child(

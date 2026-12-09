@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/09 17:54:25.028629
++ Revised: 	2026/12/09 18:03:37.572944
 -->
 
 # claudemeter user guide
@@ -31,8 +31,8 @@ because it asks for your usage under Claude Code's name.
 From the top:
 
 - **Account:** your name with your plan beside it (for example *Max plan (5×)*), your e-mail and organisation.
-- **Current session:** the rolling five-hour limit, in large figures with a thick bar, and how
-  long until it resets.
+- **Current session:** the rolling five-hour limit, as a gauge with the share used inside it, and
+  beside it how long until it resets and at what time.
 - **This week (all models):** the weekly limit across every model.
 - **This week (*model*):** a model's own weekly limit (for example Fable), when your plan has one.
 - **Limit: *name*:** any other limit the service reports, by the service's own name.
@@ -46,7 +46,7 @@ From the top:
   chats, …). Hide it in **Settings › Usage**.
 - **Updated *time*** and **Refresh:** when the figures came in, and a button to ask again now.
 
-Bars are green, turn amber from 75 % and red from 90 % (or sooner when the service flags a limit).
+The gauge and bars are green, turn amber from 75 % and red from 90 % (or sooner when the service flags a limit).
 When a refresh fails, the last figures stay, marked with their time, and a red box says why.
 
 ---

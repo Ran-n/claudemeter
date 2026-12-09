@@ -1110,6 +1110,7 @@ dependencies = [
  "claudemeter-ui-shared",
  "claudemeter-usage",
  "gpui-kit",
+ "tracing",
 ]
 
 [[package]]
@@ -1145,6 +1146,7 @@ dependencies = [
  "claudemeter-settings",
  "claudemeter-usage",
  "gpui-kit",
+ "serde_json",
  "tracing",
 ]
 

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/09 17:54:23.284870
++ Revised: 	2026/12/09 18:03:36.439915
 -->
 
 # Changelog
@@ -17,7 +17,8 @@ All notable changes to claudemeter are recorded here. The format follows
 - The usage window: the signed-in account and plan, a bar per limit (current session, the week
   across all models, each model's weekly limit, and any limit the service adds later) with a
   countdown to its reset, the monthly extra-usage credits, and where the week's usage went. The
-  current session leads in large figures; the rest are quiet groups.
+  current session leads as an arc gauge like the app icon's; the rest sit in soft panels, in the
+  app's own light and dark palettes.
 - The limit resets your plan grants: how many are left, the date to use them by, and which are
   used. Read-only: claudemeter never uses one.
 - The API organisation linked to your account and when it was linked.

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/09 17:54:24.838420
++ Revised: 	2026/12/09 18:03:37.302290
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -37,6 +37,8 @@ texts! {
     ShareOther => "Other", "Otros";
     PercentUsed => "{} used", "{} usado";
     UsedWord => "used", "usado";
+    ResetsInLabel => "Resets in", "Se reinicia en";
+    ResetsAt => "at {}", "a las {}";
     ResetsIn => "Resets in {}", "Se reinicia en {}";
     ResetsSoon => "Resets any moment", "Se reinicia en cualquier momento";
     CreditsTitle => "Extra-usage credits", "Créditos de uso adicional";

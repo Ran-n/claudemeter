@@ -1,18 +1,17 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.280480
-+ Revised: 	2026/12/09 17:10:30.280480
++ Revised: 	2026/12/09 18:03:37.069571
 */
 
 //! The settings page's entity: one scrolling column of sections.
 
-use gpui_kit::component::ActiveTheme;
 use gpui_kit::{
     Context, Entity, InteractiveElement, IntoElement, ParentElement, Render, StatefulInteractiveElement, Styled,
     Subscription, Window, div,
 };
 use session::Session;
-use ui::{Text, section_title, tr};
+use ui::{Text, panel, section_title, tr};
 use updates_ui::Updater;
 
 use crate::{about, appearance, meter, system};
@@ -35,15 +34,7 @@ impl Render for SettingsView {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let language = self.session.read(cx).language();
         let section = |title: Text, body: gpui_kit::AnyElement, cx: &mut Context<Self>| {
-            div()
-                .flex()
-                .flex_col()
-                .gap_2()
-                .pb_4()
-                .border_b_1()
-                .border_color(cx.theme().border)
-                .child(section_title(tr(language, title), cx))
-                .child(body)
+            panel(cx).child(section_title(tr(language, title), cx)).child(body)
         };
         let meter = meter::render(self, language, cx);
         let appearance = appearance::theme(self, language, cx);

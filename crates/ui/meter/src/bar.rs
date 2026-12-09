@@ -1,34 +1,20 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.375275
-+ Revised: 	2026/12/09 17:54:24.354010
++ Revised: 	2026/12/09 18:03:36.650037
 */
 
 //! A usage bar: how full, and in which colour.
 
 use gpui_kit::component::ActiveTheme;
-use gpui_kit::{AnyElement, App, IntoElement, ParentElement, Styled, div, px, relative};
+use gpui_kit::{AnyElement, App, Hsla, IntoElement, ParentElement, Styled, div, px, relative};
 use usage::Severity;
 
 /// From this share the bar turns to the warning colour.
 pub const WARNING_FROM: f64 = 75.;
 /// From this share the bar turns to the danger colour.
 pub const DANGER_FROM: f64 = 90.;
-/// How tall a bar is: the session's stands out, the rest stay quiet.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Thickness {
-    Thick,
-    Thin,
-}
-
-impl Thickness {
-    fn height(self) -> f32 {
-        match self {
-            Self::Thick => 12.,
-            Self::Thin => 6.,
-        }
-    }
-}
+const BAR_HEIGHT: f32 = 7.;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BarLevel {
@@ -53,18 +39,24 @@ pub fn bar_level(percent: f64, severity: Severity) -> BarLevel {
     }
 }
 
-/// A rounded track filled to `percent` (0–100).
-pub fn render(percent: f64, level: BarLevel, thickness: Thickness, cx: &App) -> AnyElement {
+/// The colour for a level: the theme's success, warning or danger.
+pub fn fill(level: BarLevel, cx: &App) -> Hsla {
     let theme = cx.theme();
-    let fill = match level {
+    match level {
         BarLevel::Normal => theme.success,
         BarLevel::Warning => theme.warning,
         BarLevel::Danger => theme.danger,
-    };
+    }
+}
+
+/// A rounded track filled to `percent` (0–100).
+pub fn render(percent: f64, level: BarLevel, cx: &App) -> AnyElement {
+    let theme = cx.theme();
+    let fill = fill(level, cx);
     let share = (percent.clamp(0., 100.) / 100.) as f32;
     div()
         .w_full()
-        .h(px(thickness.height()))
+        .h(px(BAR_HEIGHT))
         .rounded_full()
         .bg(theme.muted)
         .child(div().h_full().w(relative(share)).rounded_full().bg(fill))

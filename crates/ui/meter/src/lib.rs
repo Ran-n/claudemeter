@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.412307
-+ Revised: 	2026/12/09 17:54:24.416956
++ Revised: 	2026/12/09 18:03:36.855540
 */
 
 //! The usage screen. Reads the session's latest figures and draws them; the refresh button
@@ -10,6 +10,7 @@
 
 mod bar;
 mod extras;
+mod gauge;
 mod sections;
 mod view;
 pub mod words;
