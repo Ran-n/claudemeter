@@ -31,8 +31,8 @@ because it asks for your usage under Claude Code's name.
 From the top:
 
 - **Account:** your name with your plan beside it (for example *Max plan (5×)*), your e-mail and organisation.
-- **Current session:** the rolling five-hour limit, as a gauge with the share used inside it, and
-  beside it how long until it resets and at what time.
+- **Current session:** the rolling five-hour limit, as a gauge with the share used in the middle
+  of the arc and *used* between its ends, and beside it how long until it resets and at what time.
 - **This week (all models):** the weekly limit across every model.
 - **This week (*model*):** a model's own weekly limit (for example Fable), when your plan has one.
 - **Limit: *name*:** any other limit the service reports, by the service's own name.

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:58:10.118105
-+ Revised: 	2026/12/09 18:03:36.791231
++ Revised: 	2026/12/09 22:02:19.344393
 */
 
 //! The current session as an arc gauge, drawn like the app icon's: a 240° track open at the
@@ -23,9 +23,22 @@ pub struct GaugeColors {
     pub fill: Hsla,
 }
 
-/// A square gauge `size` wide with `inside` centred in it.
-pub fn render(percent: f64, colors: GaugeColors, size: f32, inside: AnyElement) -> AnyElement {
+/// What sits inside the gauge: `figure` in the middle of the arc as seen, `caption` in the gap
+/// between its ends.
+pub struct Inside {
+    pub figure: AnyElement,
+    pub caption: AnyElement,
+}
+
+/// A square gauge `size` wide.
+pub fn render(percent: f64, colors: GaugeColors, size: f32, inside: Inside) -> AnyElement {
     let share = (percent.clamp(0., 100.) / 100.) as f32;
+    let radius = radius_for(size);
+    // The arc reaches from `radius` above the centre to `radius · sin 30°` below it, so the middle
+    // of what is drawn lies a quarter radius above the circle's centre.
+    let lift = radius * (1. - START_DEGREES.to_radians().sin()) / 2.;
+    // The ends sit `radius · sin 30°` below the centre; the caption is centred on them.
+    let ends = size / 2. + radius * START_DEGREES.to_radians().sin();
     div()
         .relative()
         .flex_none()
@@ -35,12 +48,33 @@ pub fn render(percent: f64, colors: GaugeColors, size: f32, inside: AnyElement) 
                 .absolute()
                 .size_full(),
         )
-        .child(div().absolute().size_full().flex().flex_col().items_center().justify_center().child(inside))
+        .child(centred(px(size / 2. - lift), inside.figure))
+        .child(centred(px(ends), inside.caption))
         .into_any_element()
 }
 
+/// `child` centred across the gauge, with its own middle `at` from the top.
+fn centred(at: Pixels, child: AnyElement) -> AnyElement {
+    // A zero-height row at `at`, whose child is centred on it both ways.
+    div()
+        .absolute()
+        .left_0()
+        .right_0()
+        .top(at)
+        .h(px(0.))
+        .flex()
+        .items_center()
+        .justify_center()
+        .child(child)
+        .into_any_element()
+}
+
+fn radius_for(size: f32) -> f32 {
+    size / 2. - STROKE / 2. - 1.
+}
+
 fn paint(bounds: Bounds<Pixels>, share: f32, colors: GaugeColors, window: &mut Window) {
-    let radius = f32::from(bounds.size.width.min(bounds.size.height)) / 2. - STROKE / 2. - 1.;
+    let radius = radius_for(f32::from(bounds.size.width.min(bounds.size.height)));
     let center = bounds.center();
     arc(window, Arc { center, radius, sweep: SWEEP_DEGREES }, colors.track);
     if share > 0. {

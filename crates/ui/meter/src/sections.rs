@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.451024
-+ Revised: 	2026/12/09 18:03:36.928064
++ Revised: 	2026/12/09 22:02:19.394133
 */
 
 //! The blocks of the usage screen, each drawn from data it is handed. The current session is the
@@ -16,7 +16,7 @@ use ui::{Text, format_clock, format_countdown, format_percent, reset_line, tr, t
 use usage::{Account, Limit};
 
 use crate::bar;
-use crate::gauge::{self, GaugeColors};
+use crate::gauge::{self, GaugeColors, Inside};
 use crate::{bar_level, words};
 
 /// A group of the page: the shared panel.
@@ -66,17 +66,23 @@ fn pill(text: String, cx: &App) -> Div {
 pub fn hero(language: Language, limit: &Limit, clock: Clock, cx: &App) -> AnyElement {
     let theme = cx.theme();
     let colors = GaugeColors { track: theme.muted, fill: bar::fill(bar_level(limit.percent, limit.severity), cx) };
-    let inside = div()
-        .flex()
-        .flex_col()
-        .items_center()
-        .child(div().text_2xl().font_weight(FontWeight::SEMIBOLD).child(format_percent(language, limit.percent)))
-        .child(div().text_xs().text_color(theme.muted_foreground).child(tr(language, Text::UsedWord)));
+    let inside = Inside {
+        figure: div()
+            .text_2xl()
+            .font_weight(FontWeight::SEMIBOLD)
+            .child(format_percent(language, limit.percent))
+            .into_any_element(),
+        caption: div()
+            .text_xs()
+            .text_color(theme.muted_foreground)
+            .child(tr(language, Text::UsedWord))
+            .into_any_element(),
+    };
     div()
         .flex()
         .items_center()
         .gap_4()
-        .child(gauge::render(limit.percent, colors, GAUGE_SIZE, inside.into_any_element()))
+        .child(gauge::render(limit.percent, colors, GAUGE_SIZE, inside))
         .child(
             div()
                 .flex()
