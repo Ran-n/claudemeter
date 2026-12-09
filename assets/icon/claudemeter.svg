@@ -1,0 +1,18 @@
+<!--
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/09 17:10:23.503477
++ Revised: 	2026/12/09 17:10:23.503477
+-->
+
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- claudemeter: a usage gauge over two plan bars. Gold hub at (128, 150) is the tests' marker. -->
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="#1d2633"/>
+  <path d="M 44 150 A 84 84 0 0 1 212 150" fill="none" stroke="#3a4a5e" stroke-width="24" stroke-linecap="round"/>
+  <path d="M 44 150 A 84 84 0 0 1 154 70.1" fill="none" stroke="#38c49a" stroke-width="24" stroke-linecap="round"/>
+  <line x1="128" y1="150" x2="170" y2="96" stroke="#f4f1ea" stroke-width="12" stroke-linecap="round"/>
+  <circle cx="128" cy="150" r="17" fill="#f2b233"/>
+  <rect x="56" y="186" width="144" height="16" rx="8" fill="#3a4a5e"/>
+  <rect x="56" y="186" width="62" height="16" rx="8" fill="#38c49a"/>
+  <rect x="56" y="210" width="144" height="16" rx="8" fill="#3a4a5e"/>
+  <rect x="56" y="210" width="104" height="16" rx="8" fill="#e0913a"/>
+</svg>

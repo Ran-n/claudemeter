@@ -1,0 +1,2 @@
+// GPUI loads the window and taskbar icon from icon resource 1; Explorer shows the same one for the exe.
+1 ICON "claudemeter.ico"

@@ -1,0 +1,27 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/09 17:10:30.029503
+#+ Revised: 	2026/12/09 17:10:30.029503
+# ------------------------------------------------------------------------------
+
+[package]
+name = "claudemeter-ui-settings"
+description = "The settings page: refresh interval, always on top, theme, language, tray and logon, updates and About"
+version.workspace = true
+edition.workspace = true
+repository.workspace = true
+
+[lib]
+name = "settings_ui"
+
+[dependencies]
+gpui-kit.workspace = true
+settings.workspace = true
+session.workspace = true
+ui.workspace = true
+updates_ui.workspace = true
+update.workspace = true
+usage.workspace = true
+
+[lints]
+workspace = true

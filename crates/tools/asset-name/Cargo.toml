@@ -1,0 +1,21 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/09 17:10:27.990034
+#+ Revised: 	2026/12/09 17:10:27.990034
+# ------------------------------------------------------------------------------
+
+[package]
+name = "claudemeter-asset-name"
+description = "Prints a release file's name for a target and form, from the same function the updater uses"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "claudemeter-asset-name"
+path = "src/main.rs"
+
+[dependencies]
+update.workspace = true
+
+[lints]
+workspace = true

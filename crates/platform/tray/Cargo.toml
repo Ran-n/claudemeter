@@ -1,0 +1,27 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/09 17:10:27.741646
+#+ Revised: 	2026/12/09 17:10:27.741646
+# ------------------------------------------------------------------------------
+
+[package]
+name = "claudemeter-tray"
+description = "The system tray icon with its menu: Windows, macOS, and Linux desktops with a status notifier"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "tray"
+
+[dependencies]
+png.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies]
+tray-icon.workspace = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+ksni.workspace = true
+
+[lints]
+workspace = true

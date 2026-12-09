@@ -1,0 +1,25 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/09 17:10:26.215979
+#+ Revised: 	2026/12/09 17:10:26.215979
+# ------------------------------------------------------------------------------
+
+[package]
+name = "claudemeter-usage"
+description = "Claude plan usage: the limits, credits and account read from Anthropic's usage service, parsed tolerantly, and when to ask again"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "usage"
+
+[dependencies]
+network.workspace = true
+sign_in.workspace = true
+chrono.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

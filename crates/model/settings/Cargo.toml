@@ -1,0 +1,26 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/09 17:10:24.596646
+#+ Revised: 	2026/12/09 17:10:24.596646
+# ------------------------------------------------------------------------------
+
+[package]
+name = "claudemeter-settings"
+description = "Everything the user can choose in claudemeter and the port that persists it"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "settings"
+
+[dependencies]
+thiserror.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true

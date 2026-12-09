@@ -1,0 +1,50 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/09 17:10:23.814340
+#+ Revised: 	2026/12/09 17:10:23.814340
+# ------------------------------------------------------------------------------
+
+[package]
+name = "claudemeter"
+description = "claudemeter: shows how much of your Claude plan you've used, in a small window and the tray"
+version.workspace = true
+edition.workspace = true
+
+[[bin]]
+name = "claudemeter"
+path = "src/main.rs"
+
+[dependencies]
+gpui-kit.workspace = true
+settings.workspace = true
+network.workspace = true
+sign_in.workspace = true
+usage.workspace = true
+tray.workspace = true
+single_instance.workspace = true
+futures.workspace = true
+session.workspace = true
+ui.workspace = true
+meter_ui.workspace = true
+workspace.workspace = true
+update.workspace = true
+updates_ui.workspace = true
+desktop.workspace = true
+semver.workspace = true
+serde_json.workspace = true
+raw-window-handle.workspace = true
+chrono.workspace = true
+directories.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+tracing-appender.workspace = true
+
+[build-dependencies]
+embed-resource.workspace = true
+
+[dev-dependencies]
+png.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

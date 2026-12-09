@@ -1,0 +1,29 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/09 17:10:31.155758
+#+ Revised: 	2026/12/09 17:10:31.155758
+# ------------------------------------------------------------------------------
+
+[package]
+name = "claudemeter-ui-workspace"
+description = "The window shell: the header with its two pages and the hide button, problems to see, the update banner and keeping the window on top"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "workspace"
+
+[dependencies]
+gpui-kit.workspace = true
+settings.workspace = true
+session.workspace = true
+ui.workspace = true
+meter_ui.workspace = true
+settings_ui.workspace = true
+updates_ui.workspace = true
+desktop.workspace = true
+raw-window-handle.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

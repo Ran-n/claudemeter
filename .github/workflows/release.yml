@@ -1,0 +1,136 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/09 17:10:37.859616
+#+ Revised: 	2026/12/09 17:10:37.859616
+# ------------------------------------------------------------------------------
+
+# On a pushed tag vX.Y.Z: build the Windows portable program and installer, checksum and
+# attest them, and publish a draft release. Signing (.minisig) happens afterwards on the
+# maintainer's machine; the signing key never comes near CI. See docs/development.md › Releases.
+name: release
+
+on:
+  push:
+    tags: ["v*.*.*"]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  B3SUM_VERSION: "1.8.7"
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - id: version
+        name: The tag matches the manifest
+        run: |
+          manifest="$(awk '{ sub(/\r$/, "") } /^\[workspace\.package\]/ { inside = 1; next } /^\[/ { inside = 0 } inside && /^version *=/ { gsub(/"/, "", $3); print $3; exit }' Cargo.toml)"
+          tag="${GITHUB_REF_NAME#v}"
+          if [ "$manifest" != "$tag" ]; then
+            echo "::error::the tag says $tag but Cargo.toml says $manifest"
+            exit 1
+          fi
+          echo "version=$manifest" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: verify
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - runner: windows-2022
+            target: windows-x86_64
+            rust_target: x86_64-pc-windows-msvc
+            exe: .exe
+    runs-on: ${{ matrix.runner }}
+    env:
+      CLAUDEMETER_RELEASE_TARGET: ${{ matrix.target }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+      - name: Inno Setup
+        if: matrix.target == 'windows-x86_64'
+        shell: pwsh
+        run: choco install innosetup --no-progress -y
+      - name: Build
+        run: cargo build --release --locked --target ${{ matrix.rust_target }} -p claudemeter -p claudemeter-asset-name
+      - name: Portable
+        run: |
+          bin="target/${{ matrix.rust_target }}/release"
+          portable="$("$bin/claudemeter-asset-name" ${{ matrix.target }} portable | tr -d '\r')"
+          mkdir -p dist
+          cp "$bin/claudemeter${{ matrix.exe }}" "dist/$portable"
+          chmod 755 "dist/$portable"
+          echo "BINARY=$bin/claudemeter${{ matrix.exe }}" >> "$GITHUB_ENV"
+      - name: Installer (Windows)
+        if: matrix.target == 'windows-x86_64'
+        shell: pwsh
+        run: |
+          ./packaging/windows/build-installer.ps1 -Binary $env:BINARY -OutputDir dist
+          ./packaging/windows/test-installer.ps1
+      - name: The installer's name is the one the app expects
+        run: |
+          expected="$("target/${{ matrix.rust_target }}/release/claudemeter-asset-name" ${{ matrix.target }} setup | tr -d '\r')"
+          test -f "dist/$expected" || { echo "::error::dist/$expected is missing"; ls dist; exit 1; }
+      - name: Checksums
+        run: |
+          cargo install b3sum --version "$B3SUM_VERSION" --locked
+          cd dist
+          for file in *; do b3sum "$file" > "$file.b3"; done
+          for file in *.b3; do b3sum --check "$file"; done
+      - uses: actions/attest-build-provenance@v2
+        with:
+          subject-path: dist/*
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: [verify, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          # Windows only: portable + installer = 2 files, each with its .b3.
+          count="$(ls dist | wc -l)"
+          if [ "$count" -ne 4 ]; then
+            echo "::error::expected 4 files, found $count"; ls dist; exit 1
+          fi
+          awk -v heading="## [$VERSION]" '{ sub(/\r$/, "") } index($0, heading) == 1 { inside = 1; next } /^## \[/ { inside = 0 } inside' CHANGELOG.md > notes.md
+          if [ ! -s notes.md ]; then
+            echo "::error::CHANGELOG.md has no section for $VERSION"; exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" dist/* --draft --verify-tag --title "claudemeter $VERSION" --notes-file notes.md --repo "$GITHUB_REPOSITORY"

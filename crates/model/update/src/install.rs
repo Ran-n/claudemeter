@@ -1,0 +1,115 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/09 17:10:25.614743
++ Revised: 	2026/12/09 17:10:25.614743
+*/
+
+//! Putting a verified download in place of the running program, restarting it, and clearing
+//! what earlier downloads left behind. Replacing and launching are ports, so tests never
+//! replace the test binary itself.
+
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::{Duration, SystemTime};
+
+use thiserror::Error;
+
+use crate::debug;
+use crate::download::VerifiedFile;
+
+/// Every temporary download file starts with this.
+pub const DOWNLOAD_PREFIX: &str = "claudemeter-update-";
+/// Older leftovers are deleted at start: the 30-minute download limit plus 10.
+pub const LEFTOVER_AGE: Duration = Duration::from_secs(40 * 60);
+
+/// Replaces the running program's file with a new one.
+pub trait Replacer: Send + Sync {
+    fn replace(&self, new_program: &Path) -> Result<(), String>;
+}
+
+/// Starts a program detached from this one.
+pub trait Launcher: Send + Sync {
+    fn launch(&self, program: &Path, arguments: &[String]) -> Result<(), String>;
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+pub enum InstallError {
+    #[error("the update was cancelled")]
+    Cancelled,
+    #[error("{0}")]
+    Replace(String),
+}
+
+/// Steps 5–6: one last cancel check, then the swap. The download is deleted either way.
+pub fn install(file: VerifiedFile, replacer: &dyn Replacer, cancel: &AtomicBool) -> Result<(), InstallError> {
+    if cancel.load(Ordering::SeqCst) {
+        return Err(InstallError::Cancelled);
+    }
+    let result = replacer.replace(file.path()).map_err(InstallError::Replace);
+    match &result {
+        Ok(()) => tracing::info!(target: "claudemeter::update", "update installed"),
+        Err(error) => tracing::error!(target: "claudemeter::update", %error, "could not replace the program"),
+    }
+    drop(file);
+    result
+}
+
+/// `<cache>/updates`, or in a debug build the `CLAUDEMETER_UPDATE_DIR` override.
+pub fn download_folder(cache: &Path) -> PathBuf {
+    debug::value(debug::DIR_VAR).map(PathBuf::from).unwrap_or_else(|| cache.join("updates"))
+}
+
+/// Deletes downloads older than [`LEFTOVER_AGE`]; younger ones may be another window's live
+/// download, and other files are never touched. Returns how many were deleted.
+pub fn clean_leftovers(folder: &Path, now: SystemTime) -> usize {
+    let Ok(entries) = std::fs::read_dir(folder) else { return 0 };
+    let mut deleted = 0;
+    for entry in entries.flatten() {
+        let is_old_download = entry.file_name().to_string_lossy().starts_with(DOWNLOAD_PREFIX)
+            && entry.metadata().is_ok_and(|meta| {
+                meta.is_file()
+                    && meta.modified().is_ok_and(|at| now.duration_since(at).is_ok_and(|age| age > LEFTOVER_AGE))
+            });
+        if !is_old_download {
+            continue;
+        }
+        match std::fs::remove_file(entry.path()) {
+            Ok(()) => deleted += 1,
+            Err(error) => {
+                tracing::warn!(target: "claudemeter::update", path = %entry.path().display(), %error, "could not delete an old download")
+            }
+        }
+    }
+    deleted
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs::{File, FileTimes};
+
+    use super::*;
+
+    fn touch(folder: &Path, name: &str, age: Duration) -> PathBuf {
+        let path = folder.join(name);
+        let file = File::create(&path).unwrap();
+        file.set_times(FileTimes::new().set_modified(SystemTime::now() - age)).unwrap();
+        path
+    }
+
+    #[test]
+    fn deletes_only_old_downloads() {
+        let folder = tempfile::tempdir().unwrap();
+        let old = touch(folder.path(), "claudemeter-update-old", Duration::from_secs(41 * 60));
+        let young = touch(folder.path(), "claudemeter-update-young", Duration::from_secs(5 * 60));
+        let other = touch(folder.path(), "notes.txt", Duration::from_secs(99 * 60));
+        std::fs::create_dir(folder.path().join("claudemeter-update-folder")).unwrap();
+        assert_eq!(clean_leftovers(folder.path(), SystemTime::now()), 1);
+        assert!(!old.exists());
+        assert!(young.exists() && other.exists() && folder.path().join("claudemeter-update-folder").exists());
+    }
+
+    #[test]
+    fn a_missing_folder_is_nothing_to_clean() {
+        assert_eq!(clean_leftovers(Path::new("does/not/exist"), SystemTime::now()), 0);
+    }
+}

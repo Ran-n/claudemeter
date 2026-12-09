@@ -1,0 +1,36 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/09 17:10:28.430609
+#+ Revised: 	2026/12/09 17:10:28.430609
+# ------------------------------------------------------------------------------
+
+[package]
+name = "claudemeter-ui-tests"
+description = "Rendered UI tests: drive the real app window (hidden), capture its pixels, click it with posted messages and compare screens with reviewed baselines"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lib]
+name = "ui_tests"
+
+# Out of the default `cargo test` run: it needs a fresh `cargo build -p claudemeter` and drives a real
+# window. Run it with `cargo test -p claudemeter-ui-tests --test rendered`.
+[[test]]
+name = "rendered"
+path = "tests/rendered/main.rs"
+harness = false
+test = false
+
+[dependencies]
+desktop = { workspace = true, features = ["test-window"] }
+update.workspace = true
+test_forge.workspace = true
+semver.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+png.workspace = true
+base64.workspace = true
+
+[lints]
+workspace = true

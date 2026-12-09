@@ -1,0 +1,12 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/09 17:10:23.629035
+#+ Revised: 	2026/12/09 17:10:23.629035
+# ------------------------------------------------------------------------------
+
+# The clean-code limits: functions 40 lines, 4 parameters, nesting 3 inside a body, no bool flags.
+too-many-lines-threshold = 40
+too-many-arguments-threshold = 4
+excessive-nesting-threshold = 4
+max-fn-params-bools = 0
+max-struct-bools = 3

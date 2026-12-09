@@ -1,0 +1,54 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/09 17:10:28.991166
++ Revised: 	2026/12/09 17:10:28.991166
+*/
+
+//! Real clicks (posted to the window) change what the app shows and remembers.
+
+use std::time::Duration;
+
+use serde_json::json;
+use ui_tests::image::Rect;
+use ui_tests::layout::{Colors, header_controls, ink_columns, ink_rows};
+
+use crate::screens::NORMAL;
+use crate::{Case, Shared};
+
+const SOON: Duration = Duration::from_secs(5);
+
+pub fn cases() -> Vec<Case> {
+    vec![("click pages".to_owned(), Box::new(click_pages)), ("click refresh".to_owned(), Box::new(click_refresh))]
+}
+
+/// The header's two page buttons open their page; the choice is saved.
+fn click_pages(shared: &mut Shared) -> Result<(), String> {
+    let app = shared.app();
+    app.show(json!({"page":"meter","theme":"light","language":"english"}), NORMAL)?;
+    let result = (|| {
+        for (index, page) in [(1, "settings"), (0, "meter")] {
+            let colors = Colors::from_state(&app.state()?)?;
+            let controls = header_controls(&app.capture()?, &colors)?;
+            app.click(controls[index].center())?;
+            app.wait_for(SOON, |state| state["settings"]["page"] == page)?;
+        }
+        Ok(())
+    })();
+    app.show(json!({"page":"meter"}), NORMAL)?;
+    result
+}
+
+/// Refresh, at the right end of the meter's last line, asks for usage again.
+fn click_refresh(shared: &mut Shared) -> Result<(), String> {
+    let app = shared.app();
+    app.show(json!({"page":"meter","theme":"light","language":"english"}), NORMAL)?;
+    let state = app.state()?;
+    let before = state["meter"]["refreshes"].clone();
+    let colors = Colors::from_state(&state)?;
+    let image = app.capture()?;
+    let content = Rect { x: 0, y: 60, width: image.width, height: image.height - 60 };
+    let last_line = ink_rows(&image, content, colors.background, 4).pop().ok_or("an empty meter")?;
+    let button = ink_columns(&image, last_line, colors.background, 10).pop().ok_or("no Refresh button")?;
+    app.click(button.center())?;
+    app.wait_for(SOON, |state| state["meter"]["refreshes"] != before).map(drop)
+}

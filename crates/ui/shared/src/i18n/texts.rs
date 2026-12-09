@@ -1,0 +1,163 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/09 17:10:30.434990
++ Revised: 	2026/12/09 17:26:04.060153
+*/
+
+//! Every text with its English and Spanish wording, one entry each.
+
+texts! {
+    AppName => "claudemeter", "claudemeter";
+    AppDescription => "Shows how much of your Claude plan you've used: the session, the week, each model, and your extra-usage credits.",
+        "Muestra cuánto has usado de tu plan de Claude: la sesión, la semana, cada modelo y tus créditos de uso adicional.";
+
+    // Shell
+    NavMeter => "Usage", "Uso";
+    NavSettings => "Settings", "Ajustes";
+    HideToTray => "Hide to tray — keeps running; open it again from the tray icon",
+        "Ocultar en la bandeja: sigue funcionando; vuelve a abrirla desde el icono de la bandeja";
+    NoTray => "This desktop has no tray, so the window can't be hidden.",
+        "Este escritorio no tiene bandeja, así que la ventana no se puede ocultar.";
+    Dismiss => "Dismiss", "Cerrar";
+    SettingsNotSaved => "Couldn't save the settings.", "No se han podido guardar los ajustes.";
+    SettingsDamaged => "The settings file was damaged, so the defaults are in use.",
+        "El archivo de ajustes estaba dañado, así que se usan los valores por defecto.";
+
+    // Tray
+    TrayOpen => "Open {}", "Abrir {}";
+    TrayRefresh => "Refresh now", "Actualizar ahora";
+    TrayQuit => "Quit", "Salir";
+    TraySummary => "Session {} · Week {}", "Sesión {} · Semana {}";
+
+    // Meter
+    LimitSession => "Current session", "Sesión actual";
+    LimitWeekly => "This week (all models)", "Esta semana (todos los modelos)";
+    LimitWeeklyModel => "This week ({})", "Esta semana ({})";
+    LimitOther => "Limit: {}", "Límite: {}";
+    ShareOther => "Other", "Otros";
+    PercentUsed => "{} used", "{} usado";
+    ResetsIn => "Resets in {}", "Se reinicia en {}";
+    ResetsSoon => "Resets any moment", "Se reinicia en cualquier momento";
+    CreditsTitle => "Extra-usage credits", "Créditos de uso adicional";
+    CreditsUsed => "{} of {} this month", "{} de {} este mes";
+    CreditsUsedNoCap => "{} used this month", "{} usados este mes";
+    CreditsOn => "On: used when you reach a plan limit", "Activados: se usan al llegar a un límite del plan";
+    CreditsOff => "Off", "Desactivados";
+    CreditsOffReason => "Off ({})", "Desactivados ({})";
+    CreditsReasonOutOfCredits => "no credits left", "no quedan créditos";
+    BreakdownTitle => "This week by where you used Claude", "Esta semana según dónde usaste Claude";
+    PlanFree => "Free plan", "Plan gratuito";
+    PlanPro => "Pro plan", "Plan Pro";
+    PlanMax => "Max plan", "Plan Max";
+    PlanMaxTimes => "Max plan ({}×)", "Plan Max ({}×)";
+    PlanTeam => "Team plan", "Plan Team";
+    PlanEnterprise => "Enterprise plan", "Plan Enterprise";
+    PlanOther => "Plan: {}", "Plan: {}";
+    RefreshNow => "Refresh", "Actualizar";
+    Refreshing => "Refreshing…", "Actualizando…";
+    UpdatedAt => "Updated {}", "Actualizado a las {}";
+    WaitingForFirst => "Asking for your usage…", "Pidiendo tu uso…";
+    ProblemSignedOut => "Claude Code isn't signed in on this computer. Sign in to Claude Code, then press Refresh.",
+        "Claude Code no tiene sesión iniciada en este ordenador. Inicia sesión en Claude Code y pulsa Actualizar.";
+    ProblemSignInExpired => "Claude Code's sign-in has expired. Open Claude Code to renew it; claudemeter picks it up by itself.",
+        "La sesión de Claude Code ha caducado. Abre Claude Code para renovarla; claudemeter la recoge solo.";
+    ProblemRateLimited => "The usage service asked to slow down. claudemeter will try again later.",
+        "El servicio de uso pidió ir más despacio. claudemeter lo volverá a intentar más tarde.";
+    ProblemUnreachable => "The usage service couldn't be reached ({}). Check the connection; claudemeter keeps trying.",
+        "No se ha podido contactar con el servicio de uso ({}). Revisa la conexión; claudemeter sigue intentándolo.";
+    ProblemUnreadable => "The usage service answered in a way this version doesn't understand ({}). Check for an update in Settings.",
+        "El servicio de uso respondió de una forma que esta versión no entiende ({}). Busca una actualización en Ajustes.";
+    ShowingOlder => "Showing the figures from {}.", "Se muestran los datos de las {}.";
+
+    // Settings
+    SectionMeter => "Usage", "Uso";
+    RefreshEvery => "Refresh every (minutes)", "Actualizar cada (minutos)";
+    AlwaysOnTop => "Keep the window above other windows", "Mantener la ventana por encima de las demás";
+    ShowBreakdown => "Show where the week's usage went", "Mostrar en qué se usó la semana";
+    UnofficialNote => "claudemeter asks the same usage service as Claude Code's /usage, with Claude Code's own sign-in, read-only. Anthropic doesn't document that service, so it may change.",
+        "claudemeter consulta el mismo servicio de uso que /usage de Claude Code, con la propia sesión de Claude Code y solo para leer. Anthropic no documenta ese servicio, así que puede cambiar.";
+    SectionAppearance => "Appearance", "Apariencia";
+    ThemeSystem => "System", "Sistema";
+    ThemeLight => "Light", "Claro";
+    ThemeDark => "Dark", "Oscuro";
+    SectionLanguage => "Language", "Idioma";
+    LanguageSystem => "Follow system", "Igual que el sistema";
+    LanguageEnglish => "English", "English";
+    LanguageSpanish => "Español", "Español";
+    SectionSystem => "System", "Sistema";
+    CloseToTray => "Keep running in the tray when I close the window", "Seguir en la bandeja al cerrar la ventana";
+    StartAtLogonTray => "Start at logon (in the tray)", "Iniciar al entrar en el sistema (en la bandeja)";
+    StartAtLogon => "Start at logon", "Iniciar al entrar en el sistema";
+    LogonFailed => "Could not change start at logon. The system didn't allow it.",
+        "No se pudo cambiar el inicio automático. El sistema no lo permitió.";
+    SectionUpdates => "Updates", "Actualizaciones";
+    SectionAbout => "About", "Acerca de";
+
+    // About
+    Author => "Author: {}", "Autor: {}";
+    PublishedBy => "Published by", "Publicada por";
+    License => "License: {}", "Licencia: {}";
+    ThirdParty => "Includes GPUI and GPUI Kit (Apache-2.0) and other open-source crates listed in the source.",
+        "Incluye GPUI y GPUI Kit (Apache-2.0) y otras bibliotecas libres indicadas en el código fuente.";
+    NotAffiliated => "Not made or endorsed by Anthropic. Claude is a trademark of Anthropic.",
+        "No está hecha ni respaldada por Anthropic. Claude es una marca de Anthropic.";
+    SourceCode => "Source code", "Código fuente";
+    Changelog => "Changelog", "Cambios";
+    ReportProblem => "Report a problem", "Informar de un problema";
+    BuildFromSource => "Built from source", "Compilada desde el código fuente";
+
+    // Updates
+    UpdateVersion => "Version {} · {}", "Versión {} · {}";
+    UpdateReleaseBuild => "{} release", "versión publicada para {}";
+    UpdateSourceBuild => "This copy was built from source. Update it with git pull and a new build.",
+        "Esta copia se compiló desde el código fuente. Actualízala con git pull y una compilación nueva.";
+    UpdateCheckAutomatically => "Check for updates automatically", "Buscar actualizaciones automáticamente";
+    UpdateCheckNow => "Check now", "Comprobar ahora";
+    UpdateChecking => "Checking for updates…", "Buscando actualizaciones…";
+    UpdateNotChecked => "Not checked yet.", "Aún no se ha comprobado.";
+    UpdateUpToDate => "claudemeter is up to date (checked {}).", "claudemeter está al día (comprobado a las {}).";
+    UpdateAvailableLine => "claudemeter {} is available (checked {}).", "claudemeter {} está disponible (comprobado a las {}).";
+    UpdateSkippedLine => "claudemeter {} is available; you chose to skip it (checked {}).",
+        "claudemeter {} está disponible; elegiste saltártela (comprobado a las {}).";
+    UpdateNoBuild => "claudemeter {} is out, but has no build for this system yet.",
+        "Ha salido claudemeter {}, pero aún no hay versión para este sistema.";
+    UpdateCheckFailed => "Couldn't check for updates: {}", "No se ha podido buscar actualizaciones: {}";
+    UpdateBanner => "claudemeter {} is available.", "claudemeter {} está disponible.";
+    UpdateAndRestart => "Update and restart", "Actualizar y reiniciar";
+    UpdateSkip => "Skip this version", "Saltar esta versión";
+    UpdateStopSkipping => "Stop skipping {}", "Dejar de saltar la {}";
+    UpdateCancel => "Cancel", "Cancelar";
+    UpdateDownloadingPercent => "Downloading claudemeter {}… {} %", "Descargando claudemeter {}… {} %";
+    UpdateDownloadingSize => "Downloading claudemeter {}… {} MiB", "Descargando claudemeter {}… {} MiB";
+    UpdateInstalledWaiting => "claudemeter {} is installed. It starts when you close claudemeter.",
+        "claudemeter {} está instalada. Se abrirá cuando cierres claudemeter.";
+    UpdateRestartNow => "Restart now", "Reiniciar ahora";
+    UpdateChecksumRefused => "The download of claudemeter {} didn't match its checksum, so it wasn't installed.",
+        "La descarga de claudemeter {} no coincidía con su suma de comprobación, así que no se ha instalado.";
+    UpdateSignatureRefused => "The download of claudemeter {} isn't signed with claudemeter's release key, so it wasn't installed.",
+        "La descarga de claudemeter {} no está firmada con la clave de publicación de claudemeter, así que no se ha instalado.";
+    UpdateDownloadFailed => "claudemeter {} couldn't be downloaded: {}. Try again, or download it from {}",
+        "No se ha podido descargar claudemeter {}: {}. Vuelve a intentarlo o descárgala desde {}";
+    UpdateReplaceFailed => "claudemeter couldn't replace itself at {}: {}. Download it from the release page instead: {}",
+        "claudemeter no ha podido sustituirse en {}: {}. Descárgala desde la página de la versión: {}";
+    ReasonTimeout => "the request timed out", "la petición tardó demasiado";
+    ReasonHostNotFound => "the server couldn't be found", "no se ha encontrado el servidor";
+    ReasonConnectionFailed => "the connection failed", "la conexión ha fallado";
+    ReasonTooLarge => "the answer was too large", "la respuesta era demasiado grande";
+    ReasonNotHttps => "the server didn't use HTTPS", "el servidor no usaba HTTPS";
+    ReasonTls => "the secure connection failed", "la conexión segura ha fallado";
+    ReasonStatus => "the server answered {}", "el servidor respondió {}";
+    ReasonUnreadable => "the answer wasn't readable", "la respuesta no se podía leer";
+    ReasonCrashed => "the check stopped unexpectedly", "la comprobación se detuvo inesperadamente";
+    ReasonStalled => "the download stalled", "la descarga se quedó parada";
+    ReasonTookTooLong => "the download took too long", "la descarga tardó demasiado";
+    ReasonTruncated => "the download ended early", "la descarga terminó antes de tiempo";
+    ReasonDisk => "it couldn't be saved ({})", "no se ha podido guardar ({})";
+    ReasonCancelled => "the update was cancelled", "se canceló la actualización";
+    ReasonSetup => "the connection couldn't be prepared", "no se ha podido preparar la conexión";
+
+    // Durations
+    DurationDaysHours => "{} d {} h", "{} d {} h";
+    DurationHoursMinutes => "{} h {} min", "{} h {} min";
+    DurationMinutes => "{} min", "{} min";
+}

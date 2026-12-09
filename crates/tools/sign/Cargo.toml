@@ -1,0 +1,30 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/09 17:10:28.177709
+#+ Revised: 	2026/12/09 17:10:28.177709
+# ------------------------------------------------------------------------------
+
+[package]
+name = "claudemeter-sign"
+description = "Signs claudemeter release files in minisign's format with the release key, and checks them against the keys built into the app"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "sign_tool"
+
+[[bin]]
+name = "claudemeter-sign"
+path = "src/main.rs"
+
+[dependencies]
+update.workspace = true
+semver.workspace = true
+rpassword.workspace = true
+
+[dev-dependencies]
+minisign-verify.workspace = true
+tempfile.workspace = true
+
+[lints]
+workspace = true

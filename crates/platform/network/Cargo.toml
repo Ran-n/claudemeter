@@ -1,0 +1,22 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/09 17:10:27.262790
+#+ Revised: 	2026/12/09 17:10:27.262790
+# ------------------------------------------------------------------------------
+
+[package]
+name = "claudemeter-network"
+description = "A small direct HTTPS client: named failures, size caps, streaming, extra headers"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "network"
+
+[dependencies]
+thiserror.workspace = true
+tracing.workspace = true
+ureq.workspace = true
+
+[lints]
+workspace = true

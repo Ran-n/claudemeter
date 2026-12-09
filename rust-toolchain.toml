@@ -1,0 +1,11 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/09 17:10:31.983665
+#+ Revised: 	2026/12/09 17:10:31.983665
+# ------------------------------------------------------------------------------
+
+# The Rust version this project builds, lints and tests with; rustup picks it by itself.
+[toolchain]
+channel = "1.99.0"
+profile = "minimal"
+components = ["clippy", "rustfmt"]

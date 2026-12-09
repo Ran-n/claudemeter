@@ -1,0 +1,25 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/09 17:10:29.333421
+#+ Revised: 	2026/12/09 17:10:29.333421
+# ------------------------------------------------------------------------------
+
+[package]
+name = "claudemeter-ui-meter"
+description = "The usage screen: the account, a bar per limit with its reset countdown, the extra-usage credits and the weekly breakdown"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "meter_ui"
+
+[dependencies]
+gpui-kit.workspace = true
+session.workspace = true
+settings.workspace = true
+usage.workspace = true
+ui.workspace = true
+chrono.workspace = true
+
+[lints]
+workspace = true

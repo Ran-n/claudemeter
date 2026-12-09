@@ -1,0 +1,8 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/09 17:27:21.240475
+#+ Revised: 	2026/12/09 17:27:21.240475
+# ------------------------------------------------------------------------------
+
+crates/model/update/src/signature/keys.rs:generic-api-key:18
+crates/model/update/src/signature/keys.rs:generic-api-key:20

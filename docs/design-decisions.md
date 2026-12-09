@@ -1,0 +1,55 @@
+<!--
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/09 17:10:31.478081
++ Revised: 	2026/12/09 17:26:09.885908
+-->
+
+# claudemeter design decisions
+
+[README](../README.md) · [User guide](user-guide.md) · [Development guide](development.md) · **Design decisions**
+
+Why claudemeter is built the way it is, and what was considered instead.
+
+---
+
+## D1. Project layout
+
+The approved Rust + gpui skeleton: one workspace, crates grouped by layer under `crates/{app,model,platform,ui,tools}/<crate>`, `members = ["crates/*/*"]`. The group folders are a deliberate deviation from the Cargo reference's advice of a flat `crates/` directory: they let a reviewer see the layer of a crate from its path. Direction, enforced by crate dependencies: `app` → everything; `ui` → `model`, `platform`, gpui; `model` → `model`, `platform`; `platform` → the OS only; `tools` → `model`.
+
+`model/settings` holds the JSON settings file, and `model/usage` the HTTPS client for the usage service, although both do I/O: `platform/` may not depend on the model, and both need the model's types. The pieces with no model knowledge (the credentials file, plain HTTP, the tray, the desktop) are in `platform/`.
+
+## D2. Data source: the usage service behind `/usage`
+
+Claude's plan usage has no public API. Claude Code's `/usage` asks `GET https://api.anthropic.com/api/oauth/usage` with its OAuth sign-in and the header `anthropic-beta: oauth-2025-04-20`; `GET /api/oauth/profile` gives the account, organisation and plan. claudemeter asks the same two, because they hold everything the claude.ai usage page shows: the session and weekly limits with their reset times, per-model weekly limits, the extra-usage credits, and the weekly breakdown.
+
+Rejected: scraping claude.ai (a browser session, cookies and a page that changes); asking the user to paste a token (a second secret to keep).
+
+**Undocumented, so parsed tolerantly.** The answer carries many null fields with code names that change. The parser reads `limits[]` first, whose entries name their own kind, so a new limit shows by its own name without a release; it falls back to `five_hour` and `seven_day` when `limits` is missing. Every field may be absent or null, and costs only its own figure. Money is kept in the service's minor units (`amount_minor`, `exponent`) and only formatted for display. The fixture in `crates/model/usage/tests/fixtures/usage.json` is a real answer (it holds no personal data); `profile.json` is made up.
+
+## D3. Claude Code's sign-in, read-only
+
+claudemeter reads `~/.claude/.credentials.json` (or `$CLAUDE_CONFIG_DIR/.credentials.json`), the `claudeAiOauth.accessToken` and `expiresAt`, on every refresh. It never writes the file and never renews the token: a renewal token may be good for one use only, so renewing it here could sign Claude Code out. An expired token is not sent at all. On a 401 or 403 it reads the file once more (Claude Code may have renewed it meanwhile) and tries again; a second refusal shows *open Claude Code to renew it*. The token is wrapped in a type whose `Debug` prints `[hidden]`, and a broken file's parse error keeps only the line and column, so the token can't reach a log.
+
+## D4. Direct connection, not Tor
+
+The user's general rule routes third-party data fetches through Tor. This app is the exception, confirmed by the user on 2026-12-09: the request is the user's own signed-in account asking for its own usage, exactly as Claude Code does from the same IP, and sending an account token over Tor exit nodes could get the account flagged. So `platform/network` is a plain direct HTTPS client, HTTPS-only (plain HTTP only for the updater's debug override in tests).
+
+## D5. Refresh schedule
+
+Every 5 minutes by default; the user can pick 1, 5, 15, 30 or 60 (all within 1–60). After a *429* the next wait doubles for each refusal in a row, up to an hour. The account is asked once, and again only after it failed: it rarely changes. A failed refresh keeps the last figures on screen with their time and a line saying what to do. The countdowns are redrawn every 30 seconds by the usage page itself, which exists only while the window is open, so nothing redraws while hidden.
+
+## D6. Windows only
+
+The credentials file location was checked on Windows only, and on macOS Claude Code keeps its sign-in in the Keychain. The user chose Windows only (2026-12-09), so `Target::ALL` holds `windows-x86_64` alone and the release has a portable program and an Inno Setup installer. The tray crate keeps its Linux status-notifier code (it compiles only there) for a later port.
+
+## D7. Always on top
+
+GPUI has no switch for an ordinary window to stay on top (its `PopUp` kind is a frameless tool window). The workspace asks the `desktop` crate to call `SetWindowPos(HWND_TOPMOST | HWND_NOTOPMOST)` on the native window whenever the setting changes or a window opens.
+
+## D8. A test clock
+
+The rendered UI tests compare whole screens with baselines, and the countdowns and *Updated* time follow the clock. Under the test driver the session's clock (`session::Clock`) is fixed at the fixture's moment (`stand_in::NOW`) and shows times in UTC instead of the host's zone, so every capture is the same on every machine. The tests count finished refreshes (`meter.refreshes`) instead of comparing times.
+
+## D9. Bar colours
+
+Bars use the theme's `success` colour, `warning` from 75 % and `danger` from 90 %, or the service's own severity when it is higher. Theme roles keep the bars readable in light and dark; the theme's `primary` is near-black in the light theme and read as a disabled bar.

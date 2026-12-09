@@ -1,0 +1,24 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/09 17:10:30.319062
+#+ Revised: 	2026/12/09 17:10:30.319062
+# ------------------------------------------------------------------------------
+
+[package]
+name = "claudemeter-ui-shared"
+description = "Shared look of claudemeter: translations, percent, countdown and money formats, theme and small controls"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "ui"
+
+[dependencies]
+gpui-kit.workspace = true
+settings.workspace = true
+usage.workspace = true
+chrono.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

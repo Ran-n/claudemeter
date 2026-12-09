@@ -1,0 +1,111 @@
+/*
++ Authors: 	Ran# <ran.hash@proton.me>
++ Created: 	2026/12/09 17:10:24.770853
++ Revised: 	2026/12/09 17:10:24.770853
+*/
+
+use serde::{Deserialize, Serialize};
+use thiserror::Error;
+
+use crate::{MeterPreferences, Page, SystemPreferences, UpdatePreferences, WindowPlacement};
+
+/// Languages the interface is translated into.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Language {
+    English,
+    Spanish,
+}
+
+impl Language {
+    pub const ALL: [Language; 2] = [Language::English, Language::Spanish];
+
+    /// The BCP 47 code the locale files are named after.
+    pub fn code(self) -> &'static str {
+        match self {
+            Language::English => "en",
+            Language::Spanish => "es",
+        }
+    }
+
+    /// Picks the language for a system locale such as `es-ES`; English when it isn't translated.
+    pub fn for_locale(locale: &str) -> Language {
+        let primary = locale.split(['-', '_']).next().unwrap_or_default().to_ascii_lowercase();
+        Self::ALL.into_iter().find(|language| language.code() == primary).unwrap_or(Language::English)
+    }
+}
+
+/// Light, dark, or whatever the system uses.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ThemeMode {
+    #[default]
+    System,
+    Light,
+    Dark,
+}
+
+/// Every remembered choice and view state.
+#[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Settings {
+    /// `None` follows the system language.
+    pub language: Option<Language>,
+    pub theme: ThemeMode,
+    pub page: Page,
+    pub window: Option<WindowPlacement>,
+    pub meter: MeterPreferences,
+    pub updates: UpdatePreferences,
+    pub system: SystemPreferences,
+}
+
+/// Why settings could not be read or written.
+#[derive(Debug, Error)]
+pub enum SettingsError {
+    #[error("could not access the settings file: {0}")]
+    Io(String),
+    #[error("the settings file is damaged: {0}")]
+    Damaged(String),
+}
+
+/// Where settings are kept between runs.
+pub trait SettingsStore: Send + Sync {
+    /// The saved settings, or the defaults when none were saved yet.
+    fn load(&self) -> Result<Settings, SettingsError>;
+    fn save(&self, settings: &Settings) -> Result<(), SettingsError>;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn locale_picks_a_translated_language() {
+        assert_eq!(Language::for_locale("es-ES"), Language::Spanish);
+        assert_eq!(Language::for_locale("ES_mx"), Language::Spanish);
+        assert_eq!(Language::for_locale("en-GB"), Language::English);
+        assert_eq!(Language::for_locale("gl-ES"), Language::English);
+        assert_eq!(Language::for_locale(""), Language::English);
+    }
+
+    #[test]
+    fn missing_fields_fall_back_to_defaults() {
+        let settings: Settings = serde_json::from_str(r#"{"theme":"dark","unknown":1}"#).unwrap();
+        assert_eq!(settings.theme, ThemeMode::Dark);
+        assert_eq!(settings.meter, MeterPreferences::default());
+        assert_eq!(settings.language, None);
+    }
+
+    #[test]
+    fn settings_round_trip_through_json() {
+        let settings = Settings {
+            language: Some(Language::Spanish),
+            page: Page::Settings,
+            meter: MeterPreferences { refresh_minutes: 15, always_on_top: true, show_breakdown: false },
+            window: Some(WindowPlacement { x: 1., y: 2., width: 300., height: 400., maximized: false }),
+            ..Settings::default()
+        };
+        let json = serde_json::to_string(&settings).unwrap();
+        assert_eq!(serde_json::from_str::<Settings>(&json).unwrap(), settings);
+    }
+}

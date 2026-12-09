@@ -1,0 +1,28 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/09 17:10:30.665025
+#+ Revised: 	2026/12/09 17:10:30.665025
+# ------------------------------------------------------------------------------
+
+[package]
+name = "claudemeter-ui-updates"
+description = "The in-app updater in the window: check timers, download and restart, the update banner and Settings › Updates"
+version.workspace = true
+edition.workspace = true
+
+[lib]
+name = "updates_ui"
+
+[dependencies]
+gpui-kit.workspace = true
+network.workspace = true
+update.workspace = true
+semver.workspace = true
+settings.workspace = true
+session.workspace = true
+ui.workspace = true
+chrono.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

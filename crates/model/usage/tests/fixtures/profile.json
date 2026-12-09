@@ -1,0 +1,5 @@
+{
+  "account": {"uuid": "00000000-0000-0000-0000-000000000001", "full_name": "Ada Example", "display_name": "Ada", "email": "ada@example.com", "has_claude_max": true, "has_claude_pro": false, "created_at": "2025-01-01T00:00:00Z"},
+  "organization": {"uuid": "00000000-0000-0000-0000-000000000002", "name": "Ada's Organization", "organization_type": "claude_max", "billing_type": "stripe_subscription", "rate_limit_tier": "default_claude_max_5x", "has_extra_usage_enabled": true, "subscription_status": "active"},
+  "application": {"uuid": "00000000-0000-0000-0000-000000000003"}
+}
