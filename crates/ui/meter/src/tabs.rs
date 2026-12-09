@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 22:48:02.692516
-+ Revised: 	2026/12/09 22:48:02.692516
++ Revised: 	2026/12/09 23:10:24.409205
 */
 
 //! What each usage tab shows: the limits, the credits, the resets, or where the week went. A
@@ -41,7 +41,7 @@ pub fn content(page: Page, figures: Figures, cx: &App) -> Vec<AnyElement> {
 fn usage(figures: Figures, cx: &App) -> Vec<AnyElement> {
     let Figures { language, report, account, clock } = figures;
     let gauges = report.limits.iter().map(|limit| sections::limit(language, limit, clock.now(), cx));
-    let row = div().flex().flex_wrap().justify_around().gap_x_4().gap_y_3().children(gauges);
+    let row = div().flex().gap_2().children(gauges);
     let mut blocks: Vec<AnyElement> =
         account.map(|account| sections::account(language, account, cx)).into_iter().collect();
     if !report.limits.is_empty() {

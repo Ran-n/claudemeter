@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.079168
-+ Revised: 	2026/12/09 17:10:29.079168
++ Revised: 	2026/12/09 23:10:24.353615
 */
 
 //! Rendered UI tests (Windows): the real app, hidden, on the stand-in usage.
@@ -15,6 +15,7 @@
 
 mod about;
 mod clicks;
+mod gauges;
 mod hiding;
 mod screens;
 mod updates;
@@ -49,7 +50,8 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
     let filter: Vec<String> = std::env::args().skip(1).filter(|a| !a.starts_with('-')).collect();
-    let groups = [screens::cases(), about::cases(), clicks::cases(), hiding::cases(), updates::cases()];
+    let groups =
+        [screens::cases(), gauges::cases(), about::cases(), clicks::cases(), hiding::cases(), updates::cases()];
     let cases: Vec<Case> = groups
         .into_iter()
         .flatten()

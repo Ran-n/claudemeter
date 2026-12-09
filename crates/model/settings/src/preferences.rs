@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.770853
-+ Revised: 	2026/12/09 22:47:53.657125
++ Revised: 	2026/12/09 23:10:24.298229
 */
 
 use serde::{Deserialize, Serialize};
@@ -124,7 +124,7 @@ mod tests {
             page: Page::Settings,
             settings_tab: SettingsTab::Updates,
             meter: MeterPreferences { refresh_minutes: 15, always_on_top: true, show_breakdown: false },
-            window: Some(WindowPlacement { x: 1., y: 2., width: 300., height: 400., maximized: false }),
+            window: Some(WindowPlacement { x: 1., y: 2., width: 300., height: 400., maximized: false, layout: 1 }),
             ..Settings::default()
         };
         let json = serde_json::to_string(&settings).unwrap();

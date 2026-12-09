@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:41.473873
-+ Revised: 	2026/12/09 22:47:53.181272
++ Revised: 	2026/12/09 23:10:24.240621
 */
 
 //! Starts the app's entities, opens the window, and closes everything cleanly on every way out.
@@ -13,7 +13,7 @@ use gpui_kit::{
     size,
 };
 use session::Session;
-use settings::{SettingsStore, WindowPlacement};
+use settings::{SettingsStore, WINDOW_LAYOUT, WindowPlacement};
 use single_instance::{Instance, Listener, Start};
 use tray::TrayEvent;
 use updates_ui::Updater;
@@ -206,10 +206,13 @@ pub fn show_cloaked(window: &gpui_kit::Window, cx: &App) {
 pub fn window_options(placement: Option<WindowPlacement>, visibility: Visibility) -> WindowOptions {
     let bounds = match placement {
         Some(saved) => {
-            // A window narrower than the minimum was sized for the old tall layout: it reopens
-            // where it was, at the default size.
-            let (width, height) =
-                if saved.width < MIN_SIZE.0 { DEFAULT_SIZE } else { (saved.width, saved.height.max(MIN_SIZE.1)) };
+            // A size chosen for an older layout (the tall column) doesn't fit this one: the
+            // window reopens where it was, at the default size.
+            let (width, height) = if saved.layout < WINDOW_LAYOUT || saved.width < MIN_SIZE.0 {
+                DEFAULT_SIZE
+            } else {
+                (saved.width, saved.height.max(MIN_SIZE.1))
+            };
             let rectangle = Bounds::new(point(px(saved.x), px(saved.y)), size(px(width), px(height)));
             if saved.maximized { WindowBounds::Maximized(rectangle) } else { WindowBounds::Windowed(rectangle) }
         }
@@ -232,7 +235,8 @@ pub fn window_options(placement: Option<WindowPlacement>, visibility: Visibility
 mod tests {
     use super::*;
 
-    const SAVED: WindowPlacement = WindowPlacement { x: 30., y: 40., width: 600., height: 420., maximized: false };
+    const SAVED: WindowPlacement =
+        WindowPlacement { x: 30., y: 40., width: 600., height: 420., maximized: false, layout: WINDOW_LAYOUT };
 
     #[test]
     fn a_window_opens_where_it_was() {
@@ -254,8 +258,15 @@ mod tests {
 
     #[test]
     fn a_window_from_the_old_narrow_layout_opens_at_the_default_size() {
-        let options = window_options(Some(WindowPlacement { width: 380., height: 640., ..SAVED }), Visibility::Shown);
         let expected = Bounds::new(point(px(30.), px(40.)), size(px(DEFAULT_SIZE.0), px(DEFAULT_SIZE.1)));
+        // Saved before layouts were recorded, wide enough or not.
+        for width in [380., 488.] {
+            let old = WindowPlacement { width, height: 679., layout: 0, ..SAVED };
+            let options = window_options(Some(old), Visibility::Shown);
+            assert_eq!(options.window_bounds, Some(WindowBounds::Windowed(expected)), "{width}");
+        }
+        let narrow = WindowPlacement { width: 300., ..SAVED };
+        let options = window_options(Some(narrow), Visibility::Shown);
         assert_eq!(options.window_bounds, Some(WindowBounds::Windowed(expected)));
     }
 }

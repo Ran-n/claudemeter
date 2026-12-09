@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.045424
-+ Revised: 	2026/12/09 22:47:54.067997
++ Revised: 	2026/12/09 23:10:24.325582
 */
 
 //! Where the user left the window, so the app reopens the same way.
@@ -44,6 +44,10 @@ pub enum SettingsTab {
     About,
 }
 
+/// The window layout this version draws; a size saved under an older one doesn't fit it.
+/// 0 (missing) is the first, a tall column; 1 is the wide, low window in tabs.
+pub const WINDOW_LAYOUT: u32 = 1;
+
 /// Where the main window was and how big, in logical pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct WindowPlacement {
@@ -52,6 +56,9 @@ pub struct WindowPlacement {
     pub width: f32,
     pub height: f32,
     pub maximized: bool,
+    /// The layout the size was chosen for.
+    #[serde(default)]
+    pub layout: u32,
 }
 
 #[cfg(test)]

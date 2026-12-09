@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.451024
-+ Revised: 	2026/12/09 22:47:56.600533
++ Revised: 	2026/12/09 23:10:24.382505
 */
 
 //! The blocks of the usage tab, each drawn from data it is handed: the account with its plan, and
@@ -9,7 +9,7 @@
 
 use chrono::{DateTime, Utc};
 use gpui_kit::component::ActiveTheme;
-use gpui_kit::{AnyElement, App, Div, FontWeight, IntoElement, ParentElement, Styled, div};
+use gpui_kit::{AnyElement, App, Div, FontWeight, IntoElement, ParentElement, Styled, div, px};
 use settings::Language;
 use ui::{Text, format_percent, reset_line, tr};
 use usage::{Account, Limit, Plan};
@@ -30,7 +30,7 @@ pub fn group(cx: &App) -> Div {
 /// multiple under it.
 pub fn account(language: Language, account: &Account, cx: &App) -> AnyElement {
     let muted = cx.theme().muted_foreground;
-    let details = [account.email.clone(), account.organization.clone()].into_iter().flatten();
+    let details = [account.email.clone(), words::organisation(account)].into_iter().flatten();
     div()
         .flex()
         .items_center()
@@ -91,10 +91,15 @@ pub fn limit(language: Language, limit: &Limit, now: DateTime<Utc>, cx: &App) ->
         Some(at) => reset_line(language, now, at),
         None => tr(language, Text::NotStarted).to_owned(),
     };
+    // Every tile takes an equal share of the row, so each gauge sits in the middle of its share
+    // whatever the length of the text under it.
     div()
+        .flex_1()
+        .min_w(px(GAUGE_SIZE))
         .flex()
         .flex_col()
         .items_center()
+        .text_center()
         .child(gauge::render(limit.percent, colors, GAUGE_SIZE, inside))
         .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).child(words::gauge_label(language, &limit.kind)))
         .child(div().text_xs().text_color(theme.muted_foreground).child(when))

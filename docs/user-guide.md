@@ -33,9 +33,10 @@ The window is wide and low. The tabs along the top are **Usage**, **Credits**, *
 
 **Usage** shows:
 
-- **Account:** your name over your e-mail and organisation; on the right, your plan's name (for
+- **Account:** your name over your e-mail and organisation (left out when it is only the default
+  one named after you); on the right, your plan's name (for
   example *Max*) with its multiple under it (*5× usage*).
-- **A gauge per limit, side by side, all drawn the same:** the share used in the middle of the
+- **A gauge per limit, side by side and evenly spread, all drawn the same:** the share used in the middle of the
   arc, *used* between its ends, then the limit's name and how long until it resets. A limit not
   started yet says *Starts when used*.
   - **Session:** the rolling five-hour limit.

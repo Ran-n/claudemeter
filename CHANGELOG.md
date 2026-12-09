@@ -19,7 +19,8 @@ All notable changes to claudemeter are recorded here. The format follows
   all models, each model's weekly limit, and any limit the service adds later) as the same arc
   gauge, the app icon's, side by side, with a countdown to its reset; **Credits** has the monthly
   extra-usage credits and the linked API organisation; **Resets** the limit resets; **Activity**
-  where the week's usage went. Soft panels in the app's own light and dark palettes.
+  where the week's usage went. The gauges are spread evenly, each figure centred in its arc.
+  Soft panels in the app's own light and dark palettes.
 - Settings behind a gear, in tabs: General, Appearance, Updates and About.
 - The limit resets your plan grants: how many are left, the date to use them by, and which are
   used. Read-only: claudemeter never uses one.

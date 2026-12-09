@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.157580
-+ Revised: 	2026/12/09 17:10:24.157580
++ Revised: 	2026/12/09 23:10:24.211327
 */
 
 //! What the driver reports: the app's state, the theme's colour tokens and the window's size.
@@ -97,5 +97,7 @@ fn colors(cx: &App) -> Value {
         "warning": hex(theme.warning),
         "muted": hex(theme.muted),
         "muted_foreground": hex(theme.muted_foreground),
+        "success": hex(theme.success),
+        "group_box": hex(theme.group_box),
     })
 }

@@ -1,19 +1,30 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.538208
-+ Revised: 	2026/12/09 22:47:57.096611
++ Revised: 	2026/12/09 23:10:24.436372
 */
 
 //! What each limit, plan and problem is called on screen.
 
 use settings::Language;
 use ui::{Text, format_percent, tr, tr_with};
-use usage::{Credits, LimitKind, Plan, UsageError, UsageReport, UsageShare};
+use usage::{Account, Credits, LimitKind, Plan, UsageError, UsageReport, UsageShare};
 
 /// A surface of the weekly breakdown: product names stay as the service sends them; "other" is
 /// translated.
 pub fn share_label(language: Language, share: &UsageShare) -> String {
     if share.key == "other" { tr(language, Text::ShareOther).to_owned() } else { share.name.clone() }
+}
+
+/// The organisation's name, unless it is only the default one named after the person
+/// (`ada@example.com's Organization`), which says nothing the line doesn't already.
+pub fn organisation(account: &Account) -> Option<String> {
+    let organisation = account.organization.as_deref()?;
+    let is_default = [account.email.as_deref(), account.name.as_deref()]
+        .into_iter()
+        .flatten()
+        .any(|owner| organisation.eq_ignore_ascii_case(&format!("{owner}'s Organization")));
+    (!is_default).then(|| organisation.to_owned())
 }
 
 /// The short name under a gauge, short enough for its width.
@@ -102,6 +113,20 @@ mod tests {
         assert_eq!(share_label(Language::Spanish, &share("other", "Other")), "Otros");
         assert_eq!(share_label(Language::Spanish, &share("claude_code", "Claude Code")), "Claude Code");
         assert_eq!(share_label(EN, &share("", "Cowork")), "Cowork");
+    }
+
+    #[test]
+    fn a_default_organisation_name_is_left_out() {
+        let account = |organization: &str| Account {
+            name: Some("Ada".to_owned()),
+            email: Some("ada@example.com".to_owned()),
+            organization: Some(organization.to_owned()),
+            ..Account::default()
+        };
+        assert_eq!(organisation(&account("ada@example.com's Organization")), None);
+        assert_eq!(organisation(&account("Ada's organization")), None);
+        assert_eq!(organisation(&account("Breren")).as_deref(), Some("Breren"));
+        assert_eq!(organisation(&Account::default()), None);
     }
 
     #[test]

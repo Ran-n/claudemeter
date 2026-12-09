@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.432955
-+ Revised: 	2026/12/09 22:47:58.505748
++ Revised: 	2026/12/09 23:10:24.463494
 */
 
 //! The shell's entity: follows the theme and the on-top setting, saves where the window is,
@@ -126,6 +126,7 @@ fn placement_of(bounds: WindowBounds) -> WindowPlacement {
         width: rectangle.size.width.into(),
         height: rectangle.size.height.into(),
         maximized,
+        layout: settings::WINDOW_LAYOUT,
     }
 }
 
