@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.920874
-+ Revised: 	2026/12/09 17:10:28.920874
++ Revised: 	2026/12/09 22:47:54.575098
 */
 
 //! The About section's pictures, the Breren logo and the app icon, compared closely with reviewed
@@ -33,9 +33,9 @@ pub fn cases() -> Vec<Case> {
 
 fn about_pictures(shared: &mut Shared, theme: &str, hut: [u8; 3]) -> Result<(), String> {
     let app = shared.app();
-    app.show(json!({"page":"settings","theme":theme,"language":"english"}), TALL)?;
+    app.show(json!({"page":"settings","settings_tab":"about","theme":theme,"language":"english"}), TALL)?;
     let scale = app.state()?["window"]["scale"].as_f64().unwrap_or(1.);
-    // About is the last section: the wheel takes the page to its end.
+    // The wheel takes About to its end, wherever its pictures sit.
     app.scroll((190, 600), 40)?;
     let image = app.capture()?;
     let result = (|| {

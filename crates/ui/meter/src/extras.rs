@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:49:23.053928
-+ Revised: 	2026/12/09 18:03:36.724202
++ Revised: 	2026/12/09 22:47:55.824702
 */
 
 //! The usage screen's groups below the limits: extra-usage credits, limit resets, the linked API
@@ -88,11 +88,10 @@ pub fn api_org(language: Language, org: &LinkedOrg, clock: Clock, cx: &App) -> A
         .child(
             div()
                 .flex()
-                .justify_between()
-                .gap_3()
-                .text_sm()
-                .child(div().min_w_0().child(org.name.clone()))
-                .children(linked.map(|line| div().flex_none().text_xs().text_color(muted).child(line))),
+                .flex_col()
+                .gap_0p5()
+                .child(div().text_sm().child(org.name.clone()))
+                .children(linked.map(|line| div().text_xs().text_color(muted).child(line))),
         )
         .into_any_element()
 }

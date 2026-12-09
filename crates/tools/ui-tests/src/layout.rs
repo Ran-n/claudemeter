@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.641808
-+ Revised: 	2026/12/09 17:10:28.641808
++ Revised: 	2026/12/09 22:47:54.211939
 */
 
 //! Where things are on a captured screen, found from pixels and the theme's colour tokens.
@@ -54,11 +54,15 @@ pub fn header(image: &Image, colors: &Colors) -> Result<Rect, String> {
     Ok(Rect { x: 0, y: 0, width: image.width, height: bottom })
 }
 
-/// The header's controls left to right: the two page buttons, then the hide button.
+/// The header's controls left to right: the usage tabs, then the Settings and hide buttons.
 pub fn header_controls(image: &Image, colors: &Colors) -> Result<Vec<Rect>, String> {
     let area = header(image, colors)?;
     let controls = ink_columns(image, area, colors.background, 10);
-    if controls.len() == 3 { Ok(controls) } else { Err(format!("{} controls in the header, not 3", controls.len())) }
+    if controls.len() >= 5 {
+        Ok(controls)
+    } else {
+        Err(format!("{} controls in the header, not at least 3 tabs, Settings and hide", controls.len()))
+    }
 }
 
 /// Horizontal bands of ink inside `area`, top to bottom, merged across gaps up to `gap` rows.

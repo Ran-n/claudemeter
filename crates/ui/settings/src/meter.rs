@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.185717
-+ Revised: 	2026/12/09 17:10:30.185717
++ Revised: 	2026/12/09 22:47:57.501191
 */
 
 //! Settings › Usage: how often to refresh, staying on top, the weekly breakdown.
 
+use gpui_kit::component::Selectable;
 use gpui_kit::component::button::{Button, ButtonGroup};
 use gpui_kit::component::switch::Switch;
-use gpui_kit::component::{ActiveTheme, Selectable};
 use gpui_kit::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
 use settings::Language;
 use ui::{Text, tr};
@@ -53,7 +53,6 @@ pub fn render(view: &SettingsView, language: Language, cx: &mut Context<Settings
                     breakdown.update(cx, |session, cx| session.update_settings(|s| s.meter.show_breakdown = on, cx));
                 }),
         )
-        .child(div().text_xs().text_color(cx.theme().muted_foreground).child(tr(language, Text::UnofficialNote)))
         .into_any_element()
 }
 

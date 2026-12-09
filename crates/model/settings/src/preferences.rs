@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.770853
-+ Revised: 	2026/12/09 17:10:24.770853
++ Revised: 	2026/12/09 22:47:53.657125
 */
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::{MeterPreferences, Page, SystemPreferences, UpdatePreferences, WindowPlacement};
+use crate::{MeterPreferences, Page, SettingsTab, SystemPreferences, UpdatePreferences, WindowPlacement};
 
 /// Languages the interface is translated into.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -53,10 +53,19 @@ pub struct Settings {
     pub language: Option<Language>,
     pub theme: ThemeMode,
     pub page: Page,
+    pub settings_tab: SettingsTab,
     pub window: Option<WindowPlacement>,
     pub meter: MeterPreferences,
     pub updates: UpdatePreferences,
     pub system: SystemPreferences,
+}
+
+impl Settings {
+    /// The tab to draw: Activity is a tab only while the breakdown is shown, so without it the
+    /// limits show instead.
+    pub fn shown_page(&self) -> Page {
+        if self.page == Page::Activity && !self.meter.show_breakdown { Page::Meter } else { self.page }
+    }
 }
 
 /// Why settings could not be read or written.
@@ -97,10 +106,23 @@ mod tests {
     }
 
     #[test]
+    fn a_hidden_breakdown_falls_back_to_the_limits() {
+        let mut settings = Settings { page: Page::Activity, ..Settings::default() };
+        settings.meter.show_breakdown = false;
+        assert_eq!(settings.shown_page(), Page::Meter);
+        settings.meter.show_breakdown = true;
+        assert_eq!(settings.shown_page(), Page::Activity);
+        settings.page = Page::Resets;
+        settings.meter.show_breakdown = false;
+        assert_eq!(settings.shown_page(), Page::Resets);
+    }
+
+    #[test]
     fn settings_round_trip_through_json() {
         let settings = Settings {
             language: Some(Language::Spanish),
             page: Page::Settings,
+            settings_tab: SettingsTab::Updates,
             meter: MeterPreferences { refresh_minutes: 15, always_on_top: true, show_breakdown: false },
             window: Some(WindowPlacement { x: 1., y: 2., width: 300., height: 400., maximized: false }),
             ..Settings::default()

@@ -40,8 +40,8 @@ One Cargo workspace; crates are grouped by layer (see [design decisions D1](desi
 | `platform/tray` | `claudemeter-tray` | The tray icon and its menu |
 | `platform/single-instance` | `claudemeter-single-instance` | One running copy per user |
 | `ui/session` | `claudemeter-ui-session` | The running state: latest usage, refresh timer, settings, hidden mode |
-| `ui/meter` | `claudemeter-ui-meter` | The usage page |
-| `ui/settings` | `claudemeter-ui-settings` | The settings page with About |
+| `ui/meter` | `claudemeter-ui-meter` | The usage tabs: Usage, Credits, Resets, Activity |
+| `ui/settings` | `claudemeter-ui-settings` | Settings in its tabs: General, Appearance, Updates, About |
 | `ui/updates` | `claudemeter-ui-updates` | The update banner and Settings › Updates |
 | `ui/workspace` | `claudemeter-ui-workspace` | The window shell: header, notices, theme, on top |
 | `ui/shared` | `claudemeter-ui-shared` | Translations, formats, theme, small controls |
@@ -95,7 +95,7 @@ cargo test -p claudemeter-ui-tests --test rendered -- hidden     # only cases wh
 | `CLAUDEMETER_SHOW_TEST_WINDOW=1` | show the window while the tests run |
 | `CLAUDEMETER_UPDATE_BASELINES=1` | rewrite the baselines instead of comparing |
 
-What runs: both pages in light and dark at the default and the minimum size, and in Spanish, each checking the window's size, the scheme's background, text contrast of at least 4.5:1, the header's controls and nothing past the right edge, plus a baseline in `crates/tools/ui-tests/baselines/`; all of Settings at once; the About pictures; clicking the page buttons and Refresh; hidden mode (the button, closing, the tray's events, `--minimized`, a second launch); and the updater (Settings before a check, the offer, install and restart, skip, cancel and quit mid-download, quit during a hanging check, wrong signature, wrong checksum).
+What runs: every tab (Usage, Credits, Resets, Activity, and Settings' General, Appearance, Updates and About) in light and dark at the default and the minimum size, and in Spanish, each checking the window's size, the scheme's background, text contrast of at least 4.5:1, the header's controls and nothing past the right edge, plus a baseline in `crates/tools/ui-tests/baselines/`; all of About at once; the About pictures; clicking the header's tabs and gear, Settings' tabs, and Refresh; hidden mode (the button, closing, the tray's events, `--minimized`, a second launch); and the updater (Settings before a check, the offer, install and restart, skip, cancel and quit mid-download, quit during a hanging check, wrong signature, wrong checksum).
 
 A failed comparison writes `<name>-actual.png` and `<name>-diff.png` under `target/ui-test-output/`. To approve an intended change, rerun with `CLAUDEMETER_UPDATE_BASELINES=1` and open every rewritten baseline: only the intended part changed, no text is clipped or overlapping, nothing personal is on screen. Then regenerate the README screenshots from them: `CLAUDEMETER_UPDATE_BASELINES=1 cargo test -p claudemeter-ui-tests --lib` (a test fails while they differ).
 

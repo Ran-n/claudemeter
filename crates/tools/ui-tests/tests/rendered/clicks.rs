@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.991166
-+ Revised: 	2026/12/09 17:10:28.991166
++ Revised: 	2026/12/09 22:47:54.831450
 */
 
 //! Real clicks (posted to the window) change what the app shows and remembers.
@@ -18,23 +18,55 @@ use crate::{Case, Shared};
 const SOON: Duration = Duration::from_secs(5);
 
 pub fn cases() -> Vec<Case> {
-    vec![("click pages".to_owned(), Box::new(click_pages)), ("click refresh".to_owned(), Box::new(click_refresh))]
+    vec![
+        ("click pages".to_owned(), Box::new(click_pages)),
+        ("click settings tabs".to_owned(), Box::new(click_settings_tabs)),
+        ("click refresh".to_owned(), Box::new(click_refresh)),
+    ]
 }
 
-/// The header's two page buttons open their page; the choice is saved.
+/// Each header tab opens its page, and the gear opens Settings; the choice is saved.
 fn click_pages(shared: &mut Shared) -> Result<(), String> {
     let app = shared.app();
     app.show(json!({"page":"meter","theme":"light","language":"english"}), NORMAL)?;
     let result = (|| {
-        for (index, page) in [(1, "settings"), (0, "meter")] {
-            let colors = Colors::from_state(&app.state()?)?;
-            let controls = header_controls(&app.capture()?, &colors)?;
+        let colors = Colors::from_state(&app.state()?)?;
+        let controls = header_controls(&app.capture()?, &colors)?;
+        let settings = controls.len() - 2;
+        let order = [(1, "credits"), (2, "resets"), (3, "activity"), (settings, "settings"), (0, "meter")];
+        for (index, page) in order {
             app.click(controls[index].center())?;
             app.wait_for(SOON, |state| state["settings"]["page"] == page)?;
         }
         Ok(())
     })();
     app.show(json!({"page":"meter"}), NORMAL)?;
+    result
+}
+
+/// The tabs inside Settings open their part; the choice is saved.
+fn click_settings_tabs(shared: &mut Shared) -> Result<(), String> {
+    let app = shared.app();
+    app.show(json!({"page":"settings","settings_tab":"general","theme":"light","language":"english"}), NORMAL)?;
+    let result = (|| {
+        let state = app.state()?;
+        let colors = Colors::from_state(&state)?;
+        let image = app.capture()?;
+        let header = header_controls(&image, &colors)?;
+        let below = header[0].y + header[0].height + 2;
+        let area = Rect { x: 0, y: below, width: image.width, height: image.height - below };
+        let bar = ink_rows(&image, area, colors.background, 2).into_iter().next().ok_or("no tabs in Settings")?;
+        let tabs = ink_columns(&image, bar, colors.background, 10);
+        if tabs.len() != 4 {
+            return Err(format!("{} tabs in Settings, not 4", tabs.len()));
+        }
+        for (index, tab) in [(1, "appearance"), (2, "updates"), (3, "about"), (0, "general")] {
+            app.click(tabs[index].center())?;
+            app.wait_for(SOON, |state| state["settings"]["settings_tab"] == tab)?;
+        }
+        Ok(())
+    })();
+    app.show(json!({"page":"meter","settings_tab":"general"}), NORMAL)?;
     result
 }
 

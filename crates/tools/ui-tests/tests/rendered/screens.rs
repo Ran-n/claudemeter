@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.117742
-+ Revised: 	2026/12/09 17:54:24.278577
++ Revised: 	2026/12/09 22:47:55.082458
 */
 
-//! Both screens in light and dark, and in Spanish (the longest labels): the window's size, the
-//! scheme's background, readable text, nothing off the edge, plus a reviewed baseline each.
+//! Every tab in light and dark, at the smallest size, and in Spanish (the longest labels): the
+//! window's size, the scheme's background, readable text, nothing off the edge, plus a reviewed
+//! baseline each.
 
 use serde_json::{Value, json};
 use ui_tests::layout::{Colors, contrast, edges_are_clear, header_controls, luminance};
@@ -14,12 +15,26 @@ use ui_tests::snapshot;
 use crate::{Case, Shared};
 
 /// The window's default size, and the smallest it may be made.
-pub const NORMAL: (u32, u32) = (380, 640);
-pub const MINIMUM: (u32, u32) = (320, 360);
-/// Tall enough to show all of Settings, About included.
-pub const TALL: (u32, u32) = (380, 1500);
+pub const NORMAL: (u32, u32) = (560, 340);
+pub const MINIMUM: (u32, u32) = (460, 300);
+/// Tall enough to show the whole of About.
+pub const TALL: (u32, u32) = (560, 800);
 /// WCAG AA for body text.
 const MIN_CONTRAST: f64 = 4.5;
+
+/// Each tab by its baseline name and the settings that open it.
+fn tabs() -> [(&'static str, Value); 8] {
+    [
+        ("meter", json!({"page":"meter"})),
+        ("credits", json!({"page":"credits"})),
+        ("resets", json!({"page":"resets"})),
+        ("activity", json!({"page":"activity"})),
+        ("settings", json!({"page":"settings","settings_tab":"general"})),
+        ("settings-appearance", json!({"page":"settings","settings_tab":"appearance"})),
+        ("settings-updates", json!({"page":"settings","settings_tab":"updates"})),
+        ("settings-about", json!({"page":"settings","settings_tab":"about"})),
+    ]
+}
 
 pub fn cases() -> Vec<Case> {
     let mut cases: Vec<Case> = Vec::new();
@@ -31,28 +46,24 @@ pub fn cases() -> Vec<Case> {
         ("light", "spanish", NORMAL, "normal-es"),
         ("dark", "spanish", NORMAL, "normal-es"),
     ];
-    for (page, extra) in [("meter", json!({})), ("settings", json!({}))] {
+    for (tab, opens) in tabs() {
         for (theme, language, size, tag) in variants {
-            let name = format!("{page}-{theme}-{tag}");
-            let wanted = merged(&extra, json!({"page":page,"theme":theme,"language":language}));
+            let name = format!("{tab}-{theme}-{tag}");
+            let wanted = merged(&opens, json!({"theme":theme,"language":language}));
             cases.push((
                 format!("screen {name}"),
                 Box::new(move |shared: &mut Shared| check_screen(shared, &name, wanted, size)),
             ));
         }
     }
-    // The whole of each page at once: every group of the usage page, every section of Settings.
-    let tall =
-        [("light", "english", "light-tall"), ("dark", "english", "dark-tall"), ("light", "spanish", "light-tall-es")];
-    for page in ["meter", "settings"] {
-        for (theme, language, tag) in tall {
-            let name = format!("{page}-{tag}");
-            let wanted = json!({"page":page,"theme":theme,"language":language});
-            cases.push((
-                format!("screen {name}"),
-                Box::new(move |shared: &mut Shared| check_screen(shared, &name, wanted, TALL)),
-            ));
-        }
+    // The whole of About at once, its longest tab.
+    for (theme, language, tag) in [("light", "english", "light-tall"), ("dark", "english", "dark-tall")] {
+        let name = format!("settings-about-{tag}");
+        let wanted = json!({"page":"settings","settings_tab":"about","theme":theme,"language":language});
+        cases.push((
+            format!("screen {name}"),
+            Box::new(move |shared: &mut Shared| check_screen(shared, &name, wanted, TALL)),
+        ));
     }
     cases
 }
@@ -82,8 +93,8 @@ fn check_screen(shared: &mut Shared, name: &str, settings: Value, size: (u32, u3
         header_controls(&image, &colors)?;
         edges_are_clear(&image, colors.background)
     })();
-    // The shared app goes back to the normal size whatever happened.
-    app.show(json!({"page":"meter"}), NORMAL)?;
+    // The shared app goes back to the usage tab and the normal size whatever happened.
+    app.show(json!({"page":"meter","settings_tab":"general"}), NORMAL)?;
     result.or_else(|error| {
         snapshot::keep_failed(name, &image)?;
         Err(format!("{error}; see target/ui-test-output/{name}-actual.png"))

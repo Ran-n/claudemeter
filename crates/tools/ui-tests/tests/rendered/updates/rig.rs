@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:54.988645
-+ Revised: 	2026/12/09 17:10:54.988645
++ Revised: 	2026/12/09 22:47:55.596051
 */
 
 //! An app that believes it is a Windows release build, a local forge with a signed release, a
@@ -89,7 +89,10 @@ impl Rig {
             ("CLAUDEMETER_UPDATE_REPLACE", self.program.display().to_string()),
         ];
         let mut app = self.home.launch(&environment)?;
-        app.show(json!({"page":"settings","theme":"light","language":"english"}), (380, 600))?;
+        app.show(
+            json!({"page":"settings","settings_tab":"updates","theme":"light","language":"english"}),
+            crate::screens::NORMAL,
+        )?;
         Ok(app)
     }
 

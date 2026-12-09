@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.538208
-+ Revised: 	2026/12/09 17:54:24.632426
++ Revised: 	2026/12/09 22:47:57.096611
 */
 
 //! What each limit, plan and problem is called on screen.
@@ -16,25 +16,31 @@ pub fn share_label(language: Language, share: &UsageShare) -> String {
     if share.key == "other" { tr(language, Text::ShareOther).to_owned() } else { share.name.clone() }
 }
 
-pub fn limit_label(language: Language, kind: &LimitKind) -> String {
+/// The short name under a gauge, short enough for its width.
+pub fn gauge_label(language: Language, kind: &LimitKind) -> String {
     match kind {
-        LimitKind::Session => tr(language, Text::LimitSession).to_owned(),
-        LimitKind::Weekly => tr(language, Text::LimitWeekly).to_owned(),
-        LimitKind::WeeklyModel(model) => tr_with(language, Text::LimitWeeklyModel, &[model]),
-        LimitKind::Other(name) => tr_with(language, Text::LimitOther, &[&name.replace('_', " ")]),
+        LimitKind::Session => tr(language, Text::GaugeSession).to_owned(),
+        LimitKind::Weekly => tr(language, Text::GaugeWeekly).to_owned(),
+        LimitKind::WeeklyModel(model) => tr_with(language, Text::GaugeWeeklyModel, &[model]),
+        LimitKind::Other(name) => name.replace('_', " "),
     }
 }
 
-pub fn plan_label(language: Language, plan: &Plan) -> String {
-    match plan {
-        Plan::Free => tr(language, Text::PlanFree).to_owned(),
-        Plan::Pro => tr(language, Text::PlanPro).to_owned(),
-        Plan::Max(None) => tr(language, Text::PlanMax).to_owned(),
-        Plan::Max(Some(times)) => tr_with(language, Text::PlanMaxTimes, &[&times.to_string()]),
-        Plan::Team => tr(language, Text::PlanTeam).to_owned(),
-        Plan::Enterprise => tr(language, Text::PlanEnterprise).to_owned(),
-        Plan::Other(name) => tr_with(language, Text::PlanOther, &[name]),
-    }
+/// The plan's own name (product names stay as they are), and its usage multiple when it has one.
+pub fn plan_name(language: Language, plan: &Plan) -> (String, Option<String>) {
+    let name = match plan {
+        Plan::Free => tr(language, Text::PlanNameFree).to_owned(),
+        Plan::Pro => "Pro".to_owned(),
+        Plan::Max(_) => "Max".to_owned(),
+        Plan::Team => "Team".to_owned(),
+        Plan::Enterprise => "Enterprise".to_owned(),
+        Plan::Other(name) => name.replace('_', " "),
+    };
+    let times = match plan {
+        Plan::Max(Some(times)) => Some(tr_with(language, Text::PlanTimes, &[&times.to_string()])),
+        _ => None,
+    };
+    (name, times)
 }
 
 pub fn problem_text(language: Language, problem: &UsageError) -> String {
@@ -99,11 +105,20 @@ mod tests {
     }
 
     #[test]
-    fn every_limit_kind_has_a_label() {
-        assert_eq!(limit_label(EN, &LimitKind::Session), "Current session");
-        assert_eq!(limit_label(EN, &LimitKind::WeeklyModel("Fable".to_owned())), "This week (Fable)");
-        assert_eq!(limit_label(EN, &LimitKind::Other("monthly_tokens".to_owned())), "Limit: monthly tokens");
-        assert_eq!(limit_label(Language::Spanish, &LimitKind::Weekly), "Esta semana (todos los modelos)");
+    fn gauges_have_short_labels() {
+        assert_eq!(gauge_label(EN, &LimitKind::Session), "Session");
+        assert_eq!(gauge_label(EN, &LimitKind::WeeklyModel("Fable".to_owned())), "Fable week");
+        assert_eq!(gauge_label(Language::Spanish, &LimitKind::WeeklyModel("Fable".to_owned())), "Semana Fable");
+        assert_eq!(gauge_label(EN, &LimitKind::Other("monthly_tokens".to_owned())), "monthly tokens");
+    }
+
+    #[test]
+    fn the_plan_shows_its_name_and_multiple_apart() {
+        assert_eq!(plan_name(EN, &Plan::Max(Some(5))), ("Max".to_owned(), Some("5× usage".to_owned())));
+        assert_eq!(plan_name(Language::Spanish, &Plan::Max(Some(20))).1.as_deref(), Some("20× de uso"));
+        assert_eq!(plan_name(EN, &Plan::Max(None)), ("Max".to_owned(), None));
+        assert_eq!(plan_name(Language::Spanish, &Plan::Free).0, "Gratuito");
+        assert_eq!(plan_name(EN, &Plan::Other("edu_plus".to_owned())).0, "edu plus");
     }
 
     #[test]

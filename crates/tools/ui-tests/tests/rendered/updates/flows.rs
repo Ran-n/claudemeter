@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.157982
-+ Revised: 	2026/12/09 17:10:29.157982
++ Revised: 	2026/12/09 22:47:55.359549
 */
 
 //! Offer, install and restart; skip; settings before a check; cancel and quit mid-download;
@@ -33,7 +33,7 @@ fn settings_before_check() -> Result<(), String> {
     let rig = Rig::new("update-settings")?;
     let mut app = rig.launch()?;
     for theme in ["light", "dark"] {
-        app.show(json!({"page":"settings","theme":theme}), crate::screens::TALL)?;
+        app.show(json!({"page":"settings","settings_tab":"updates","theme":theme}), crate::screens::NORMAL)?;
         snapshot::check(&format!("settings-updates-release-{theme}"), &app.capture()?)?;
     }
     app.quit().map(drop)

@@ -11,7 +11,7 @@
 This guide explains what claudemeter shows, every setting, and what to do when something goes
 wrong. New here? Start with [Getting started](../README.md#getting-started) in the README.
 
-[Before you start](#before-you-start) · [The usage page](#the-usage-page) · [The tray](#the-tray) · [Settings](#settings) · [Updates](#updates) · [Troubleshooting](#troubleshooting) · [Help](#help)
+[Before you start](#before-you-start) · [The usage tabs](#the-usage-tabs) · [The tray](#the-tray) · [Settings](#settings) · [Updates](#updates) · [Troubleshooting](#troubleshooting) · [Help](#help)
 
 ---
 
@@ -26,25 +26,40 @@ because it asks for your usage under Claude Code's name.
 
 ---
 
-## The usage page
+## The usage tabs
 
-From the top:
+The window is wide and low. The tabs along the top are **Usage**, **Credits**, **Resets** and
+**Activity**; the gear on the right opens Settings.
 
-- **Account:** your name with your plan beside it (for example *Max plan (5×)*), your e-mail and organisation.
-- **Current session:** the rolling five-hour limit, as a gauge with the share used in the middle
-  of the arc and *used* between its ends, and beside it how long until it resets and at what time.
-- **This week (all models):** the weekly limit across every model.
-- **This week (*model*):** a model's own weekly limit (for example Fable), when your plan has one.
-- **Limit: *name*:** any other limit the service reports, by the service's own name.
+**Usage** shows:
+
+- **Account:** your name over your e-mail and organisation; on the right, your plan's name (for
+  example *Max*) with its multiple under it (*5× usage*).
+- **A gauge per limit, side by side, all drawn the same:** the share used in the middle of the
+  arc, *used* between its ends, then the limit's name and how long until it resets. A limit not
+  started yet says *Starts when used*.
+  - **Session:** the rolling five-hour limit.
+  - **Week:** the weekly limit across every model.
+  - ***Model* week:** a model's own weekly limit (for example *Fable week*), when your plan has one.
+  - Any other limit the service reports, by the service's own name.
+
+**Credits** shows, side by side:
+
 - **Extra-usage credits:** how much of your monthly credit cap is spent, and whether credits are on.
   When they are on, they pay for use past your plan's limits.
+**Resets** shows:
+
 - **Limit resets:** resets your plan has granted (for example for a new model's launch). Each one
   wipes some limits once, when you use it from Claude Code; claudemeter shows how many are left
   and the date to use them by, and marks used ones *Used*. It never uses one itself.
-- **API credits:** the API (Console) organisation linked to your account and when it was linked.
-- **This week by where you used Claude:** each surface's share of the weekly limit (Claude Code,
-  chats, …). Hide it in **Settings › Usage**.
-- **Updated *time*** and **Refresh:** when the figures came in, and a button to ask again now.
+- **API credits** (on the Credits tab): the API (Console) organisation linked to your account and
+  when it was linked.
+
+**Activity** shows **This week by where you used Claude:** each surface's share of the weekly
+limit (Claude Code, chats, …). Turning it off in **Settings › General** hides the tab too.
+
+Under every usage tab, **Updated *time*** and **Refresh** say when the figures came in and ask
+again now. A tab with nothing to show says so.
 
 The gauge and bars are green, turn amber from 75 % and red from 90 % (or sooner when the service flags a limit).
 When a refresh fails, the last figures stay, marked with their time, and a red box says why.
@@ -61,13 +76,16 @@ The header's small button at the right hides the window to the tray.
 
 ## Settings
 
+Settings has its own tabs: **General** (usage and system), **Appearance** (theme and language),
+**Updates**, and **About**, which also says which service claudemeter reads.
+
 | Setting | What it does |
 |---|---|
 | **Refresh every (minutes)** | 1, 5 (default), 15, 30 or 60 minutes between automatic refreshes |
 | **Keep the window above other windows** | The window stays on top of other windows |
 | **Show where the week's usage went** | Shows or hides the weekly breakdown |
 | **Appearance** | System, Light or Dark |
-| **Language** | Follow system, English or Español |
+| **Language** | System, English or Español |
 | **Keep running in the tray when I close the window** | Closing the window hides it instead of quitting |
 | **Start at logon (in the tray)** | Starts claudemeter hidden in the tray when you log on to Windows |
 | **Check for updates automatically** | Looks for a new version once a day |

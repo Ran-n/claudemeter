@@ -1,74 +1,83 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.451024
-+ Revised: 	2026/12/09 22:02:19.394133
++ Revised: 	2026/12/09 22:47:56.600533
 */
 
-//! The blocks of the usage screen, each drawn from data it is handed. The current session is the
-//! page's one large figure, an arc gauge like the app icon's; everything else sits in quiet panels.
+//! The blocks of the usage tab, each drawn from data it is handed: the account with its plan, and
+//! every limit as the same arc gauge, the app icon's, side by side.
 
 use chrono::{DateTime, Utc};
 use gpui_kit::component::ActiveTheme;
 use gpui_kit::{AnyElement, App, Div, FontWeight, IntoElement, ParentElement, Styled, div};
-use session::Clock;
 use settings::Language;
-use ui::{Text, format_clock, format_countdown, format_percent, reset_line, tr, tr_with};
-use usage::{Account, Limit};
+use ui::{Text, format_percent, reset_line, tr};
+use usage::{Account, Limit, Plan};
 
 use crate::bar;
 use crate::gauge::{self, GaugeColors, Inside};
 use crate::{bar_level, words};
+
+/// How wide each limit's gauge is.
+const GAUGE_SIZE: f32 = 96.;
 
 /// A group of the page: the shared panel.
 pub fn group(cx: &App) -> Div {
     ui::panel(cx)
 }
 
-/// Name with the plan beside it, then the email and organisation.
+/// The name over the email and organisation; the plan on the right, its name large and its
+/// multiple under it.
 pub fn account(language: Language, account: &Account, cx: &App) -> AnyElement {
     let muted = cx.theme().muted_foreground;
-    let plan = account.plan.as_ref().map(|plan| pill(words::plan_label(language, plan), cx));
+    let details = [account.email.clone(), account.organization.clone()].into_iter().flatten();
     div()
         .flex()
-        .flex_col()
-        .gap_0p5()
+        .items_center()
+        .justify_between()
+        .gap_3()
         .child(
             div()
                 .flex()
-                .items_center()
-                .justify_between()
-                .gap_2()
+                .flex_col()
+                .min_w_0()
                 .children(
-                    account.name.clone().map(|name| div().text_lg().font_weight(FontWeight::SEMIBOLD).child(name)),
+                    account.name.clone().map(|name| div().text_base().font_weight(FontWeight::SEMIBOLD).child(name)),
                 )
-                .children(plan),
+                .child(
+                    div()
+                        .flex()
+                        .flex_wrap()
+                        .gap_x_3()
+                        .text_xs()
+                        .text_color(muted)
+                        .children(details.map(|line| div().child(line))),
+                ),
         )
-        .children(account.email.clone().map(|email| div().text_xs().text_color(muted).child(email)))
-        .children(account.organization.clone().map(|org| div().text_xs().text_color(muted).child(org)))
+        .children(account.plan.as_ref().map(|plan| plan_mark(language, plan, cx)))
         .into_any_element()
 }
 
-fn pill(text: String, cx: &App) -> Div {
+/// The plan's name set large in the app's green, with the multiple small under it.
+fn plan_mark(language: Language, plan: &Plan, cx: &App) -> Div {
     let theme = cx.theme();
+    let (name, times) = words::plan_name(language, plan);
     div()
         .flex_none()
-        .px_2()
-        .py_0p5()
-        .rounded_full()
-        .bg(theme.accent)
-        .text_xs()
-        .font_weight(FontWeight::MEDIUM)
-        .text_color(theme.accent_foreground)
-        .child(text)
+        .flex()
+        .flex_col()
+        .items_end()
+        .child(div().text_xl().font_weight(FontWeight::BOLD).text_color(theme.success).child(name))
+        .children(times.map(|times| div().text_xs().text_color(theme.muted_foreground).child(times)))
 }
 
-/// The current session: an arc gauge with its share inside, and the time left beside it.
-pub fn hero(language: Language, limit: &Limit, clock: Clock, cx: &App) -> AnyElement {
+/// Every limit, drawn the same: the gauge with its share inside, its name, and when it resets.
+pub fn limit(language: Language, limit: &Limit, now: DateTime<Utc>, cx: &App) -> AnyElement {
     let theme = cx.theme();
     let colors = GaugeColors { track: theme.muted, fill: bar::fill(bar_level(limit.percent, limit.severity), cx) };
     let inside = Inside {
         figure: div()
-            .text_2xl()
+            .text_lg()
             .font_weight(FontWeight::SEMIBOLD)
             .child(format_percent(language, limit.percent))
             .into_any_element(),
@@ -78,63 +87,16 @@ pub fn hero(language: Language, limit: &Limit, clock: Clock, cx: &App) -> AnyEle
             .child(tr(language, Text::UsedWord))
             .into_any_element(),
     };
-    div()
-        .flex()
-        .items_center()
-        .gap_4()
-        .child(gauge::render(limit.percent, colors, GAUGE_SIZE, inside))
-        .child(
-            div()
-                .flex()
-                .flex_col()
-                .gap_1()
-                .min_w_0()
-                .child(
-                    div().text_sm().font_weight(FontWeight::SEMIBOLD).child(words::limit_label(language, &limit.kind)),
-                )
-                .children(limit.resets_at.map(|at| time_left(language, at, clock, cx))),
-        )
-        .into_any_element()
-}
-
-const GAUGE_SIZE: f32 = 128.;
-
-/// "Resets in" over the countdown, and the wall-clock time under it.
-fn time_left(language: Language, at: DateTime<Utc>, clock: Clock, cx: &App) -> AnyElement {
-    let muted = cx.theme().muted_foreground;
-    let Some(countdown) = format_countdown(language, clock.now(), at) else {
-        return div().text_xs().text_color(muted).child(tr(language, Text::ResetsSoon)).into_any_element();
+    let when = match limit.resets_at {
+        Some(at) => reset_line(language, now, at),
+        None => tr(language, Text::NotStarted).to_owned(),
     };
     div()
         .flex()
         .flex_col()
-        .child(div().text_xs().text_color(muted).child(tr(language, Text::ResetsInLabel)))
-        .child(div().text_xl().font_weight(FontWeight::SEMIBOLD).child(countdown))
-        .child(div().text_xs().text_color(muted).child(tr_with(
-            language,
-            Text::ResetsAt,
-            &[&format_clock(clock.local(at))],
-        )))
-        .into_any_element()
-}
-
-/// Any other limit: label and share on one line, a thin bar, the reset under it.
-pub fn limit(language: Language, limit: &Limit, now: DateTime<Utc>, cx: &App) -> AnyElement {
-    let muted = cx.theme().muted_foreground;
-    let used = tr_with(language, Text::PercentUsed, &[&format_percent(language, limit.percent)]);
-    div()
-        .flex()
-        .flex_col()
-        .gap_1()
-        .child(
-            div()
-                .flex()
-                .justify_between()
-                .text_sm()
-                .child(div().font_weight(FontWeight::MEDIUM).child(words::limit_label(language, &limit.kind)))
-                .child(div().text_color(muted).child(used)),
-        )
-        .child(bar::render(limit.percent, bar_level(limit.percent, limit.severity), cx))
-        .children(limit.resets_at.map(|at| div().text_xs().text_color(muted).child(reset_line(language, now, at))))
+        .items_center()
+        .child(gauge::render(limit.percent, colors, GAUGE_SIZE, inside))
+        .child(div().text_sm().font_weight(FontWeight::SEMIBOLD).child(words::gauge_label(language, &limit.kind)))
+        .child(div().text_xs().text_color(theme.muted_foreground).child(when))
         .into_any_element()
 }

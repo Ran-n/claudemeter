@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.074489
-+ Revised: 	2026/12/09 17:10:30.074489
++ Revised: 	2026/12/09 22:47:57.373059
 */
 
 //! Who made the app, its version, license and links.
@@ -50,6 +50,7 @@ pub fn render(language: Language, build: update::Build, window: &mut Window, cx:
         .child(publisher(language, window, cx))
         .child(tr_with(language, Text::License, &[LICENSE_NAME]))
         .child(div().text_xs().text_color(muted).child(tr(language, Text::ThirdParty)))
+        .child(div().text_xs().text_color(muted).child(tr(language, Text::UnofficialNote)))
         .child(div().text_xs().text_color(muted).child(tr(language, Text::NotAffiliated)))
         .child(links(language))
         .into_any_element()

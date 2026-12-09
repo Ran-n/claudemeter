@@ -14,12 +14,13 @@ All notable changes to claudemeter are recorded here. The format follows
 
 ### Added
 
-- The usage window: the signed-in account and plan, a bar per limit (current session, the week
-  across all models, each model's weekly limit, and any limit the service adds later) with a
-  countdown to its reset, the monthly extra-usage credits, and where the week's usage went. The
-  current session leads as an arc gauge like the app icon's, its share centred in the arc and
-  "used" between the arc's ends; the rest sit in soft panels, in the
-  app's own light and dark palettes.
+- The usage window, wide and low, in tabs: **Usage** has the signed-in account with the plan's
+  name set large and its multiple under it, and every limit (current session, the week across
+  all models, each model's weekly limit, and any limit the service adds later) as the same arc
+  gauge, the app icon's, side by side, with a countdown to its reset; **Credits** has the monthly
+  extra-usage credits and the linked API organisation; **Resets** the limit resets; **Activity**
+  where the week's usage went. Soft panels in the app's own light and dark palettes.
+- Settings behind a gear, in tabs: General, Appearance, Updates and About.
 - The limit resets your plan grants: how many are left, the date to use them by, and which are
   used. Read-only: claudemeter never uses one.
 - The API organisation linked to your account and when it was linked.

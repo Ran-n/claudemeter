@@ -26,7 +26,7 @@ A small Windows app for people on a Claude plan. It shows how much of your curre
 <a href="LICENSE"><img src="assets/badges/license.svg" alt="License: PayBack License v2.0"></a>
 <a href="#questions"><img src="assets/badges/languages.svg" alt="In English and Spanish"></a>
 
-<img src="assets/screenshots/meter.svg" width="380" alt="claudemeter's window: the account and plan at the top, an arc gauge for the current session (24.7 % used, resets in 1 h 49 min), then bars for the week for all models (44.1 %), the week for Fable (0 %), the extra-usage credits (0.00 of 17.00 EUR) and where the week's usage went">
+<img src="assets/screenshots/meter.svg" width="560" alt="claudemeter's wide, low window: tabs for Usage, Credits, Resets and Activity; the account with its plan, Max, and 5× usage under it; then three matching arc gauges side by side, the session (24.7 % used, resets in 1 h 49 min), the week (44.1 %) and the Fable week (0 %)">
 
 [Why](#why-claudemeter) · [A closer look](#a-closer-look) · [A day with it](#a-day-with-claudemeter) · [Download](#download-and-install) · [Getting started](#getting-started) · [Privacy](#privacy-and-your-data) · [Questions](#questions) · [From source](#run-from-source) · [Technical details](#technical-details)
 
@@ -55,21 +55,24 @@ The window has two pages, switched from its header: **Usage** and **Settings**.
 
 | Page | What it's for |
 |---|---|
-| **Usage** | Your account and plan, a bar per limit with its reset countdown, your credits, your limit resets, your linked API organisation, and where the week's usage went |
-| **Settings** | How often to refresh, staying on top, theme, language, the tray and start at logon, updates, and About |
+| **Usage** | Your account and plan, and a gauge per limit with its reset countdown |
+| **Credits** | Your extra-usage credits and your linked API organisation |
+| **Resets** | The limit resets your plan grants, how many are left and until when |
+| **Activity** | Where the week's usage went |
+| **Settings** (the gear) | General, Appearance, Updates and About, each its own tab |
 
 <table>
 <tr>
-<td align="center" width="50%"><img src="assets/screenshots/meter.svg" width="300" alt="The Usage page with bars for the session, the week, Fable and the credits"><br><b>Usage</b><br>Every limit, with its reset time</td>
-<td align="center" width="50%"><img src="assets/screenshots/settings.svg" width="300" alt="The Settings page: refresh interval, always on top, theme, language and tray options"><br><b>Settings</b><br>Refresh interval, on top, tray and logon</td>
+<td align="center" width="50%"><img src="assets/screenshots/meter.svg" width="300" alt="The Usage tab with matching gauges for the session, the week and the Fable week"><br><b>Usage</b><br>Every limit, with its reset time</td>
+<td align="center" width="50%"><img src="assets/screenshots/settings.svg" width="300" alt="Settings › General: refresh interval, always on top and the breakdown beside the tray and logon options"><br><b>Settings</b><br>Refresh interval, on top, tray and logon</td>
 </tr>
 <tr>
-<td align="center" width="50%"><img src="assets/screenshots/meter-es.svg" width="300" alt="The Usage page in Spanish"><br><b>En español</b><br>The whole app is in English and Spanish</td>
+<td align="center" width="50%"><img src="assets/screenshots/meter-es.svg" width="300" alt="The Usage tab in Spanish"><br><b>En español</b><br>The whole app is in English and Spanish</td>
 <td></td>
 </tr>
 </table>
 
-The bars turn amber from 75 % and red from 90 %, or sooner if the service itself flags a limit. When a refresh fails, the last figures stay on screen with the time they came in, and a line says what went wrong and what to do.
+The gauges and bars turn amber from 75 % and red from 90 %, or sooner if the service itself flags a limit. When a refresh fails, the last figures stay on screen with the time they came in, and a line says what went wrong and what to do.
 
 ---
 

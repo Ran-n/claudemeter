@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:41.473873
-+ Revised: 	2026/12/09 17:26:04.199073
++ Revised: 	2026/12/09 22:47:53.181272
 */
 
 //! Starts the app's entities, opens the window, and closes everything cleanly on every way out.
@@ -24,9 +24,9 @@ use crate::cli::StartMode;
 use crate::updating::AutomaticChecks;
 use crate::{composition, driver, paths::AppPaths, updating};
 
-/// A small window: the figures fit without scrolling at this size.
-const DEFAULT_SIZE: (f32, f32) = (380., 640.);
-const MIN_SIZE: (f32, f32) = (320., 360.);
+/// A wide, low window: the limits' gauges sit side by side and fit without scrolling.
+const DEFAULT_SIZE: (f32, f32) = (560., 340.);
+const MIN_SIZE: (f32, f32) = (460., 300.);
 
 /// Whether the window can be seen; the test driver's is cloaked unless asked to show.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -206,10 +206,11 @@ pub fn show_cloaked(window: &gpui_kit::Window, cx: &App) {
 pub fn window_options(placement: Option<WindowPlacement>, visibility: Visibility) -> WindowOptions {
     let bounds = match placement {
         Some(saved) => {
-            let rectangle = Bounds::new(
-                point(px(saved.x), px(saved.y)),
-                size(px(saved.width.max(MIN_SIZE.0)), px(saved.height.max(MIN_SIZE.1))),
-            );
+            // A window narrower than the minimum was sized for the old tall layout: it reopens
+            // where it was, at the default size.
+            let (width, height) =
+                if saved.width < MIN_SIZE.0 { DEFAULT_SIZE } else { (saved.width, saved.height.max(MIN_SIZE.1)) };
+            let rectangle = Bounds::new(point(px(saved.x), px(saved.y)), size(px(width), px(height)));
             if saved.maximized { WindowBounds::Maximized(rectangle) } else { WindowBounds::Windowed(rectangle) }
         }
         None => {
@@ -231,11 +232,11 @@ pub fn window_options(placement: Option<WindowPlacement>, visibility: Visibility
 mod tests {
     use super::*;
 
-    const SAVED: WindowPlacement = WindowPlacement { x: 30., y: 40., width: 400., height: 640., maximized: false };
+    const SAVED: WindowPlacement = WindowPlacement { x: 30., y: 40., width: 600., height: 420., maximized: false };
 
     #[test]
     fn a_window_opens_where_it_was() {
-        let expected = Bounds::new(point(px(30.), px(40.)), size(px(400.), px(640.)));
+        let expected = Bounds::new(point(px(30.), px(40.)), size(px(600.), px(420.)));
         let options = window_options(Some(SAVED), Visibility::Shown);
         assert_eq!(options.window_bounds, Some(WindowBounds::Windowed(expected)));
         assert!(options.show && options.focus);
@@ -244,10 +245,17 @@ mod tests {
     }
 
     #[test]
-    fn a_saved_size_below_the_minimum_is_raised() {
-        let options = window_options(Some(WindowPlacement { width: 1., height: 1., ..SAVED }), Visibility::Cloaked);
-        let expected = Bounds::new(point(px(30.), px(40.)), size(px(MIN_SIZE.0), px(MIN_SIZE.1)));
+    fn a_saved_height_below_the_minimum_is_raised() {
+        let options = window_options(Some(WindowPlacement { height: 1., ..SAVED }), Visibility::Cloaked);
+        let expected = Bounds::new(point(px(30.), px(40.)), size(px(600.), px(MIN_SIZE.1)));
         assert_eq!(options.window_bounds, Some(WindowBounds::Windowed(expected)));
         assert!(!options.show && !options.focus);
+    }
+
+    #[test]
+    fn a_window_from_the_old_narrow_layout_opens_at_the_default_size() {
+        let options = window_options(Some(WindowPlacement { width: 380., height: 640., ..SAVED }), Visibility::Shown);
+        let expected = Bounds::new(point(px(30.), px(40.)), size(px(DEFAULT_SIZE.0), px(DEFAULT_SIZE.1)));
+        assert_eq!(options.window_bounds, Some(WindowBounds::Windowed(expected)));
     }
 }

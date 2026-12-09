@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:58:10.118105
-+ Revised: 	2026/12/09 22:02:19.344393
++ Revised: 	2026/12/09 22:47:56.134271
 */
 
 //! The current session as an arc gauge, drawn like the app icon's: a 240° track open at the
@@ -15,7 +15,8 @@ use gpui_kit::{
 /// Where the arc starts, clockwise from three o'clock on screen: the lower left.
 const START_DEGREES: f32 = 150.;
 const SWEEP_DEGREES: f32 = 240.;
-const STROKE: f32 = 12.;
+/// The track's thickness as a share of the gauge's width (12 px on a 128 px gauge).
+const STROKE_SHARE: f32 = 0.094;
 
 #[derive(Debug, Clone, Copy)]
 pub struct GaugeColors {
@@ -69,17 +70,21 @@ fn centred(at: Pixels, child: AnyElement) -> AnyElement {
         .into_any_element()
 }
 
+fn stroke_for(size: f32) -> f32 {
+    size * STROKE_SHARE
+}
+
 fn radius_for(size: f32) -> f32 {
-    size / 2. - STROKE / 2. - 1.
+    size / 2. - stroke_for(size) / 2. - 1.
 }
 
 fn paint(bounds: Bounds<Pixels>, share: f32, colors: GaugeColors, window: &mut Window) {
-    let radius = radius_for(f32::from(bounds.size.width.min(bounds.size.height)));
-    let center = bounds.center();
-    arc(window, Arc { center, radius, sweep: SWEEP_DEGREES }, colors.track);
+    let size = f32::from(bounds.size.width.min(bounds.size.height));
+    let (center, radius, stroke) = (bounds.center(), radius_for(size), stroke_for(size));
+    arc(window, Arc { center, radius, stroke, sweep: SWEEP_DEGREES }, colors.track);
     if share > 0. {
         // A sliver stays visible however small the share.
-        arc(window, Arc { center, radius, sweep: (SWEEP_DEGREES * share).max(2.) }, colors.fill);
+        arc(window, Arc { center, radius, stroke, sweep: (SWEEP_DEGREES * share).max(2.) }, colors.fill);
     }
 }
 
@@ -87,6 +92,7 @@ fn paint(bounds: Bounds<Pixels>, share: f32, colors: GaugeColors, window: &mut W
 struct Arc {
     center: Point<Pixels>,
     radius: f32,
+    stroke: f32,
     sweep: f32,
 }
 
@@ -100,16 +106,16 @@ impl Arc {
 /// A stroked arc with round ends.
 fn arc(window: &mut Window, arc: Arc, color: Hsla) {
     let (from, to) = (arc.at(START_DEGREES), arc.at(START_DEGREES + arc.sweep));
-    let mut path = PathBuilder::stroke(px(STROKE));
+    let mut path = PathBuilder::stroke(px(arc.stroke));
     path.move_to(from);
     path.arc_to(point(px(arc.radius), px(arc.radius)), px(0.), arc.sweep > 180., true, to);
     paint_built(window, path, color);
-    dot(window, from, color);
-    dot(window, to, color);
+    dot(window, from, arc.stroke, color);
+    dot(window, to, arc.stroke, color);
 }
 
-fn dot(window: &mut Window, at: Point<Pixels>, color: Hsla) {
-    let radius = px(STROKE / 2.);
+fn dot(window: &mut Window, at: Point<Pixels>, stroke: f32, color: Hsla) {
+    let radius = px(stroke / 2.);
     let (left, right) = (point(at.x - radius, at.y), point(at.x + radius, at.y));
     let mut path = PathBuilder::fill();
     path.move_to(left);

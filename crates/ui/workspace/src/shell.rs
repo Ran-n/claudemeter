@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.432955
-+ Revised: 	2026/12/09 17:10:31.432955
++ Revised: 	2026/12/09 22:47:58.505748
 */
 
 //! The shell's entity: follows the theme and the on-top setting, saves where the window is,
-//! and shows the current page under the header, the notice and the update banner.
+//! and shows the current tab under the header, the notice and the update banner.
 
 use std::time::Duration;
 
@@ -132,10 +132,11 @@ fn placement_of(bounds: WindowBounds) -> WindowPlacement {
 impl Render for Workspace {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let session = self.session.read(cx);
-        let (page, language) = (session.settings().page, session.language());
-        let content = match page {
-            Page::Meter => self.meter.clone().into_any_element(),
-            Page::Settings => self.settings.clone().into_any_element(),
+        let (page, language) = (session.settings().shown_page(), session.language());
+        let content = if page.shows_usage() {
+            self.meter.clone().into_any_element()
+        } else {
+            self.settings.clone().into_any_element()
         };
         div()
             .flex()

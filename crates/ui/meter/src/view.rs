@@ -1,15 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.490448
-+ Revised: 	2026/12/09 18:03:36.997934
++ Revised: 	2026/12/09 22:47:56.868957
 */
 
-//! The usage screen's entity: observes the session, and redraws every half minute so the
-//! countdowns move. It exists only while the window is open, so nothing ticks while hidden.
+//! The usage tabs' entity: observes the session, and redraws every half minute so the countdowns
+//! move. It exists only while the window is open, so nothing ticks while hidden.
 
 use std::time::Duration;
 
-use gpui_kit::App;
 use gpui_kit::component::ActiveTheme;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::{Disableable, IconName, Sizable};
@@ -17,12 +16,12 @@ use gpui_kit::{
     AnyElement, Context, Entity, InteractiveElement, IntoElement, ParentElement, Render, StatefulInteractiveElement,
     Styled, Subscription, Task, Window, div,
 };
-use session::{Clock, Session};
-use settings::Language;
+use session::Session;
+use settings::{Language, Page};
 use ui::{Text, empty_state, format_clock, tr, tr_with};
-use usage::{Limit, LimitKind};
 
-use crate::{extras, sections, words};
+use crate::tabs::{self, Figures};
+use crate::words;
 
 /// How often the countdowns are redrawn; they show minutes, so this is plenty.
 const TICK: Duration = Duration::from_secs(30);
@@ -95,40 +94,13 @@ impl MeterView {
         )
     }
 
-    fn figures(&self, language: Language, cx: &mut Context<Self>) -> Vec<AnyElement> {
+    fn figures(&self, language: Language, page: Page, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let session = self.session.read(cx);
-        let (meter, show_breakdown) = (session.meter(), session.settings().meter.show_breakdown);
+        let meter = session.meter();
         let Some(report) = meter.report.as_ref() else { return Vec::new() };
-        let clock = session.clock();
-        let api_org = meter.account.as_ref().and_then(|account| account.api_org.as_ref());
-        let mut blocks = limits(language, &report.limits, clock, cx);
-        blocks.extend(report.credits.as_ref().map(|credits| extras::credits(language, credits, cx)));
-        if !report.resets.is_empty() {
-            blocks.push(extras::resets(language, &report.resets, clock, cx));
-        }
-        blocks.extend(api_org.map(|org| extras::api_org(language, org, clock, cx)));
-        if show_breakdown && !report.shares.is_empty() {
-            blocks.push(extras::breakdown(language, &report.shares, cx));
-        }
-        blocks
+        let figures = Figures { language, report, account: meter.account.as_ref(), clock: session.clock() };
+        tabs::content(page, figures, cx)
     }
-}
-
-/// The session large on its own, then the other limits as one group.
-fn limits(language: Language, limits: &[Limit], clock: Clock, cx: &App) -> Vec<AnyElement> {
-    let hero = limits.iter().position(|limit| limit.kind == LimitKind::Session);
-    let rows = limits
-        .iter()
-        .enumerate()
-        .filter(|(index, _)| Some(*index) != hero)
-        .map(|(_, limit)| sections::limit(language, limit, clock.now(), cx))
-        .collect::<Vec<_>>();
-    let mut blocks: Vec<AnyElement> =
-        hero.map(|index| sections::hero(language, &limits[index], clock, cx)).into_iter().collect();
-    if !rows.is_empty() {
-        blocks.push(sections::group(cx).gap_3().children(rows).into_any_element());
-    }
-    blocks
 }
 
 impl Render for MeterView {
@@ -136,27 +108,19 @@ impl Render for MeterView {
         let session = self.session.read(cx);
         let language = session.language();
         let meter = session.meter();
-        let account = meter.account.as_ref().map(|account| sections::account(language, account, cx));
+        let page = session.settings().shown_page();
         let is_empty = meter.report.is_none() && meter.problem.is_none();
         let waiting = is_empty.then(|| empty_state(tr(language, Text::WaitingForFirst), cx).into_any_element());
         let problem = self.problem(language, cx);
-        let figures = self.figures(language, cx);
+        let figures = self.figures(language, page, cx);
         let footer = self.footer(language, cx);
-        let figures = div()
-            .flex()
-            .flex_col()
-            .gap_4()
-            .p_4()
-            .children(account)
-            .children(problem)
-            .children(waiting)
-            .children(figures);
+        let figures = div().flex().flex_col().gap_2().p_2().children(problem).children(waiting).children(figures);
         // The footer stays in sight below the scrolling figures.
         div()
             .size_full()
             .flex()
             .flex_col()
             .child(div().id("meter").flex_1().min_h_0().overflow_y_scroll().child(figures))
-            .child(div().px_4().py_2().border_t_1().border_color(cx.theme().border).child(footer))
+            .child(div().px_3().py_1().border_t_1().border_color(cx.theme().border).child(footer))
     }
 }

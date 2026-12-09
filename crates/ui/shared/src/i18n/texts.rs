@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/09 18:03:37.302290
++ Revised: 	2026/12/09 22:47:57.872017
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -14,6 +14,10 @@ texts! {
     // Shell
     NavMeter => "Usage", "Uso";
     NavSettings => "Settings", "Ajustes";
+    NavCredits => "Credits", "Créditos";
+    NavResets => "Resets", "Reinicios";
+    NavActivity => "Activity", "Actividad";
+    SettingsGeneral => "General", "General";
     HideToTray => "Hide to tray — keeps running; open it again from the tray icon",
         "Ocultar en la bandeja: sigue funcionando; vuelve a abrirla desde el icono de la bandeja";
     NoTray => "This desktop has no tray, so the window can't be hidden.",
@@ -30,15 +34,12 @@ texts! {
     TraySummary => "Session {} · Week {}", "Sesión {} · Semana {}";
 
     // Meter
-    LimitSession => "Current session", "Sesión actual";
-    LimitWeekly => "This week (all models)", "Esta semana (todos los modelos)";
-    LimitWeeklyModel => "This week ({})", "Esta semana ({})";
-    LimitOther => "Limit: {}", "Límite: {}";
+    GaugeSession => "Session", "Sesión";
+    GaugeWeekly => "Week", "Semana";
+    GaugeWeeklyModel => "{} week", "Semana {}";
+    NotStarted => "Starts when used", "Empieza al usarse";
     ShareOther => "Other", "Otros";
-    PercentUsed => "{} used", "{} usado";
     UsedWord => "used", "usado";
-    ResetsInLabel => "Resets in", "Se reinicia en";
-    ResetsAt => "at {}", "a las {}";
     ResetsIn => "Resets in {}", "Se reinicia en {}";
     ResetsSoon => "Resets any moment", "Se reinicia en cualquier momento";
     CreditsTitle => "Extra-usage credits", "Créditos de uso adicional";
@@ -55,13 +56,12 @@ texts! {
     ApiCreditsTitle => "API credits", "Créditos de API";
     ApiLinked => "Linked {}", "Vinculada el {}";
     BreakdownTitle => "This week by where you used Claude", "Esta semana según dónde usaste Claude";
-    PlanFree => "Free plan", "Plan gratuito";
-    PlanPro => "Pro plan", "Plan Pro";
-    PlanMax => "Max plan", "Plan Max";
-    PlanMaxTimes => "Max plan ({}×)", "Plan Max ({}×)";
-    PlanTeam => "Team plan", "Plan Team";
-    PlanEnterprise => "Enterprise plan", "Plan Enterprise";
-    PlanOther => "Plan: {}", "Plan: {}";
+    PlanNameFree => "Free", "Gratuito";
+    PlanTimes => "{}× usage", "{}× de uso";
+    NoCredits => "No extra-usage credits or linked API organisation yet.",
+        "Aún no hay créditos de uso adicional ni organización de API vinculada.";
+    NoResets => "Your plan has no limit resets right now.", "Tu plan no tiene reinicios de límite ahora mismo.";
+    NoActivity => "Nothing used this week yet.", "Aún no se ha usado nada esta semana.";
     RefreshNow => "Refresh", "Actualizar";
     Refreshing => "Refreshing…", "Actualizando…";
     UpdatedAt => "Updated {}", "Actualizado a las {}";
@@ -90,7 +90,7 @@ texts! {
     ThemeLight => "Light", "Claro";
     ThemeDark => "Dark", "Oscuro";
     SectionLanguage => "Language", "Idioma";
-    LanguageSystem => "Follow system", "Igual que el sistema";
+    LanguageSystem => "System", "Sistema";
     LanguageEnglish => "English", "English";
     LanguageSpanish => "Español", "Español";
     SectionSystem => "System", "Sistema";

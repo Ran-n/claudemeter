@@ -1,10 +1,10 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.267398
-+ Revised: 	2026/12/09 17:10:31.267398
++ Revised: 	2026/12/09 22:47:58.299210
 */
 
-//! The window shell: places the two pages and connects them (a mediator, no feature logic).
+//! The window shell: places the tabs and connects them (a mediator, no feature logic).
 
 mod header;
 mod notice_bar;
