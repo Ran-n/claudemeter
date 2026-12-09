@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.398150
-+ Revised: 	2026/12/09 17:26:04.024117
++ Revised: 	2026/12/09 17:54:24.761986
 */
 
 //! Percentages, countdowns, times and money the way each language writes them.
 
-use chrono::{DateTime, Duration, FixedOffset, Utc};
+use chrono::{DateTime, Datelike, Duration, FixedOffset, Utc};
 use settings::Language;
 use usage::Money;
 
@@ -53,6 +53,17 @@ pub fn reset_line(language: Language, now: DateTime<Utc>, at: DateTime<Utc>) -> 
     }
 }
 
+/// A day as people write it: `Mar 9, 2027` in English, `9 mar 2027` in Spanish.
+pub fn format_date(language: Language, at: DateTime<FixedOffset>) -> String {
+    const ENGLISH: [&str; 12] = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const SPANISH: [&str; 12] = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sept", "oct", "nov", "dic"];
+    let month = at.month0() as usize;
+    match language {
+        Language::English => format!("{} {}, {}", ENGLISH[month], at.day(), at.year()),
+        Language::Spanish => format!("{} {} {}", at.day(), SPANISH[month], at.year()),
+    }
+}
+
 /// The local time of day, `HH:MM`, written the same in every language.
 pub fn format_clock(at: DateTime<FixedOffset>) -> String {
     at.format("%H:%M").to_string()
@@ -79,6 +90,13 @@ mod tests {
         assert_eq!(format_percent(Language::Spanish, 24.7), "24,7 %");
         assert_eq!(format_percent(Language::English, 45.0), "45 %");
         assert_eq!(format_percent(Language::English, 44.96), "45 %");
+    }
+
+    #[test]
+    fn dates_follow_the_language() {
+        let day = Utc.with_ymd_and_hms(2027, 3, 9, 7, 59, 0).unwrap().fixed_offset();
+        assert_eq!(format_date(Language::English, day), "Mar 9, 2027");
+        assert_eq!(format_date(Language::Spanish, day), "9 mar 2027");
     }
 
     #[test]

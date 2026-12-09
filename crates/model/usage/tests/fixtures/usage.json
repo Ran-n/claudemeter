@@ -1,31 +1,237 @@
 {
-  "five_hour": {"utilization": 25.0, "utilization_precise": 24.7, "resets_at": "2026-12-09T17:00:00.147131+00:00", "limit_dollars": null, "used_dollars": null, "remaining_dollars": null, "locked_reason": null},
-  "seven_day": {"utilization": 45.0, "utilization_precise": 44.1, "resets_at": "2026-12-12T17:00:00.147151+00:00", "limit_dollars": null, "used_dollars": null, "remaining_dollars": null, "locked_reason": null},
-  "seven_day_oauth_apps": null, "seven_day_opus": null, "seven_day_sonnet": null, "seven_day_cowork": null,
-  "tangelo": null, "iguana_necktie": null, "promo_credits": null, "pace": null, "indicator": null, "message_limit": null, "usage_scopes": null,
-  "extra_usage": {"is_enabled": false, "monthly_limit": 1700, "used_credits": 0.0, "utilization": 0.0, "currency": "EUR", "decimal_places": 2, "disabled_reason": "out_of_credits", "user_disabled": false, "spend_limit_reached": false, "credits_can_pay": "no", "credits_ever_enabled": true, "daily": null, "weekly": null},
+  "five_hour": {
+    "utilization": 25.0,
+    "utilization_precise": 24.7,
+    "resets_at": "2026-12-09T17:00:00.147131+00:00",
+    "limit_dollars": null,
+    "used_dollars": null,
+    "remaining_dollars": null,
+    "locked_reason": null
+  },
+  "seven_day": {
+    "utilization": 45.0,
+    "utilization_precise": 44.1,
+    "resets_at": "2026-12-12T17:00:00.147151+00:00",
+    "limit_dollars": null,
+    "used_dollars": null,
+    "remaining_dollars": null,
+    "locked_reason": null
+  },
+  "seven_day_oauth_apps": null,
+  "seven_day_opus": null,
+  "seven_day_sonnet": null,
+  "seven_day_cowork": null,
+  "tangelo": null,
+  "iguana_necktie": null,
+  "promo_credits": null,
+  "pace": null,
+  "indicator": null,
+  "message_limit": null,
+  "usage_scopes": null,
+  "extra_usage": {
+    "is_enabled": false,
+    "monthly_limit": 1700,
+    "used_credits": 0.0,
+    "utilization": 0.0,
+    "currency": "EUR",
+    "decimal_places": 2,
+    "disabled_reason": "out_of_credits",
+    "user_disabled": false,
+    "spend_limit_reached": false,
+    "credits_can_pay": "no",
+    "credits_ever_enabled": true,
+    "daily": null,
+    "weekly": null
+  },
   "limits": [
-    {"kind": "session", "group": "session", "percent": 25, "severity": "normal", "resets_at": "2026-12-09T17:00:00.147131+00:00", "scope": null, "is_active": false, "percent_precise": 24.7},
-    {"kind": "weekly_all", "group": "weekly", "percent": 45, "severity": "normal", "resets_at": "2026-12-12T17:00:00.147151+00:00", "scope": null, "is_active": true, "percent_precise": 44.1},
-    {"kind": "weekly_scoped", "group": "weekly", "percent": 0, "severity": "normal", "resets_at": "2026-12-12T17:00:00+00:00", "scope": {"model": {"id": null, "display_name": "Fable"}, "surface": null}, "is_active": false, "percent_precise": 0.0}
+    {
+      "kind": "session",
+      "group": "session",
+      "percent": 25,
+      "severity": "normal",
+      "resets_at": "2026-12-09T17:00:00.147131+00:00",
+      "scope": null,
+      "is_active": false,
+      "percent_precise": 24.7
+    },
+    {
+      "kind": "weekly_all",
+      "group": "weekly",
+      "percent": 45,
+      "severity": "normal",
+      "resets_at": "2026-12-12T17:00:00.147151+00:00",
+      "scope": null,
+      "is_active": true,
+      "percent_precise": 44.1
+    },
+    {
+      "kind": "weekly_scoped",
+      "group": "weekly",
+      "percent": 0,
+      "severity": "normal",
+      "resets_at": "2026-12-12T17:00:00+00:00",
+      "scope": {
+        "model": {
+          "id": null,
+          "display_name": "Fable"
+        },
+        "surface": null
+      },
+      "is_active": false,
+      "percent_precise": 0.0
+    }
   ],
   "spend": {
-    "used": {"amount_minor": 0, "currency": "EUR", "exponent": 2},
-    "limit": {"amount_minor": 1700, "currency": "EUR", "exponent": 2},
-    "percent": 0, "severity": "normal", "enabled": false, "disabled_reason": "out_of_credits",
-    "cap": {"money": {"amount_minor": 1700, "currency": "EUR", "exponent": 2}, "credits": null},
-    "balance": null, "auto_reload": null, "can_purchase_credits": false, "can_toggle": false,
-    "spent": {"money": {"amount_minor": 0, "currency": "EUR", "exponent": 2}, "credits": null}
+    "used": {
+      "amount_minor": 0,
+      "currency": "EUR",
+      "exponent": 2
+    },
+    "limit": {
+      "amount_minor": 1700,
+      "currency": "EUR",
+      "exponent": 2
+    },
+    "percent": 0,
+    "severity": "normal",
+    "enabled": false,
+    "disabled_reason": "out_of_credits",
+    "cap": {
+      "money": {
+        "amount_minor": 1700,
+        "currency": "EUR",
+        "exponent": 2
+      },
+      "credits": null
+    },
+    "balance": null,
+    "auto_reload": null,
+    "can_purchase_credits": false,
+    "can_toggle": false,
+    "spent": {
+      "money": {
+        "amount_minor": 0,
+        "currency": "EUR",
+        "exponent": 2
+      },
+      "credits": null
+    }
   },
   "member_dashboard_available": false,
   "seven_day_breakdown": {
-    "as_of": "2026-12-09T15:11:33.199635+00:00", "window_started_at": "2026-12-05T17:00:00.147151+00:00",
+    "as_of": "2026-12-09T15:11:33.199635+00:00",
+    "window_started_at": "2026-12-05T17:00:00.147151+00:00",
     "rows": [
-      {"key": "claude_code", "display_name": "Claude Code", "percent": 96, "percent_of_limit": 43},
-      {"key": "chat", "display_name": "Chats", "percent": 0, "percent_of_limit": 0},
-      {"key": "cowork", "display_name": "Cowork", "percent": 4, "percent_of_limit": 2},
-      {"key": "other", "display_name": "Other", "percent": 0, "percent_of_limit": 0}
+      {
+        "key": "claude_code",
+        "display_name": "Claude Code",
+        "percent": 96,
+        "percent_of_limit": 43
+      },
+      {
+        "key": "chat",
+        "display_name": "Chats",
+        "percent": 0,
+        "percent_of_limit": 0
+      },
+      {
+        "key": "cowork",
+        "display_name": "Cowork",
+        "percent": 4,
+        "percent_of_limit": 2
+      },
+      {
+        "key": "other",
+        "display_name": "Other",
+        "percent": 0,
+        "percent_of_limit": 0
+      }
     ]
   },
-  "weekly_scoped_shares": [{"limit_index": 2, "used_percent_of_weekly": 0, "allowance_percent_of_weekly": 50}]
+  "weekly_scoped_shares": [
+    {
+      "limit_index": 2,
+      "used_percent_of_weekly": 0,
+      "allowance_percent_of_weekly": 50
+    }
+  ],
+  "cedar_ember": {
+    "eligible": true,
+    "ineligible_reason": null,
+    "at_limit": false,
+    "exhausted": [],
+    "grants": [
+      {
+        "label": "One full limit reset (November 2026)",
+        "resets_total": 1,
+        "resets_left": 0,
+        "starts_at": "2026-11-09T18:00:00+00:00",
+        "ends_at": "2026-12-10T22:00:00+00:00",
+        "clears": [
+          "five_hour",
+          "seven_day",
+          "seven_day_overage_included"
+        ],
+        "paused": false,
+        "usable_now": false,
+        "use_requires_limit": false,
+        "percent_used": {
+          "five_hour": 25
+        },
+        "blocking": [],
+        "arm": null,
+        "type": "full",
+        "unavailable_reason": "unavailable",
+        "gives_back_weekly": false
+      },
+      {
+        "label": "New model launch: one Fable reset for Max, Team Premium and Enterprise Premium",
+        "resets_total": 1,
+        "resets_left": 1,
+        "starts_at": "2026-11-09T18:00:00+00:00",
+        "ends_at": "2027-03-09T07:59:00+00:00",
+        "clears": [
+          "five_hour",
+          "seven_day_overage_included"
+        ],
+        "paused": false,
+        "usable_now": true,
+        "use_requires_limit": false,
+        "percent_used": {
+          "five_hour": 25
+        },
+        "blocking": [],
+        "arm": null,
+        "type": "full",
+        "unavailable_reason": null,
+        "gives_back_weekly": true
+      },
+      {
+        "label": "New model launch: one more Fable reset at 6 months' tenure",
+        "resets_total": 1,
+        "resets_left": 1,
+        "starts_at": "2026-11-09T18:00:00+00:00",
+        "ends_at": "2027-03-09T07:59:00+00:00",
+        "clears": [
+          "five_hour",
+          "seven_day_overage_included"
+        ],
+        "paused": false,
+        "usable_now": true,
+        "use_requires_limit": false,
+        "percent_used": {
+          "five_hour": 25
+        },
+        "blocking": [],
+        "arm": null,
+        "type": "full",
+        "unavailable_reason": null,
+        "gives_back_weekly": true
+      }
+    ],
+    "next_grant_id": null,
+    "weekly_resets_at": null,
+    "cooldown_until": null,
+    "event_props": null
+  }
 }

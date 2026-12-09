@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.375275
-+ Revised: 	2026/12/09 17:10:29.375275
++ Revised: 	2026/12/09 17:54:24.354010
 */
 
 //! A usage bar: how full, and in which colour.
@@ -14,7 +14,21 @@ use usage::Severity;
 pub const WARNING_FROM: f64 = 75.;
 /// From this share the bar turns to the danger colour.
 pub const DANGER_FROM: f64 = 90.;
-const BAR_HEIGHT: f32 = 8.;
+/// How tall a bar is: the session's stands out, the rest stay quiet.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Thickness {
+    Thick,
+    Thin,
+}
+
+impl Thickness {
+    fn height(self) -> f32 {
+        match self {
+            Self::Thick => 12.,
+            Self::Thin => 6.,
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BarLevel {
@@ -40,7 +54,7 @@ pub fn bar_level(percent: f64, severity: Severity) -> BarLevel {
 }
 
 /// A rounded track filled to `percent` (0–100).
-pub fn render(percent: f64, level: BarLevel, cx: &App) -> AnyElement {
+pub fn render(percent: f64, level: BarLevel, thickness: Thickness, cx: &App) -> AnyElement {
     let theme = cx.theme();
     let fill = match level {
         BarLevel::Normal => theme.success,
@@ -50,7 +64,7 @@ pub fn render(percent: f64, level: BarLevel, cx: &App) -> AnyElement {
     let share = (percent.clamp(0., 100.) / 100.) as f32;
     div()
         .w_full()
-        .h(px(BAR_HEIGHT))
+        .h(px(thickness.height()))
         .rounded_full()
         .bg(theme.muted)
         .child(div().h_full().w(relative(share)).rounded_full().bg(fill))

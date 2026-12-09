@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/09 17:26:04.060153
++ Revised: 	2026/12/09 17:54:24.838420
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -36,6 +36,7 @@ texts! {
     LimitOther => "Limit: {}", "Límite: {}";
     ShareOther => "Other", "Otros";
     PercentUsed => "{} used", "{} usado";
+    UsedWord => "used", "usado";
     ResetsIn => "Resets in {}", "Se reinicia en {}";
     ResetsSoon => "Resets any moment", "Se reinicia en cualquier momento";
     CreditsTitle => "Extra-usage credits", "Créditos de uso adicional";
@@ -45,6 +46,12 @@ texts! {
     CreditsOff => "Off", "Desactivados";
     CreditsOffReason => "Off ({})", "Desactivados ({})";
     CreditsReasonOutOfCredits => "no credits left", "no quedan créditos";
+    ResetsTitle => "Limit resets", "Reinicios de límite";
+    ResetsLeft => "{} of {} left", "Quedan {} de {}";
+    ResetUsed => "Used", "Usado";
+    ResetUseBy => "Use by {}", "Úsalo antes del {}";
+    ApiCreditsTitle => "API credits", "Créditos de API";
+    ApiLinked => "Linked {}", "Vinculada el {}";
     BreakdownTitle => "This week by where you used Claude", "Esta semana según dónde usaste Claude";
     PlanFree => "Free plan", "Plan gratuito";
     PlanPro => "Pro plan", "Plan Pro";

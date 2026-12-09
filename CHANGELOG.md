@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/09 17:10:23.582316
++ Revised: 	2026/12/09 17:54:23.284870
 -->
 
 # Changelog
@@ -16,8 +16,13 @@ All notable changes to claudemeter are recorded here. The format follows
 
 - The usage window: the signed-in account and plan, a bar per limit (current session, the week
   across all models, each model's weekly limit, and any limit the service adds later) with a
-  countdown to its reset, the monthly extra-usage credits, and where the week's usage went.
-- Reads Claude Code's own sign-in, read-only, and asks the same usage service as `/usage`;
+  countdown to its reset, the monthly extra-usage credits, and where the week's usage went. The
+  current session leads in large figures; the rest are quiet groups.
+- The limit resets your plan grants: how many are left, the date to use them by, and which are
+  used. Read-only: claudemeter never uses one.
+- The API organisation linked to your account and when it was linked.
+- Reads Claude Code's own sign-in, read-only, and asks the same usage service as `/usage`, under
+  Claude Code's client name;
   refreshes every 1 to 60 minutes (5 by default), waits longer when the service asks to slow
   down, and keeps the last figures on screen with what went wrong when a refresh fails.
 - The tray: a tooltip with the session and week, **Open**, **Refresh now** and **Quit**; hide to

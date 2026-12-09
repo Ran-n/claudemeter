@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.315492
-+ Revised: 	2026/12/09 17:10:26.315492
++ Revised: 	2026/12/09 17:54:23.747892
 */
 
 use std::sync::Mutex;
@@ -29,7 +29,9 @@ impl FakeHttp {
 
 impl HttpClient for FakeHttp {
     fn get(&self, url: &str, headers: &[(&str, &str)], _: u64) -> Result<Vec<u8>, HttpError> {
-        let authorization = headers.iter().find(|(name, _)| *name == "Authorization").map(|(_, value)| *value);
+        let header = |wanted: &str| headers.iter().find(|(name, _)| *name == wanted).map(|(_, value)| *value);
+        assert_eq!(header("x-app"), Some("cli"), "every request names Claude Code's command line");
+        let authorization = header("Authorization");
         self.asked.lock().unwrap().push((url.to_owned(), authorization.unwrap_or_default().to_owned()));
         self.answers.lock().unwrap().remove(0)
     }
@@ -62,15 +64,19 @@ fn usage_is_asked_with_the_sign_in() {
     let http = FakeHttp::new(vec![Ok(br#"{"limits":[{"kind":"session","percent":3}]}"#.to_vec())]);
     let report = client(vec![token("one")], http.clone()).usage().unwrap();
     assert_eq!(report.limits.len(), 1);
-    assert_eq!(http.asked(), [("https://api.test/api/oauth/usage".to_owned(), "Bearer one".to_owned())]);
+    assert_eq!(http.asked(), [("https://api.test/api/oauth/usage?cedar_ember=1".to_owned(), "Bearer one".to_owned())]);
 }
 
 #[test]
 fn a_refused_sign_in_is_read_again_once() {
-    let http = FakeHttp::new(vec![Err(HttpError::Status(401)), Ok(br#"{"account":{}}"#.to_vec())]);
+    let http = FakeHttp::new(vec![
+        Err(HttpError::Status(401)),
+        Ok(br#"{"account":{}}"#.to_vec()),
+        Ok(br#"{"memberships":[]}"#.to_vec()),
+    ]);
     client(vec![token("old"), token("renewed")], http.clone()).account().unwrap();
     let used: Vec<String> = http.asked().into_iter().map(|(_, authorization)| authorization).collect();
-    assert_eq!(used, ["Bearer old", "Bearer renewed"]);
+    assert_eq!(used, ["Bearer old", "Bearer renewed", "Bearer renewed"]);
 }
 
 #[test]
@@ -107,3 +113,27 @@ fn failures_are_named_for_the_user() {
     let garbage = FakeHttp::new(vec![Ok(b"<html>".to_vec())]);
     assert!(matches!(client(vec![token("t")], garbage).usage(), Err(UsageError::Unreadable(_))));
 }
+
+#[test]
+fn the_account_carries_the_linked_api_organisation() {
+    let http = FakeHttp::new(vec![Ok(PROFILE.to_vec()), Ok(ACCOUNT.to_vec())]);
+    let account = client(vec![token("t")], http.clone()).account().unwrap();
+    assert_eq!(account.api_org.map(|org| org.name).as_deref(), Some("Ada's Individual Org"));
+    let urls: Vec<String> = http.asked().into_iter().map(|(url, _)| url).collect();
+    assert_eq!(urls, ["https://api.test/api/oauth/profile", "https://api.test/api/oauth/account"]);
+}
+
+#[test]
+fn without_the_memberships_the_account_still_shows() {
+    let http = FakeHttp::new(vec![Ok(PROFILE.to_vec()), Err(HttpError::Status(500))]);
+    let account = client(vec![token("t")], http).account().unwrap();
+    assert_eq!((account.name.as_deref(), account.api_org), (Some("Ada"), None));
+}
+
+#[test]
+fn the_client_name_is_claude_codes() {
+    assert_eq!(claude_code_user_agent("2.1.337"), "claude-cli/2.1.337 (external, cli)");
+}
+
+const PROFILE: &[u8] = include_bytes!("../../tests/fixtures/profile.json");
+const ACCOUNT: &[u8] = include_bytes!("../../tests/fixtures/account.json");

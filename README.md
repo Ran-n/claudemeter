@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.935149
-+ Revised: 	2026/12/09 17:10:31.935149
++ Revised: 	2026/12/09 17:54:23.365009
 -->
 
 <div align="center">
@@ -12,7 +12,7 @@
 
 ### Your Claude plan usage, always one glance away
 
-A small Windows app for people on a Claude plan. It shows how much of your current session and of your week you've used, when each one resets, your per-model limits and your extra-usage credits. It sits in the tray, so you never have to open a settings page in the browser again.
+A small Windows app for people on a Claude plan. It shows how much of your current session and of your week you've used, when each one resets, your per-model limits, your extra-usage credits, the limit resets you have left and your linked API organisation. It sits in the tray, so you never have to open a settings page in the browser again.
 
 <a href="https://github.com/Ran-n/claudemeter/releases/latest"><img src="assets/badges/download.svg" alt="Download for Windows"></a>
 
@@ -41,7 +41,7 @@ A small Windows app for people on a Claude plan. It shows how much of your curre
 
 Your plan's limits live on a web page you have to open, sign in to and refresh. claudemeter shows the same figures in a small window and in the tray, and keeps them current by itself.
 
-- **Every limit in one place.** The current session, the week across all models, each model's own weekly limit, and your extra-usage credits.
+- **Every limit in one place.** The current session, the week across all models, each model's own weekly limit, your extra-usage credits, and the limit resets your plan has granted.
 - **Knows when you get them back.** Each limit shows how long until it resets, counting down while you watch.
 - **Out of the way.** It lives in the tray. Hover the icon to see your session and week, or click it for the full window. It can stay above other windows and start when you log on.
 - **No new sign-in.** It uses Claude Code's own sign-in on your computer and only reads it: it never asks for your password.
@@ -55,7 +55,7 @@ The window has two pages, switched from its header: **Usage** and **Settings**.
 
 | Page | What it's for |
 |---|---|
-| **Usage** | Your account and plan, a bar per limit with its reset countdown, your credits, and where the week's usage went |
+| **Usage** | Your account and plan, a bar per limit with its reset countdown, your credits, your limit resets, your linked API organisation, and where the week's usage went |
 | **Settings** | How often to refresh, staying on top, theme, language, the tray and start at logon, updates, and About |
 
 <table>
@@ -135,7 +135,7 @@ The [user guide](docs/user-guide.md) explains every figure and setting, and what
 - **No account of its own, no telemetry.** claudemeter talks only to Anthropic's usage service (`api.anthropic.com`), and to GitHub and GitLab to check for updates.
 - **Read-only use of your sign-in.** It reads Claude Code's sign-in file to ask for your usage and never writes it, never renews it and never sends it anywhere else. The token never appears in its logs.
 - **What it keeps.** Your settings and a log in `%APPDATA%\Breren\claudemeter`, and update downloads (deleted once installed) in `%LOCALAPPDATA%\Breren\claudemeter`. Your usage figures stay in memory and are gone when it quits.
-- **What Anthropic sees.** The same request Claude Code's `/usage` makes, from your computer.
+- **What Anthropic sees.** The same requests Claude Code makes for `/usage`, from your computer and under Claude Code's own client name (the service lists limit resets only to Claude Code). claudemeter only reads: it never uses a reset or changes anything on your account.
 
 ---
 

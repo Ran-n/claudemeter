@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/09 17:10:31.580906
++ Revised: 	2026/12/09 17:54:25.028629
 -->
 
 # claudemeter user guide
@@ -21,7 +21,8 @@ claudemeter reads your usage with Claude Code's sign-in, so Claude Code must be 
 signed in on the same Windows account. It reads the file Claude Code keeps at
 `%USERPROFILE%\.claude\.credentials.json` (or in `%CLAUDE_CONFIG_DIR%` when that is set). It
 never changes that file and never renews the sign-in itself; Claude Code does that whenever you
-use it.
+use it. It also reads which Claude Code version you run (from `%USERPROFILE%\.claude.json`),
+because it asks for your usage under Claude Code's name.
 
 ---
 
@@ -29,14 +30,18 @@ use it.
 
 From the top:
 
-- **Account:** your name, e-mail, plan (for example *Max plan (5×)*) and organisation.
-- **Current session:** the rolling five-hour limit. The bar shows how much is used, and the line
-  under it how long until it resets.
+- **Account:** your name with your plan beside it (for example *Max plan (5×)*), your e-mail and organisation.
+- **Current session:** the rolling five-hour limit, in large figures with a thick bar, and how
+  long until it resets.
 - **This week (all models):** the weekly limit across every model.
 - **This week (*model*):** a model's own weekly limit (for example Fable), when your plan has one.
 - **Limit: *name*:** any other limit the service reports, by the service's own name.
 - **Extra-usage credits:** how much of your monthly credit cap is spent, and whether credits are on.
   When they are on, they pay for use past your plan's limits.
+- **Limit resets:** resets your plan has granted (for example for a new model's launch). Each one
+  wipes some limits once, when you use it from Claude Code; claudemeter shows how many are left
+  and the date to use them by, and marks used ones *Used*. It never uses one itself.
+- **API credits:** the API (Console) organisation linked to your account and when it was linked.
 - **This week by where you used Claude:** each surface's share of the weekly limit (Claude Code,
   chats, …). Hide it in **Settings › Usage**.
 - **Updated *time*** and **Refresh:** when the figures came in, and a button to ask again now.

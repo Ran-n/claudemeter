@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.541945
-+ Revised: 	2026/12/09 17:26:04.166218
++ Revised: 	2026/12/09 17:54:23.981535
 */
 
 use chrono::TimeZone;
@@ -10,6 +10,7 @@ use super::*;
 
 const USAGE: &[u8] = include_bytes!("../../tests/fixtures/usage.json");
 const PROFILE: &[u8] = include_bytes!("../../tests/fixtures/profile.json");
+const ACCOUNT: &[u8] = include_bytes!("../../tests/fixtures/account.json");
 
 fn euros(minor: i64) -> Money {
     Money { minor, currency: "EUR".to_owned(), exponent: 2 }
@@ -97,4 +98,32 @@ fn the_profile_gives_name_organization_and_plan() {
 fn a_profile_without_a_display_name_uses_the_full_name() {
     let account = parse_profile(br#"{"account":{"full_name":"Ada Example","display_name":" "}}"#).unwrap();
     assert_eq!((account.name.as_deref(), account.plan), (Some("Ada Example"), None));
+}
+
+#[test]
+fn reset_grants_count_what_is_left() {
+    let resets = parse_usage(USAGE).unwrap().resets;
+    assert_eq!(resets.len(), 3);
+    assert_eq!((resets[0].left, resets[0].total, resets[0].usable_now), (0, 1, false));
+    assert_eq!((resets[1].left, resets[1].usable_now), (1, true));
+    assert_eq!(resets[1].ends_at, Some(Utc.with_ymd_and_hms(2027, 3, 9, 7, 59, 0).unwrap()));
+    assert_eq!(crate::resets_left(&resets), 2);
+}
+
+#[test]
+fn no_reset_field_means_no_resets() {
+    assert!(parse_usage(br#"{"cedar_ember":{"eligible":false,"grants":[]}}"#).unwrap().resets.is_empty());
+    assert!(parse_usage(br#"{"cedar_ember":{"grants":[{"resets_left":1}]}}"#).unwrap().resets.is_empty());
+}
+
+#[test]
+fn the_linked_org_is_the_api_only_membership() {
+    let org = parse_linked_org(ACCOUNT).unwrap().unwrap();
+    assert_eq!(org.name, "Ada's Individual Org");
+    assert_eq!(org.linked_at.map(|at| at.date_naive().to_string()).as_deref(), Some("2026-12-08"));
+    assert_eq!(
+        parse_linked_org(br#"{"memberships":[{"organization":{"name":"X","capabilities":["chat","api"]}}]}"#),
+        Ok(None)
+    );
+    assert_eq!(parse_linked_org(br#"{}"#), Ok(None));
 }

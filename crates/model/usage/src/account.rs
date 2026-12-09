@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.267777
-+ Revised: 	2026/12/09 17:10:26.267777
++ Revised: 	2026/12/09 17:54:23.592011
 */
 
 //! Who is signed in and on which plan.
@@ -45,6 +45,14 @@ fn multiple(tier: &str) -> Option<u32> {
     tier.rsplit('_').next()?.strip_suffix('x')?.parse().ok()
 }
 
+/// The API (Console) organisation linked to the account, whose API credits the plan tops up.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LinkedOrg {
+    pub name: String,
+    /// When the account joined it, which claude.ai shows as "Linked".
+    pub linked_at: Option<chrono::DateTime<chrono::Utc>>,
+}
+
 /// The signed-in account; every part is optional because the service may leave any out.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Account {
@@ -52,6 +60,7 @@ pub struct Account {
     pub email: Option<String>,
     pub organization: Option<String>,
     pub plan: Option<Plan>,
+    pub api_org: Option<LinkedOrg>,
 }
 
 #[cfg(test)]

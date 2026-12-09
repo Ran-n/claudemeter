@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.782860
-+ Revised: 	2026/12/09 17:26:03.831390
++ Revised: 	2026/12/09 17:54:24.694149
 */
 
 //! The running app's state, shared by every screen.
@@ -68,6 +68,10 @@ impl Session {
     /// What time it is for what the app shows (the countdowns, "Updated at").
     pub fn now(&self) -> chrono::DateTime<chrono::Utc> {
         self.services.clock.now()
+    }
+
+    pub fn clock(&self) -> Clock {
+        self.services.clock
     }
 
     /// A moment as the wall clock shows it ("Updated at").

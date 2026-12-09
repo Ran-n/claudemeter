@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.478081
-+ Revised: 	2026/12/09 17:26:09.885908
++ Revised: 	2026/12/09 17:54:24.964065
 -->
 
 # claudemeter design decisions
@@ -20,7 +20,9 @@ The approved Rust + gpui skeleton: one workspace, crates grouped by layer under 
 
 ## D2. Data source: the usage service behind `/usage`
 
-Claude's plan usage has no public API. Claude Code's `/usage` asks `GET https://api.anthropic.com/api/oauth/usage` with its OAuth sign-in and the header `anthropic-beta: oauth-2025-04-20`; `GET /api/oauth/profile` gives the account, organisation and plan. claudemeter asks the same two, because they hold everything the claude.ai usage page shows: the session and weekly limits with their reset times, per-model weekly limits, the extra-usage credits, and the weekly breakdown.
+Claude's plan usage has no public API. Claude Code's `/usage` asks `GET https://api.anthropic.com/api/oauth/usage` with its OAuth sign-in and the header `anthropic-beta: oauth-2025-04-20`; `GET /api/oauth/profile` gives the account, organisation and plan. claudemeter asks the same two, because they hold most of what the claude.ai usage page shows: the session and weekly limits with their reset times, per-model weekly limits, the extra-usage credits, and the weekly breakdown. The usage request adds `?cedar_ember=1`, which adds the plan's limit resets (`cedar_ember.grants`: label, resets left of total, end date) and still returns every other figure. `GET /api/oauth/account` lists the account's memberships; the one whose organisation can use the API but not chat is the linked API organisation, and the membership's creation date is what claude.ai shows as *Linked*. claudemeter never sends the request that uses a reset (`POST /api/organizations/{org}/reset_rate_limits`).
+
+The API credit amount and its next date (claude.ai's *Monthly credit* and *Next credit*) aren't in any answer this sign-in reaches: `prepaid/credits`, `overage_credit_grant` and `quirky-lollipop/link-offer` were checked on 2026-12-09.
 
 Rejected: scraping claude.ai (a browser session, cookies and a page that changes); asking the user to paste a token (a second secret to keep).
 
@@ -53,3 +55,7 @@ The rendered UI tests compare whole screens with baselines, and the countdowns a
 ## D9. Bar colours
 
 Bars use the theme's `success` colour, `warning` from 75 % and `danger` from 90 %, or the service's own severity when it is higher. Theme roles keep the bars readable in light and dark; the theme's `primary` is near-black in the light theme and read as a disabled bar.
+
+## D10. Asking as Claude Code
+
+The service lists the limit resets only to Claude Code: with claudemeter's own client name it answers `ineligible_reason: "surface"`. So the usage requests go out as Claude Code's command line does, with `User-Agent: claude-cli/<version> (external, cli)` and `x-app: cli`; the user chose this on 2026-12-09, knowing it is a client name that isn't claudemeter's. The version is the newest `*Version` field of Claude Code's `~/.claude.json` (`sign_in::installed_claude_code_version`), so it follows the installed Claude Code, with `usage::CLAUDE_CODE_FALLBACK_VERSION` when that file can't be read. Update checks keep claudemeter's own name.

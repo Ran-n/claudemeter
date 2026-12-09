@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.538208
-+ Revised: 	2026/12/09 17:26:03.959872
++ Revised: 	2026/12/09 17:54:24.632426
 */
 
 //! What each limit, plan and problem is called on screen.
 
 use settings::Language;
 use ui::{Text, format_percent, tr, tr_with};
-use usage::{Account, Credits, LimitKind, Plan, UsageError, UsageReport, UsageShare};
+use usage::{Credits, LimitKind, Plan, UsageError, UsageReport, UsageShare};
 
 /// A surface of the weekly breakdown: product names stay as the service sends them; "other" is
 /// translated.
@@ -35,16 +35,6 @@ pub fn plan_label(language: Language, plan: &Plan) -> String {
         Plan::Enterprise => tr(language, Text::PlanEnterprise).to_owned(),
         Plan::Other(name) => tr_with(language, Text::PlanOther, &[name]),
     }
-}
-
-/// `Max plan (5×) · Org name`, leaving out what the service didn't give.
-pub fn account_line(language: Language, account: &Account) -> Option<String> {
-    let parts: Vec<String> =
-        [account.plan.as_ref().map(|plan| plan_label(language, plan)), account.organization.clone()]
-            .into_iter()
-            .flatten()
-            .collect();
-    (!parts.is_empty()).then(|| parts.join(" · "))
 }
 
 pub fn problem_text(language: Language, problem: &UsageError) -> String {
@@ -114,15 +104,6 @@ mod tests {
         assert_eq!(limit_label(EN, &LimitKind::WeeklyModel("Fable".to_owned())), "This week (Fable)");
         assert_eq!(limit_label(EN, &LimitKind::Other("monthly_tokens".to_owned())), "Limit: monthly tokens");
         assert_eq!(limit_label(Language::Spanish, &LimitKind::Weekly), "Esta semana (todos los modelos)");
-    }
-
-    #[test]
-    fn the_account_line_leaves_out_what_is_missing() {
-        let account =
-            Account { plan: Some(Plan::Max(Some(5))), organization: Some("Org".to_owned()), ..Account::default() };
-        assert_eq!(account_line(EN, &account).unwrap(), "Max plan (5×) · Org");
-        assert_eq!(account_line(EN, &Account { organization: None, ..account }).unwrap(), "Max plan (5×)");
-        assert_eq!(account_line(EN, &Account::default()), None);
     }
 
     #[test]

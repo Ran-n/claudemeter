@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.622657
-+ Revised: 	2026/12/09 17:26:04.095879
++ Revised: 	2026/12/09 17:54:24.059801
 */
 
 //! Everything one usage answer holds.
 
-use crate::{Credits, Limit};
+use crate::{Credits, Limit, ResetGrant};
 
 /// One surface's share of the weekly use (Claude Code, chats, …).
 #[derive(Debug, Clone, PartialEq)]
@@ -25,6 +25,8 @@ pub struct UsageReport {
     pub limits: Vec<Limit>,
     pub credits: Option<Credits>,
     pub shares: Vec<UsageShare>,
+    /// Limit resets the plan grants; empty when it grants none.
+    pub resets: Vec<ResetGrant>,
 }
 
 impl UsageReport {

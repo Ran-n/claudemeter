@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.507933
-+ Revised: 	2026/12/09 17:10:30.507933
++ Revised: 	2026/12/09 17:54:24.899924
 */
 
 //! What every screen of claudemeter shares: words, formats, theme and small controls.
@@ -13,7 +13,7 @@ mod theme;
 mod vector_picture;
 
 pub use controls::{empty_state, section_title};
-pub use format::{format_clock, format_countdown, format_money, format_percent, reset_line};
+pub use format::{format_clock, format_countdown, format_date, format_money, format_percent, reset_line};
 pub use i18n::{Text, tr, tr_with};
 pub use theme::apply_theme;
 pub use vector_picture::VectorPicture;

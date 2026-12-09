@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.031823
-+ Revised: 	2026/12/09 17:26:03.895625
++ Revised: 	2026/12/09 17:54:23.433676
 */
 
 //! The only place that knows every concrete type: the settings file, Claude Code's sign-in file,
@@ -14,7 +14,7 @@ use network::{HttpOptions, UreqHttp};
 use session::{Clock, Notice, Services};
 use settings::{JsonSettingsFile, Settings, SettingsError, SettingsStore};
 use sign_in::CredentialsFile;
-use usage::{API_BASE, AnthropicUsage, UsageSource};
+use usage::{API_BASE, AnthropicUsage, CLAUDE_CODE_FALLBACK_VERSION, UsageSource, claude_code_user_agent};
 
 use crate::paths::AppPaths;
 
@@ -45,8 +45,10 @@ fn usage_source() -> Result<Arc<dyn UsageSource>, String> {
     }
     let sign_in = CredentialsFile::for_user().ok_or("no home folder was found for this user")?;
     tracing::info!(target: "claudemeter", "reading Claude Code's sign-in");
+    let version = sign_in::installed_claude_code_version().unwrap_or_else(|| CLAUDE_CODE_FALLBACK_VERSION.to_owned());
+    tracing::info!(target: "claudemeter", %version, "asking for usage as Claude Code");
     let http = UreqHttp::new(&HttpOptions {
-        user_agent: USER_AGENT.to_owned(),
+        user_agent: claude_code_user_agent(&version),
         connect_timeout: CONNECT_TIMEOUT,
         total_timeout: Some(REQUEST_TIMEOUT),
         https_only: true,

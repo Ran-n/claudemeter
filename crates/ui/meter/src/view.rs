@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.490448
-+ Revised: 	2026/12/09 17:26:03.927676
++ Revised: 	2026/12/09 17:54:24.556981
 */
 
 //! The usage screen's entity: observes the session, and redraws every half minute so the
@@ -9,6 +9,8 @@
 
 use std::time::Duration;
 
+use chrono::{DateTime, Utc};
+use gpui_kit::App;
 use gpui_kit::component::ActiveTheme;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::{Disableable, IconName, Sizable};
@@ -19,8 +21,9 @@ use gpui_kit::{
 use session::Session;
 use settings::Language;
 use ui::{Text, empty_state, format_clock, tr, tr_with};
+use usage::{Limit, LimitKind};
 
-use crate::{sections, words};
+use crate::{extras, sections, words};
 
 /// How often the countdowns are redrawn; they show minutes, so this is plenty.
 const TICK: Duration = Duration::from_secs(30);
@@ -97,15 +100,36 @@ impl MeterView {
         let session = self.session.read(cx);
         let (meter, show_breakdown) = (session.meter(), session.settings().meter.show_breakdown);
         let Some(report) = meter.report.as_ref() else { return Vec::new() };
-        let now = session.now();
-        let mut blocks: Vec<AnyElement> =
-            report.limits.iter().map(|limit| sections::limit(language, limit, now, cx)).collect();
-        blocks.extend(report.credits.as_ref().map(|credits| sections::credits(language, credits, cx)));
+        let clock = session.clock();
+        let api_org = meter.account.as_ref().and_then(|account| account.api_org.as_ref());
+        let mut blocks = limits(language, &report.limits, session.now(), cx);
+        blocks.extend(report.credits.as_ref().map(|credits| extras::credits(language, credits, cx)));
+        if !report.resets.is_empty() {
+            blocks.push(extras::resets(language, &report.resets, clock, cx));
+        }
+        blocks.extend(api_org.map(|org| extras::api_org(language, org, clock, cx)));
         if show_breakdown && !report.shares.is_empty() {
-            blocks.push(sections::breakdown(language, &report.shares, cx));
+            blocks.push(extras::breakdown(language, &report.shares, cx));
         }
         blocks
     }
+}
+
+/// The session large on its own, then the other limits as one group.
+fn limits(language: Language, limits: &[Limit], now: DateTime<Utc>, cx: &App) -> Vec<AnyElement> {
+    let hero = limits.iter().position(|limit| limit.kind == LimitKind::Session);
+    let rows = limits
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| Some(*index) != hero)
+        .map(|(_, limit)| sections::limit(language, limit, now, cx))
+        .collect::<Vec<_>>();
+    let mut blocks: Vec<AnyElement> =
+        hero.map(|index| sections::hero(language, &limits[index], now, cx)).into_iter().collect();
+    if !rows.is_empty() {
+        blocks.push(sections::group(cx).gap_3().children(rows).into_any_element());
+    }
+    blocks
 }
 
 impl Render for MeterView {

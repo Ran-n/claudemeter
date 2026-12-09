@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.117742
-+ Revised: 	2026/12/09 17:26:04.234788
++ Revised: 	2026/12/09 17:54:24.278577
 */
 
 //! Both screens in light and dark, and in Spanish (the longest labels): the window's size, the
@@ -41,16 +41,18 @@ pub fn cases() -> Vec<Case> {
             ));
         }
     }
-    for (theme, language, name) in [
-        ("light", "english", "settings-light-tall"),
-        ("dark", "english", "settings-dark-tall"),
-        ("light", "spanish", "settings-light-tall-es"),
-    ] {
-        let wanted = json!({"page":"settings","theme":theme,"language":language});
-        cases.push((
-            format!("screen {name}"),
-            Box::new(move |shared: &mut Shared| check_screen(shared, name, wanted, TALL)),
-        ));
+    // The whole of each page at once: every group of the usage page, every section of Settings.
+    let tall =
+        [("light", "english", "light-tall"), ("dark", "english", "dark-tall"), ("light", "spanish", "light-tall-es")];
+    for page in ["meter", "settings"] {
+        for (theme, language, tag) in tall {
+            let name = format!("{page}-{tag}");
+            let wanted = json!({"page":page,"theme":theme,"language":language});
+            cases.push((
+                format!("screen {name}"),
+                Box::new(move |shared: &mut Shared| check_screen(shared, &name, wanted, TALL)),
+            ));
+        }
     }
     cases
 }

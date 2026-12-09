@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.360282
-+ Revised: 	2026/12/09 17:10:26.360282
++ Revised: 	2026/12/09 17:54:23.670431
 */
 
 //! The usage service as Claude Code's `/usage` asks it, with Claude Code's own sign-in.
@@ -11,11 +11,18 @@ use std::sync::Arc;
 use network::{HttpClient, HttpError};
 use sign_in::{ReadSignIn, SignIn, SignInError};
 
-use crate::{Account, UsageError, UsageReport, UsageSource, parse_profile, parse_usage};
+use crate::{Account, UsageError, UsageReport, UsageSource, parse_linked_org, parse_profile, parse_usage};
 
 pub const API_BASE: &str = "https://api.anthropic.com";
-pub const USAGE_PATH: &str = "/api/oauth/usage";
+/// `cedar_ember=1` adds the limit resets to the usage answer.
+pub const USAGE_PATH: &str = "/api/oauth/usage?cedar_ember=1";
 pub const PROFILE_PATH: &str = "/api/oauth/profile";
+/// The account's memberships, among them the linked API organisation.
+pub const ACCOUNT_PATH: &str = "/api/oauth/account";
+/// Used when Claude Code's own version can't be read.
+pub const CLAUDE_CODE_FALLBACK_VERSION: &str = "2.1.337";
+/// The `x-app` value Claude Code's command line sends.
+const APP_HEADER: &str = "cli";
 /// The header value Claude Code sends to these endpoints.
 pub const BETA_HEADER: &str = "oauth-2025-04-20";
 /// Answers are a few kilobytes; anything past this is refused.
@@ -51,6 +58,7 @@ impl AnthropicUsage {
         let headers = [
             ("Authorization", authorization.as_str()),
             ("anthropic-beta", BETA_HEADER),
+            ("x-app", APP_HEADER),
             ("Accept", "application/json"),
         ];
         self.http.get(&format!("{}{path}", self.base), &headers, ANSWER_LIMIT)
@@ -72,6 +80,12 @@ impl AnthropicUsage {
     }
 }
 
+/// The client name Claude Code's command line sends. The service lists the limit resets only to
+/// Claude Code, so the usage requests go out under this name (the user's choice, 2026-12-09).
+pub fn claude_code_user_agent(version: &str) -> String {
+    format!("claude-cli/{version} (external, cli)")
+}
+
 fn refusal_means_expired(error: HttpError) -> UsageError {
     match error {
         HttpError::Status(401 | 403) => UsageError::SignInExpired,
@@ -85,8 +99,18 @@ impl UsageSource for AnthropicUsage {
         parse_usage(&self.get(USAGE_PATH)?)
     }
 
+    /// The profile, plus the linked API organisation; without the latter the account still shows.
     fn account(&self) -> Result<Account, UsageError> {
-        parse_profile(&self.get(PROFILE_PATH)?)
+        let mut account = parse_profile(&self.get(PROFILE_PATH)?)?;
+        account.api_org = self
+            .get(ACCOUNT_PATH)
+            .and_then(|bytes| parse_linked_org(&bytes))
+            .inspect_err(
+                |error| tracing::warn!(target: "claudemeter::usage", %error, "linked API organisation not read"),
+            )
+            .ok()
+            .flatten();
+        Ok(account)
     }
 }
 

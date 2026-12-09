@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.581684
-+ Revised: 	2026/12/09 17:26:04.131348
++ Revised: 	2026/12/09 17:54:23.904718
 */
 
 //! Reads the service's JSON field by field, so a missing, null or renamed field costs only that
@@ -11,7 +11,10 @@
 use chrono::{DateTime, Utc};
 use serde_json::Value;
 
-use crate::{Account, Credits, Limit, LimitKind, Money, Plan, Severity, UsageError, UsageReport, UsageShare};
+use crate::{
+    Account, Credits, Limit, LimitKind, LinkedOrg, Money, Plan, ResetGrant, Severity, UsageError, UsageReport,
+    UsageShare,
+};
 
 /// Usage JSON into a report; only JSON that isn't an object at all is an error.
 pub fn parse_usage(bytes: &[u8]) -> Result<UsageReport, UsageError> {
@@ -20,7 +23,7 @@ pub fn parse_usage(bytes: &[u8]) -> Result<UsageReport, UsageError> {
         Some(entries) => entries.iter().filter_map(listed_limit).collect(),
         None => legacy_limits(&root),
     };
-    Ok(UsageReport { limits, credits: credits(&root), shares: shares(&root) })
+    Ok(UsageReport { limits, credits: credits(&root), shares: shares(&root), resets: resets(&root) })
 }
 
 /// Profile JSON into the account.
@@ -33,7 +36,24 @@ pub fn parse_profile(bytes: &[u8]) -> Result<Account, UsageError> {
         email: text(&person["email"]),
         organization: text(&organization["name"]),
         plan: Plan::from_service(organization["organization_type"].as_str(), organization["rate_limit_tier"].as_str()),
+        api_org: None,
     })
+}
+
+/// Account JSON (`/api/oauth/account`) into the linked API organisation: the membership whose
+/// organisation can use the API but not chat.
+pub fn parse_linked_org(bytes: &[u8]) -> Result<Option<LinkedOrg>, UsageError> {
+    let root = object(bytes)?;
+    let Some(memberships) = root["memberships"].as_array() else { return Ok(None) };
+    Ok(memberships.iter().find(|membership| is_api_only(&membership["organization"])).and_then(|membership| {
+        Some(LinkedOrg { name: text(&membership["organization"]["name"])?, linked_at: time(&membership["created_at"]) })
+    }))
+}
+
+fn is_api_only(organization: &Value) -> bool {
+    let Some(capabilities) = organization["capabilities"].as_array() else { return false };
+    let has = |wanted: &str| capabilities.iter().any(|capability| capability.as_str() == Some(wanted));
+    has("api") && !has("chat")
 }
 
 fn object(bytes: &[u8]) -> Result<Value, UsageError> {
@@ -126,6 +146,22 @@ fn shares(root: &Value) -> Vec<UsageShare> {
                 name: text(&row["display_name"]).or_else(|| key.clone())?,
                 key: key.unwrap_or_default(),
                 percent_of_limit: row["percent_of_limit"].as_f64()?,
+            })
+        })
+        .collect()
+}
+
+fn resets(root: &Value) -> Vec<ResetGrant> {
+    let Some(grants) = root["cedar_ember"]["grants"].as_array() else { return Vec::new() };
+    grants
+        .iter()
+        .filter_map(|grant| {
+            Some(ResetGrant {
+                label: text(&grant["label"])?,
+                left: u32::try_from(grant["resets_left"].as_u64()?).ok()?,
+                total: u32::try_from(grant["resets_total"].as_u64().unwrap_or(0)).ok()?,
+                ends_at: time(&grant["ends_at"]),
+                usable_now: grant["usable_now"].as_bool().unwrap_or(false),
             })
         })
         .collect()
