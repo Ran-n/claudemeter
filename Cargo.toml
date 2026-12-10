@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:39.674866
-#+ Revised: 	2026/12/10 09:39:31.217632
+#+ Revised: 	2026/12/10 18:03:53.633292
 # ------------------------------------------------------------------------------
 
 [workspace]
@@ -11,7 +11,7 @@ members = ["crates/*/*"]
 default-members = ["crates/app/claudemeter"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 license-file = "LICENSE"
 authors = ["Ran# <ran.hash@proton.me>"]
