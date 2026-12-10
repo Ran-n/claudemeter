@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.533941
-+ Revised: 	2026/12/10 09:39:38.168713
++ Revised: 	2026/12/10 10:04:39.084120
 -->
 
 # claudemeter development guide
@@ -158,6 +158,6 @@ The test script refuses to run beside a real installation, installs into a scrat
    Another maintainer keeping the key in KeePassXC pipes it instead: `keepassxc-cli show -s -a Password <db> "<entry>" | claudemeter-sign sign - …`. Sign from Bash, not Windows PowerShell 5.1 (it re-encodes piped text).
 5. Upload the two `.minisig` files to the draft, attach the full set of 6 files to the GitLab and Codeberg releases (GitLab must have everything: the updater asks it on every check), then publish the GitHub draft. The updater only sees published releases, and offers nothing without its `.minisig`.
 
-**The elevated helper.** `claudemeter --replace-installed <download>` is what the app runs with administrator rights when its folder isn't writable. It takes nothing on trust: it replaces only its own program, and only with a download whose `.minisig` a built-in release key signed for a newer version of this build's portable file (design decisions, D15). It exits 0 (done), 1 (refused or failed) or 2 (swapped, but the all-users installed-app record wasn't updated), writing the reason to `<download>.reason` for 1 and 2. It isn't for people to run.
+**The elevated helper.** `claudemeter --replace-installed <download>` is what the app runs with administrator rights when its folder isn't writable. It takes nothing on trust: it replaces only its own program, and only with a download whose `.minisig` a built-in release key signed for a newer version of this build's portable file (design decisions, D15). It exits 0 (done), 1 (refused or failed) or 2 (swapped, but the all-users installed-app record wasn't updated), writing the reason to `<download>.reason` for 2, and for 1 once the download itself passed its file checks. It isn't for people to run.
 
 **Release keys.** The two public keys are built into the app (`crates/model/update/src/signature/keys.rs`, signing key first) and published in the README, which a test compares. The signing key's secret lives only GPG-encrypted in `~/.release-keys/` and in the maintainer's password manager; the backup key's secret only in the password manager. Neither ever goes in the repo, CI or a forge. If the signing key is lost or stolen: sign the next release with the backup key, and in that release replace the built-in keys with the backup key and a new one; ship it at once.

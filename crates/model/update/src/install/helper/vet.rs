@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:06.552735
-+ Revised: 	2026/12/10 09:39:39.383353
++ Revised: 	2026/12/10 10:04:25.079967
 */
 
 //! Which files the administrator's copy will read: an ordinary file directly inside the update
@@ -144,6 +144,24 @@ mod tests {
         let link = base.path().join("updates");
         std::os::unix::fs::symlink(real.path(), &link).unwrap();
         assert!(vet_download(&link.join("claudemeter-update-7"), &link).is_err());
+    }
+
+    /// The Windows form: a directory junction, which any user can make.
+    #[cfg(windows)]
+    #[test]
+    fn a_download_reached_through_a_junction_is_refused() {
+        let real = tempfile::tempdir().unwrap();
+        std::fs::write(real.path().join("claudemeter-update-8"), b"x").unwrap();
+        let base = tempfile::tempdir().unwrap();
+        let link = base.path().join("updates");
+        let made = std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(&link)
+            .arg(real.path())
+            .output()
+            .unwrap();
+        assert!(made.status.success(), "the junction couldn't be made");
+        assert!(vet_download(&link.join("claudemeter-update-8"), &link).is_err());
     }
 
     #[test]

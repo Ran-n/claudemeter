@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:29.589054
-#+ Revised: 	2026/12/09 17:10:29.589054
+#+ Revised: 	2026/12/10 10:04:31.723243
 # ------------------------------------------------------------------------------
 
 [package]
@@ -23,3 +23,6 @@ sys-locale.workspace = true
 
 [lints]
 workspace = true
+
+[dev-dependencies]
+network.workspace = true

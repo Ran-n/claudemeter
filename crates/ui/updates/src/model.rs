@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.888665
-+ Revised: 	2026/12/10 09:39:36.856795
++ Revised: 	2026/12/10 10:04:38.297027
 */
 
 //! The updater's state in the window: the last status, the download, and what the banner shows.
@@ -64,10 +64,15 @@ pub struct QuitPlan {
     pub download: Option<JoinHandle<()>>,
     /// The installed program to start once everything is closed.
     pub relaunch: Option<std::path::PathBuf>,
+    /// How long to wait for the download thread: longer once it is installing, which can't stop.
+    pub wait: Duration,
 }
 
 /// How long quitting waits for a cancelled download to stop.
 pub const QUIT_WAIT: Duration = Duration::from_secs(5);
+/// How long quitting waits for an install under way. A direct swap is a copy and two renames, done
+/// in well under this; an elevated install is the helper's, which finishes by itself if we go.
+pub const INSTALL_QUIT_WAIT: Duration = Duration::from_secs(60);
 
 /// The updater's entity in the window: keeps the last status, the running download and the
 /// timers, and tells the banner and Settings what to show.
@@ -175,24 +180,49 @@ impl Updater {
         self.cancel.store(true, Ordering::SeqCst);
         self.generation += 1;
         let relaunch = matches!(self.phase, Phase::Installed { .. }).then(|| self.services.program.clone());
-        QuitPlan { download: self.download_thread.take(), relaunch }
+        QuitPlan { download: self.download_thread.take(), relaunch, wait: quit_wait(&self.phase) }
     }
 }
 
 impl QuitPlan {
-    /// Waits up to [`QUIT_WAIT`] for a cancelled download, so the app never exits mid-replace.
+    /// Waits for the download thread: up to [`QUIT_WAIT`] for a cancelled download, and up to
+    /// [`INSTALL_QUIT_WAIT`] for an install, so the app doesn't exit halfway through replacing itself.
     pub fn wait_for_download(&mut self) {
         let Some(handle) = self.download.take() else { return };
-        let deadline = std::time::Instant::now() + QUIT_WAIT;
+        let deadline = std::time::Instant::now() + self.wait;
         while !handle.is_finished() && std::time::Instant::now() < deadline {
             std::thread::sleep(Duration::from_millis(20));
         }
         if !handle.is_finished() {
-            tracing::warn!(target: "claudemeter::update", "the download didn't stop within {} s of quitting", QUIT_WAIT.as_secs());
+            tracing::warn!(target: "claudemeter::update", "the download didn't stop within {} s of quitting", self.wait.as_secs());
         }
+    }
+}
+
+/// How long quitting waits for the download thread in `phase`.
+fn quit_wait(phase: &Phase) -> Duration {
+    match phase {
+        Phase::Downloading { stage: Stage::Installing, .. } => INSTALL_QUIT_WAIT,
+        _ => QUIT_WAIT,
     }
 }
 
 pub(crate) fn now() -> i64 {
     chrono::Utc::now().timestamp()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn downloading(stage: Stage) -> Phase {
+        Phase::Downloading { version: semver::Version::new(9, 0, 0), progress: None, stage }
+    }
+
+    #[test]
+    fn quitting_waits_longer_for_an_install_than_for_a_download() {
+        assert_eq!(quit_wait(&downloading(Stage::Installing)), INSTALL_QUIT_WAIT);
+        assert_eq!(quit_wait(&downloading(Stage::Fetching)), QUIT_WAIT);
+        assert_eq!(quit_wait(&Phase::Idle), QUIT_WAIT);
+    }
 }

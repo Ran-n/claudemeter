@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/10 09:39:38.387466
++ Revised: 	2026/12/10 10:04:39.438333
 -->
 
 # claudemeter user guide
@@ -122,7 +122,7 @@ the last check and **Check now**. A copy built from source doesn't update itself
 | *The usage service couldn't be reached* | Check your internet connection; claudemeter keeps trying at the chosen interval |
 | *…answered in a way this version doesn't understand* | Anthropic changed the service. Check **Settings › Updates** for a new version |
 | *Couldn't save the settings* | The settings folder isn't writable; check `%APPDATA%\Breren\claudemeter\config` |
-| *The settings file was damaged* | The defaults are in use; the old file is kept beside it as `settings.json.damaged` |
+| *The settings file was damaged* | The defaults are in use; the old file is kept beside it as `settings.json.damaged-<date>-<time>` |
 | *The settings file couldn't be read* | Another program (often a backup or antivirus tool) held it at start. claudemeter leaves it alone and saves nothing until it restarts: quit and start it again |
 | *claudemeter is already running, but didn't answer* | Quit the running copy from its tray icon, or end it in Task Manager, then start it again |
 | *claudemeter couldn't open its log file* | Your user folder may be full or read-only; claudemeter works, but keeps no log until that's fixed |

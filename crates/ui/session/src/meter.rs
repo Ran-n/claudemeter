@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.823169
-+ Revised: 	2026/12/10 08:01:56.669343
++ Revised: 	2026/12/10 10:04:32.082059
 */
 
 //! The latest usage and the timer that asks for the next. A refresh runs off the UI thread and
@@ -206,7 +206,7 @@ mod tests {
 
     #[test]
     fn a_failed_refresh_keeps_its_back_off() {
-        let problem = UsageError::Unreachable("the request timed out".to_owned());
+        let problem = UsageError::Unreachable(network::HttpError::Timeout);
         assert_eq!(wait_for_next(BASE, at(0), Some(&report(Some(at(10)))), Some(&problem)), BASE);
     }
 }

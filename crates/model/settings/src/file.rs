@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.633296
-+ Revised: 	2026/12/10 08:43:30.361130
++ Revised: 	2026/12/10 10:04:24.784177
 */
 
 //! The settings file: pretty-printed JSON in the user's config folder.
@@ -16,6 +16,9 @@ pub struct JsonSettingsFile {
     path: PathBuf,
     /// Raised when a loaded file was written by a newer version.
     newer: &'static NewerData,
+    /// Held while a save writes: two saves at once would share the `.partial` file, and the one
+    /// renamed last could be the older one.
+    writing: std::sync::Mutex<()>,
 }
 
 impl JsonSettingsFile {
@@ -25,7 +28,7 @@ impl JsonSettingsFile {
 
     /// Like [`JsonSettingsFile::new`], with the flag to raise given (tests keep their own).
     pub fn with_newer_flag(path: PathBuf, newer: &'static NewerData) -> Self {
-        Self { path, newer }
+        Self { path, newer, writing: std::sync::Mutex::new(()) }
     }
 
     /// Raises the newer-data flag when the file's version is newer than this build knows.
@@ -91,6 +94,8 @@ impl SettingsStore for JsonSettingsFile {
         let stored = Settings { version: SchemaVersion::default(), ..settings.clone() };
         let text = serde_json::to_string_pretty(&stored).map_err(|error| SettingsError::Io(error.to_string()))?;
         let partial = self.path.with_extension("json.partial");
+        // A save that panicked can't have left the lock's data wrong: there is none.
+        let _writing = self.writing.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         if let Err(error) = self.write_partial(&partial, &text) {
             discard_partial(&partial);
             return Err(io(error));
@@ -104,6 +109,28 @@ impl SettingsStore for JsonSettingsFile {
 mod tests {
     use super::*;
     use crate::ThemeMode;
+
+    #[test]
+    fn saves_at_the_same_time_never_fail_or_mix() {
+        let folder = tempfile::tempdir().unwrap();
+        let file = std::sync::Arc::new(JsonSettingsFile::new(folder.path().join("settings.json")));
+        let savers: Vec<_> = [ThemeMode::Dark, ThemeMode::Light]
+            .into_iter()
+            .map(|theme| {
+                let file = file.clone();
+                std::thread::spawn(move || {
+                    let settings = Settings { theme, ..Settings::default() };
+                    (0..50).try_for_each(|_| file.save(&settings))
+                })
+            })
+            .collect();
+        for saver in savers {
+            saver.join().unwrap().unwrap();
+        }
+        let theme = file.load().unwrap().theme;
+        assert!(theme == ThemeMode::Dark || theme == ThemeMode::Light);
+        assert!(!folder.path().join("settings.json.partial").exists());
+    }
 
     #[test]
     fn no_file_means_the_defaults() {

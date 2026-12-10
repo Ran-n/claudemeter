@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.782860
-+ Revised: 	2026/12/10 08:43:31.895796
++ Revised: 	2026/12/10 10:04:31.902890
 */
 
 //! The running app's state, shared by every screen.
@@ -36,6 +36,9 @@ pub struct Session {
     hiding: hiding::HidingState,
     /// The next automatic refresh; replaced whenever the schedule changes.
     refresh_timer: Option<Task<()>>,
+    /// The pending settings save. A newer change replaces it, which drops one that hasn't started,
+    /// so the newest settings are always the ones written last.
+    settings_save: Option<Task<()>>,
     background: Vec<Task<()>>,
 }
 
@@ -50,6 +53,7 @@ impl Session {
             notice,
             hiding: hiding::HidingState::default(),
             refresh_timer: None,
+            settings_save: None,
             background: Vec::new(),
         };
         session.sync_logon(cx);

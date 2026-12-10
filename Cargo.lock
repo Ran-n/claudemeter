@@ -1100,6 +1100,7 @@ name = "claudemeter-ui-meter"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "claudemeter-network",
  "claudemeter-settings",
  "claudemeter-ui-session",
  "claudemeter-ui-shared",
@@ -1113,6 +1114,7 @@ name = "claudemeter-ui-session"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "claudemeter-network",
  "claudemeter-settings",
  "claudemeter-usage",
  "gpui-kit",
@@ -1138,6 +1140,7 @@ name = "claudemeter-ui-shared"
 version = "0.1.0"
 dependencies = [
  "chrono",
+ "claudemeter-network",
  "claudemeter-settings",
  "claudemeter-usage",
  "gpui-kit",

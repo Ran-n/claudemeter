@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.538208
-+ Revised: 	2026/12/10 08:01:56.452770
++ Revised: 	2026/12/10 10:04:31.409658
 */
 
 //! What each limit, plan and problem is called on screen.
 
 use settings::Language;
-use ui::{Text, format_percent, tr, tr_with};
+use ui::{Text, format_percent, http_reason, tr, tr_with};
 use usage::{Account, Credits, LimitKind, Plan, UsageError, UsageReport, UsageShare};
 
 /// A surface of the weekly breakdown: product names stay as the service sends them; "other" is
@@ -60,9 +60,9 @@ pub fn problem_text(language: Language, problem: &UsageError) -> String {
         UsageError::SignedOut => tr(language, Text::ProblemSignedOut).to_owned(),
         UsageError::SignInExpired => tr(language, Text::ProblemSignInExpired).to_owned(),
         UsageError::RateLimited => tr(language, Text::ProblemRateLimited).to_owned(),
-        UsageError::Unreachable(detail) => tr_with(language, Text::ProblemUnreachable, &[detail]),
-        UsageError::Unreadable(detail) => tr_with(language, Text::ProblemUnreadable, &[detail]),
-        UsageError::SignInUnreadable(detail) => tr_with(language, Text::ProblemSignInUnreadable, &[detail]),
+        UsageError::Unreachable(error) => tr_with(language, Text::ProblemUnreachable, &[&http_reason(language, error)]),
+        UsageError::Unreadable(_) => tr(language, Text::ProblemUnreadable).to_owned(),
+        UsageError::SignInUnreadable(_) => tr(language, Text::ProblemSignInUnreadable).to_owned(),
     }
 }
 
@@ -169,7 +169,7 @@ mod tests {
         for problem in [UsageError::SignedOut, UsageError::SignInExpired, UsageError::RateLimited] {
             assert!(problem_text(EN, &problem).ends_with('.'), "{problem:?}");
         }
-        assert!(problem_text(EN, &UsageError::Unreachable("the request timed out".to_owned())).contains("timed out"));
+        assert!(problem_text(EN, &UsageError::Unreachable(network::HttpError::Timeout)).contains("timed out"));
     }
 
     #[test]

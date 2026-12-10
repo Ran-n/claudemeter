@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.201825
-+ Revised: 	2026/12/10 09:39:35.007302
++ Revised: 	2026/12/10 10:04:26.904078
 */
 
 //! Putting a new program file in place of an existing one. The new file is copied whole beside the
@@ -35,8 +35,13 @@ pub trait SwapOps {
 pub struct StdOps;
 
 impl SwapOps for StdOps {
+    /// Writes into a file it creates itself (`create_new`), never into one already there: a link
+    /// planted at `to` would otherwise make an elevated copy write to the link's target.
     fn copy(&self, from: &Path, to: &Path) -> io::Result<()> {
-        std::fs::copy(from, to).map(drop)
+        let mut source = std::fs::File::open(from)?;
+        let mut target = std::fs::OpenOptions::new().write(true).create_new(true).open(to)?;
+        io::copy(&mut source, &mut target)?;
+        target.sync_all()
     }
 
     fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
@@ -108,6 +113,13 @@ fn stage(
     ops: &dyn SwapOps,
     verify: &dyn Fn(&Path) -> io::Result<()>,
 ) -> io::Result<()> {
+    // Whatever is at the staged name goes first, a link included (removing a link removes only the
+    // link); the copy then creates the file afresh.
+    match ops.remove(staged) {
+        Ok(()) => {}
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+        Err(error) => return Err(with_context(error, "an earlier copy beside the program couldn't be removed")),
+    }
     let result = ops
         .copy(new_file, staged)
         .map_err(|error| with_context(error, "the new program couldn't be copied beside the old one"))

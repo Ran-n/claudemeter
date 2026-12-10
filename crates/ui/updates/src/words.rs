@@ -1,16 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.029669
-+ Revised: 	2026/12/10 09:39:37.548329
++ Revised: 	2026/12/10 10:04:38.607794
 */
 
 //! Every updater sentence about the status, translated, built from typed reasons (never raw error
 //! text). The problem sentences are in `words::problems`.
 
 use chrono::{DateTime, FixedOffset};
-use network::HttpError;
 use settings::Language;
-use ui::{Text, format_clock, tr, tr_with};
+use ui::{Text, format_clock, http_reason, tr, tr_with};
 use update::{Build, ReleaseError, Status, Target};
 
 pub(crate) use problems::problem_line;
@@ -29,19 +28,6 @@ pub fn build_label(language: Language, build: Build) -> String {
 fn target_name(target: Target) -> &'static str {
     match target {
         Target::WindowsX86_64 => "Windows x86-64",
-    }
-}
-
-/// The translated sentence for a failed network request, shared by the status and the problems.
-fn http_reason(language: Language, error: &HttpError) -> String {
-    match error {
-        HttpError::Timeout => tr(language, Text::ReasonTimeout).to_owned(),
-        HttpError::HostNotFound => tr(language, Text::ReasonHostNotFound).to_owned(),
-        HttpError::ConnectionFailed => tr(language, Text::ReasonConnectionFailed).to_owned(),
-        HttpError::TooLarge => tr(language, Text::ReasonTooLarge).to_owned(),
-        HttpError::NotHttps => tr(language, Text::ReasonNotHttps).to_owned(),
-        HttpError::Tls => tr(language, Text::ReasonTls).to_owned(),
-        HttpError::Status(code) => tr_with(language, Text::ReasonStatus, &[&code.to_string()]),
     }
 }
 
@@ -87,6 +73,8 @@ pub(crate) fn checked_when(language: Language, checked: Option<DateTime<FixedOff
 
 #[cfg(test)]
 mod tests {
+    use network::HttpError;
+
     use super::*;
 
     #[test]

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.471370
-+ Revised: 	2026/12/10 08:01:57.058771
++ Revised: 	2026/12/10 10:04:37.388076
 */
 
 //! Every word on screen, in every supported language.
@@ -34,6 +34,9 @@ macro_rules! texts {
 
 mod texts;
 
+mod reasons;
+
+pub use reasons::http_reason;
 pub use texts::Text;
 
 /// The text in the given language.

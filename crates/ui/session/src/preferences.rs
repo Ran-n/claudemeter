@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.939162
-+ Revised: 	2026/12/09 17:10:29.939162
++ Revised: 	2026/12/10 10:04:32.423183
 */
 
 //! Changing the settings: saved off the UI thread; a new refresh interval takes effect at once.
@@ -33,6 +33,6 @@ impl Session {
                 tracing::debug!(target: "claudemeter::session", "session closed before the settings error was shown");
             }
         });
-        self.keep(task);
+        self.settings_save = Some(task);
     }
 }

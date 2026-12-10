@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.360282
-+ Revised: 	2026/12/10 08:01:54.344555
++ Revised: 	2026/12/10 10:04:25.307533
 */
 
 //! The usage service as Claude Code's `/usage` asks it, with Claude Code's own sign-in.
@@ -100,7 +100,7 @@ fn usage_error_from_http(error: HttpError) -> UsageError {
     match error {
         HttpError::Status(401 | 403) => UsageError::SignInExpired,
         HttpError::Status(429) => UsageError::RateLimited,
-        other => UsageError::Unreachable(other.to_string()),
+        other => UsageError::Unreachable(other),
     }
 }
 

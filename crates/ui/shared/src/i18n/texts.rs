@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/10 09:39:35.587967
++ Revised: 	2026/12/10 10:04:37.811268
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -84,14 +84,14 @@ texts! {
         "Claude Code no tiene sesión iniciada en este ordenador. Inicia sesión en Claude Code y pulsa Actualizar ahora.";
     ProblemSignInExpired => "Claude Code's sign-in has expired. Open Claude Code to renew it; claudemeter picks it up by itself.",
         "La sesión de Claude Code ha caducado. Abre Claude Code para renovarla; claudemeter la recoge solo.";
-    ProblemSignInUnreadable => "claudemeter couldn't read Claude Code's sign-in file ({}). Check that Claude Code is installed and signed in.",
-        "claudemeter no ha podido leer el archivo de inicio de sesión de Claude Code ({}). Revisa que Claude Code esté instalado y con sesión iniciada.";
+    ProblemSignInUnreadable => "claudemeter couldn't read Claude Code's sign-in file. Check that Claude Code is installed and signed in.",
+        "claudemeter no ha podido leer el archivo de inicio de sesión de Claude Code. Revisa que Claude Code esté instalado y con sesión iniciada.";
     ProblemRateLimited => "The usage service asked to slow down. claudemeter will try again later.",
         "El servicio de uso pidió ir más despacio. claudemeter lo volverá a intentar más tarde.";
     ProblemUnreachable => "The usage service couldn't be reached ({}). Check the connection; claudemeter keeps trying.",
         "No se ha podido contactar con el servicio de uso ({}). Revisa la conexión; claudemeter sigue intentándolo.";
-    ProblemUnreadable => "The usage service answered in a way this version doesn't understand ({}). Check for an update in Settings.",
-        "El servicio de uso respondió de una forma que esta versión no entiende ({}). Busca una actualización en Ajustes.";
+    ProblemUnreadable => "The usage service answered in a way this version doesn't understand. Check for an update in Settings.",
+        "El servicio de uso respondió de una forma que esta versión no entiende. Busca una actualización en Ajustes.";
     ShowingOlder => "Showing the figures from {}.", "Se muestran los datos de las {}.";
 
     // Settings

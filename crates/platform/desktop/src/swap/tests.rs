@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.279377
-+ Revised: 	2026/12/10 09:39:35.198745
++ Revised: 	2026/12/10 10:04:27.670331
 */
 
 use super::*;
@@ -126,4 +126,17 @@ fn an_earlier_old_copy_is_replaced() {
 #[test]
 fn sibling_keeps_the_folder_and_adds_the_suffix() {
     assert_eq!(sibling(Path::new("a/claudemeter.exe"), ".new"), Path::new("a/claudemeter.exe.new"));
+}
+
+/// A file planted at the staged name and linked to another file: the swap writes a file of its own,
+/// so the linked file keeps its bytes (an elevated swap would otherwise write into it).
+#[test]
+fn a_file_planted_at_the_staged_name_is_never_written_through() {
+    let (folder, program, new_file) = folder_with_program(b"the old version");
+    let victim = folder.path().join("victim");
+    std::fs::write(&victim, b"precious").unwrap();
+    std::fs::hard_link(&victim, sibling(&program, STAGED)).unwrap();
+    swap_in(&program, &new_file, &StdOps, &accept).unwrap();
+    assert_eq!(std::fs::read(&victim).unwrap(), b"precious");
+    assert_eq!(std::fs::read(&program).unwrap(), b"the new version");
 }

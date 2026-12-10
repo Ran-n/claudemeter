@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.315492
-+ Revised: 	2026/12/10 08:01:54.426124
++ Revised: 	2026/12/10 10:04:25.486987
 */
 
 use std::sync::Mutex;
@@ -116,10 +116,7 @@ fn failures_are_named_for_the_user() {
     let limited = FakeHttp::new(vec![Err(HttpError::Status(429))]);
     assert_eq!(client(vec![token("t")], limited).usage(), Err(UsageError::RateLimited));
     let down = FakeHttp::new(vec![Err(HttpError::Timeout)]);
-    assert_eq!(
-        client(vec![token("t")], down).usage(),
-        Err(UsageError::Unreachable("the request timed out".to_owned()))
-    );
+    assert_eq!(client(vec![token("t")], down).usage(), Err(UsageError::Unreachable(HttpError::Timeout)));
     let garbage = FakeHttp::new(vec![Ok(b"<html>".to_vec())]);
     assert!(matches!(client(vec![token("t")], garbage).usage(), Err(UsageError::Unreadable(_))));
 }

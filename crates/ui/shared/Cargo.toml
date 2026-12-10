@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:30.319062
-#+ Revised: 	2026/12/09 18:03:37.136792
+#+ Revised: 	2026/12/10 10:04:34.995803
 # ------------------------------------------------------------------------------
 
 [package]
@@ -17,6 +17,7 @@ name = "ui"
 gpui-kit.workspace = true
 settings.workspace = true
 usage.workspace = true
+network.workspace = true
 chrono.workspace = true
 tracing.workspace = true
 serde_json.workspace = true

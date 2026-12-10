@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.031823
-+ Revised: 	2026/12/10 09:39:32.000239
++ Revised: 	2026/12/10 10:04:24.552960
 */
 
 //! The only place that knows every concrete type: the settings file, Claude Code's sign-in file,
@@ -18,6 +18,8 @@ use usage::{API_BASE, AnthropicUsage, CLAUDE_CODE_FALLBACK_VERSION, UsageSource,
 
 use crate::paths::AppPaths;
 
+/// The date and time in a damaged settings file's kept name.
+const DAMAGED_STAMP: &str = "%Y%m%d-%H%M%S";
 const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(30);
 pub const USER_AGENT: &str = concat!("claudemeter/", env!("CARGO_PKG_VERSION"));
@@ -77,7 +79,9 @@ fn load_settings(file: &dyn SettingsStore, paths: &AppPaths) -> (Settings, Optio
             let SettingsError::Damaged(_) = error else {
                 return (Settings::default(), Some(Notice::SettingsUnreadable));
             };
-            let aside = paths.settings.with_extension("json.damaged");
+            // Dated, so a later damaged file never replaces an earlier one the user may want back.
+            let stamp = chrono::Local::now().format(DAMAGED_STAMP);
+            let aside = paths.settings.with_extension(format!("json.damaged-{stamp}"));
             if let Err(error) = std::fs::rename(&paths.settings, &aside) {
                 // Still in place: saving would overwrite it, so it is left alone like an unreadable one.
                 tracing::error!(target: "claudemeter", %error, "damaged settings file could not be kept aside");
@@ -128,7 +132,14 @@ mod tests {
         std::fs::write(&paths.settings, "{ broken").unwrap();
         let wiring = wire(&paths).unwrap();
         assert_eq!(wiring.notice, Some(Notice::SettingsDamaged));
-        assert_eq!(std::fs::read_to_string(paths.settings.with_extension("json.damaged")).unwrap(), "{ broken");
+        let folder = paths.settings.parent().unwrap();
+        let kept: Vec<_> = std::fs::read_dir(folder)
+            .unwrap()
+            .flatten()
+            .filter(|entry| entry.file_name().to_string_lossy().starts_with("settings.json.damaged-"))
+            .collect();
+        assert_eq!(kept.len(), 1);
+        assert_eq!(std::fs::read_to_string(kept[0].path()).unwrap(), "{ broken");
     }
 
     #[cfg(windows)]
