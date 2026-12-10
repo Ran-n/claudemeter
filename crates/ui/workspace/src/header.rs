@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.216672
-+ Revised: 	2026/12/10 16:32:38.667800
++ Revised: 	2026/12/10 18:03:53.665765
 */
 
 //! The header, which is also the window's title bar: the usage tabs on the left; Settings,
@@ -24,7 +24,9 @@ pub fn render(workspace: &Workspace, current: Page, cx: &mut Context<Workspace>)
         .justify_between()
         .gap_2()
         .px_2()
-        .py_1()
+        // More room above: the window's top edge resizes, and its band reaches past `py_1`.
+        .pt_2()
+        .pb_1()
         .border_b_1()
         .border_color(cx.theme().border)
         .child(div().flex().items_center().gap_0p5().children(tabs))
@@ -46,6 +48,9 @@ fn close(workspace: &Workspace, cx: &mut Context<Workspace>) -> AnyElement {
                 .ghost()
                 .small()
                 .icon(IconName::WindowClose)
+                // Out of the tab order, as the system's own title bar buttons are: the mouse reaches
+                // it through the window control area, the keyboard closes with Alt+F4.
+                .tab_stop(false)
                 .tooltip(tr(language, Text::CloseWindow))
                 .accessibility_label(tr(language, Text::CloseWindow)),
         )

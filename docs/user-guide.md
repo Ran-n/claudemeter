@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/10 16:32:38.750594
++ Revised: 	2026/12/10 18:03:53.698925
 -->
 
 # claudemeter user guide
@@ -79,7 +79,9 @@ While claudemeter runs, its gauge icon sits in the tray. Hover it for *Session �
 click it to open the window. Its menu has **Open claudemeter**, **Refresh now** and **Quit**.
 The header is also the window's title bar: drag its empty stretch (between the tabs and the icons)
 to move the window. Its icons at the right are Settings, hide to the tray, and the **X**, which
-closes the window (it stays running in the tray when **Settings › General** says so).
+closes the window (it stays running in the tray when **Settings › General** says so). There is no
+minimise or maximise button: double-click the header's empty stretch to maximise or restore, and
+minimise from the taskbar button. **Alt+F4** closes from the keyboard.
 
 ---
 
