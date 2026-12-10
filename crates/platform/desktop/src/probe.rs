@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.357114
-+ Revised: 	2026/12/10 08:43:33.289147
++ Revised: 	2026/12/10 12:34:53.592925
 */
 
 //! Whether this user may write beside the program. Only "access denied" means the folder needs an
@@ -17,12 +17,14 @@ use crate::swap::{PROBE, sibling};
 /// for access denied) or another failure, unchanged.
 pub fn probe_beside(program: &Path) -> io::Result<()> {
     let probe = sibling(program, PROBE);
-    // A leftover from an earlier crash would make the create below fail; clear it first.
+    // A leftover from an earlier crash would make the create below fail; clear it first. One that
+    // can't be removed is the answer itself: its error (access denied included) is returned.
     match std::fs::remove_file(&probe) {
         Ok(()) => {}
         Err(error) if error.kind() == io::ErrorKind::NotFound => {}
         Err(error) => {
-            tracing::debug!(target: "claudemeter::update", %error, "an old write test file couldn't be removed")
+            tracing::warn!(target: "claudemeter::update", %error, "an old write test file couldn't be removed");
+            return Err(error);
         }
     }
     OpenOptions::new().write(true).create_new(true).open(&probe)?;
@@ -46,5 +48,20 @@ mod tests {
         let folder = tempfile::tempdir().unwrap();
         let program = folder.path().join("no-such-folder").join("claudemeter.exe");
         assert_eq!(probe_beside(&program).unwrap_err().kind(), io::ErrorKind::NotFound);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn an_old_write_test_file_that_cant_be_removed_is_the_answer() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let folder = tempfile::tempdir().unwrap();
+        let program = folder.path().join("claudemeter.exe");
+        // Held open with no sharing, the old file can't be removed.
+        let held =
+            OpenOptions::new().write(true).create_new(true).share_mode(0).open(sibling(&program, PROBE)).unwrap();
+        let answer = probe_beside(&program);
+        drop(held);
+        const SHARING_VIOLATION: i32 = 32;
+        assert_eq!(answer.unwrap_err().raw_os_error(), Some(SHARING_VIOLATION));
     }
 }

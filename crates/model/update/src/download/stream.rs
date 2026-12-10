@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.383892
-+ Revised: 	2026/12/10 08:01:53.823874
++ Revised: 	2026/12/10 12:34:53.562190
 */
 
 //! Steps 2–4 of a download: request the program, stream it into a temporary file while hashing,
@@ -40,7 +40,10 @@ pub(super) fn stream(
     }
     std::fs::create_dir_all(folder).map_err(disk)?;
     let mut file = tempfile::Builder::new().prefix(DOWNLOAD_PREFIX).tempfile_in(folder).map_err(disk)?;
-    let chunks = read_in_background(body.reader, limits.chunk);
+    let chunks = read_in_background(body.reader, limits.chunk).map_err(|error| {
+        tracing::error!(target: LOG, %error, "could not start the download reader");
+        DownloadError::Interrupted
+    })?;
     let mut meter = Meter::new(body.length, progress);
     let mut hasher = Hasher::new();
     copy(&chunks, &mut meter, watch, |chunk| {
@@ -88,9 +91,10 @@ fn copy(
 }
 
 /// Reads on its own thread, so a read that never returns can't stop the stall and cancel checks.
-fn read_in_background(mut reader: Box<dyn Read + Send>, chunk: usize) -> Chunks {
+/// Reads the body on its own thread; an `Err` means that thread couldn't be started.
+fn read_in_background(mut reader: Box<dyn Read + Send>, chunk: usize) -> std::io::Result<Chunks> {
     let (sender, receiver) = mpsc::sync_channel(READ_AHEAD);
-    let spawned = std::thread::Builder::new().name("claudemeter-update-read".to_owned()).spawn(move || {
+    std::thread::Builder::new().name("claudemeter-update-read".to_owned()).spawn(move || {
         let mut buffer = vec![0u8; chunk];
         loop {
             let piece = match reader.read(&mut buffer) {
@@ -104,11 +108,8 @@ fn read_in_background(mut reader: Box<dyn Read + Send>, chunk: usize) -> Chunks 
                 return;
             }
         }
-    });
-    if let Err(error) = spawned {
-        tracing::warn!(target: LOG, %error, "could not start the download reader");
-    }
-    receiver
+    })?;
+    Ok(receiver)
 }
 
 /// Counts bytes, reports progress steps and notices a stall.

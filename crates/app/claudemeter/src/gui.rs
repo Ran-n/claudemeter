@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:41.473873
-+ Revised: 	2026/12/10 12:19:37.615922
++ Revised: 	2026/12/10 12:34:53.498505
 */
 
 //! Starts the app's entities, opens the window, and closes everything cleanly on every way out.
@@ -136,7 +136,7 @@ impl Quitting {
         self.session.update(cx, |session, _| session.stop());
         tracing::info!(target: "claudemeter", "quitting: refresh timer stopped");
         match self.session.update(cx, |session, _| session.save_now()) {
-            Ok(()) => tracing::info!(target: "claudemeter", "quitting: settings saved"),
+            Ok(()) => tracing::info!(target: "claudemeter", "quitting: settings handed to the store"),
             Err(error) => tracing::error!(target: "claudemeter", %error, "settings not saved on quit"),
         }
         // Before the relaunch: the new copy must find the lock free.
