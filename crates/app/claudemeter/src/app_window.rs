@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.954707
-+ Revised: 	2026/12/10 11:48:37.430190
++ Revised: 	2026/12/10 12:19:37.581772
 */
 
 //! The window's life: opened, hidden to the tray and brought back. Hiding closes the window and
@@ -150,7 +150,7 @@ impl AppWindow {
             (me.window, me.session.clone())
         };
         let Some(window) = window else { return };
-        if let Err(error) = window.update(cx, |_, window, cx| workspace::save_placement(&session, window, cx)) {
+        if let Err(error) = window.update(cx, |_, window, cx| workspace::note_placement(&session, window, cx)) {
             tracing::debug!(target: LOG, %error, "no window to take the place of");
         }
     }
@@ -208,8 +208,9 @@ impl AppWindow {
 /// Whether a close request may close the window; with the tray setting on it hides it instead.
 fn should_close(session: &Entity<Session>, owner: WeakEntity<AppWindow>, window: &mut Window, cx: &mut App) -> bool {
     if !session.read(cx).closes_to_tray() {
-        // The window goes with this close, and its place with it unless taken down now.
-        workspace::save_placement(session, window, cx);
+        // The window goes with this close, and its place with it unless taken down now; the app
+        // quits next, and its save on quit writes it.
+        workspace::note_placement(session, window, cx);
         return true;
     }
     tracing::info!(target: LOG, "window closed: still running in the tray");

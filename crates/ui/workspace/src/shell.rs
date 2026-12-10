@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.432955
-+ Revised: 	2026/12/10 08:01:57.901940
++ Revised: 	2026/12/10 12:19:37.868881
 */
 
 //! The shell's entity: follows the theme and the on-top setting, saves where the window is,
@@ -108,6 +108,13 @@ impl Workspace {
         self.session
             .update(cx, |session, cx| session.update_settings(|settings| settings.window = Some(placement), cx));
     }
+}
+
+/// Notes where the window is in the settings held in memory, without saving: for a window going
+/// away as the app quits, whose save on quit writes it.
+pub fn note_placement(session: &Entity<Session>, window: &Window, cx: &mut App) {
+    let placement = placement_of(window.window_bounds());
+    session.update(cx, |session, _| session.note_window(placement));
 }
 
 /// Saves where the window is at once, for a window about to go.

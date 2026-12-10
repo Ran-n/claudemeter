@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.743531
-+ Revised: 	2026/12/10 11:48:37.498580
++ Revised: 	2026/12/10 12:19:37.650110
 */
 
 //! Choosing how the program is replaced: directly, or through the administrator's copy of this
@@ -86,7 +86,7 @@ pub fn elevated_outcome(result: io::Result<u32>, note: Option<Note>) -> Result<(
         }
         Ok(EXIT_FAILED) => {
             let detail = if detail.is_empty() {
-                "the helper refused before checking the download: its file or folder wasn't safe to use".to_owned()
+                "the administrator step stopped without leaving its reason".to_owned()
             } else {
                 detail
             };

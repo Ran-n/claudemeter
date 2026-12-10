@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:54.265058
-+ Revised: 	2026/12/10 08:01:55.841722
++ Revised: 	2026/12/10 12:19:37.719221
 */
 
 //! Hidden mode, each case on an app of its own. Under the driver the app has no tray icon: its
@@ -111,7 +111,12 @@ fn closing_quits() -> Result<(), String> {
     let home = Home::new("hiding")?;
     let mut app = launch(&home)?;
     app.close_window()?;
-    ended_well(&mut app)
+    ended_well(&mut app)?;
+    // The window's place is written on the way out, even with no time for the delayed save.
+    let saved = std::fs::read_to_string(home.path().join("config").join("settings.json"))
+        .map_err(|error| format!("no settings after quitting: {error}"))?;
+    let settings: Value = serde_json::from_str(&saved).map_err(|error| error.to_string())?;
+    if settings["window"].is_object() { Ok(()) } else { Err(format!("the window's place wasn't saved: {saved}")) }
 }
 
 fn quits_from_the_tray() -> Result<(), String> {

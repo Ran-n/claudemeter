@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.939162
-+ Revised: 	2026/12/10 11:48:37.926622
++ Revised: 	2026/12/10 12:19:37.754808
 */
 
 //! Changing the settings: saved off the UI thread; a new refresh interval takes effect at once.
 
 use gpui_kit::{AppContext, Context};
-use settings::Settings;
+use settings::{Settings, SettingsError, WindowPlacement};
 
 use crate::{Notice, Session};
 
@@ -35,5 +35,17 @@ impl Session {
             }
         });
         self.settings_save = Some(task);
+    }
+
+    /// Notes where the window is without saving or redrawing: the app is quitting, and its save
+    /// on quit writes it.
+    pub fn note_window(&mut self, placement: WindowPlacement) {
+        self.settings.window = Some(placement);
+    }
+
+    /// Saves the settings now, on this thread, in order with the saves already started: used on
+    /// quit, when nothing is left to run a background save.
+    pub fn save_now(&mut self) -> Result<(), SettingsError> {
+        self.save_order.next().run(self.services.settings.as_ref(), &self.settings)
     }
 }

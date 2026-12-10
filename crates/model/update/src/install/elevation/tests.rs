@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:07.061937
-+ Revised: 	2026/12/10 11:48:37.767121
++ Revised: 	2026/12/10 12:19:37.687085
 */
 
 use std::cell::RefCell;
@@ -81,7 +81,7 @@ fn exit_one_without_a_note_still_says_why_it_failed() {
         panic!("exit 1 is a failure")
     };
     assert_eq!(reason, None);
-    assert!(detail.contains("refused before checking the download"), "{detail}");
+    assert!(detail.contains("without leaving its reason"), "{detail}");
 }
 
 #[test]

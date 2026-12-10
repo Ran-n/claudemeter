@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:41.473873
-+ Revised: 	2026/12/10 11:29:37.423098
++ Revised: 	2026/12/10 12:19:37.615922
 */
 
 //! Starts the app's entities, opens the window, and closes everything cleanly on every way out.
@@ -10,7 +10,6 @@ use std::process::ExitCode;
 
 use gpui_kit::{App, AppContext, Entity, QuitMode, WeakEntity};
 use session::{Notice, Session};
-use settings::SettingsStore;
 use single_instance::Listener;
 use ui::Text;
 use updates_ui::Updater;
@@ -70,7 +69,6 @@ impl Launch {
         // The app outlives its window while hidden in the tray.
         cx.set_quit_mode(QuitMode::Explicit);
         let composition::Wiring { services, settings, notice } = self.wiring;
-        let settings_store = services.settings.clone();
         let session = cx.new(|cx| Session::new(services, settings, notice, cx));
         let updater = cx.new(|cx| Updater::new(self.update_services, session.clone(), cx));
         let window = cx.new(|cx| AppWindow::new(session.clone(), updater.clone(), cx));
@@ -79,7 +77,6 @@ impl Launch {
             updater: updater.clone(),
             window: window.clone(),
             listener: self.listener,
-            settings_store,
         };
         // Done before returning: GPUI gives quit futures only a moment.
         cx.on_app_quit(move |cx| {
@@ -125,7 +122,6 @@ struct Quitting {
     updater: Entity<Updater>,
     window: Entity<AppWindow>,
     listener: Option<Listener>,
-    settings_store: std::sync::Arc<dyn SettingsStore>,
 }
 
 impl Quitting {
@@ -139,7 +135,7 @@ impl Quitting {
         tracing::info!(target: "claudemeter", "quitting: updater stopped");
         self.session.update(cx, |session, _| session.stop());
         tracing::info!(target: "claudemeter", "quitting: refresh timer stopped");
-        match self.settings_store.save(self.session.read(cx).settings()) {
+        match self.session.update(cx, |session, _| session.save_now()) {
             Ok(()) => tracing::info!(target: "claudemeter", "quitting: settings saved"),
             Err(error) => tracing::error!(target: "claudemeter", %error, "settings not saved on quit"),
         }

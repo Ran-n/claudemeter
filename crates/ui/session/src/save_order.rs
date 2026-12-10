@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 11:48:38.034362
-+ Revised: 	2026/12/10 11:48:38.034362
++ Revised: 	2026/12/10 12:19:37.792938
 */
 
 //! Settings saves reach the disk in the order they were made, whatever order their threads run in.
@@ -80,6 +80,29 @@ mod tests {
         newer.run(&store, &with_minutes(15)).unwrap();
         older.run(&store, &with_minutes(5)).unwrap();
         assert_eq!(*store.0.lock().unwrap(), vec![15]);
+    }
+
+    struct Refuses;
+
+    impl SettingsStore for Refuses {
+        fn load(&self) -> Result<Settings, SettingsError> {
+            Ok(Settings::default())
+        }
+
+        fn save(&self, _: &Settings) -> Result<(), SettingsError> {
+            Err(SettingsError::Io("the disk is full".to_owned()))
+        }
+    }
+
+    #[test]
+    fn a_failed_newer_save_leaves_room_for_the_next_one() {
+        let store = Recorder::default();
+        let mut order = SaveOrder::default();
+        let older = order.next();
+        assert!(order.next().run(&Refuses, &with_minutes(15)).is_err());
+        older.run(&store, &with_minutes(5)).unwrap();
+        order.next().run(&store, &with_minutes(30)).unwrap();
+        assert_eq!(*store.0.lock().unwrap(), vec![5, 30]);
     }
 
     #[test]
