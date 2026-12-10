@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.954707
-+ Revised: 	2026/12/10 12:19:37.581772
++ Revised: 	2026/12/10 12:52:41.320328
 */
 
 //! The window's life: opened, hidden to the tray and brought back. Hiding closes the window and
@@ -84,6 +84,8 @@ impl AppWindow {
     pub fn on_tray_event(&mut self, event: TrayEvent, cx: &mut Context<Self>) {
         match event {
             TrayEvent::Open => self.show(cx),
+            // While the service's wait runs, the window shows why nothing is asked.
+            TrayEvent::Action if self.session.read(cx).is_waiting_out_a_refusal() => self.show(cx),
             TrayEvent::Action => self.session.update(cx, |session, cx| session.refresh_now(cx)),
             TrayEvent::Quit => cx.quit(),
         }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.695621
-+ Revised: 	2026/12/09 17:10:27.695621
++ Revised: 	2026/12/10 12:52:41.426483
 */
 
 use std::sync::mpsc;
@@ -73,4 +73,13 @@ fn a_stale_or_damaged_port_file_is_an_error_not_a_hang() {
     let unused = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
     std::fs::write(port_file(&lock), unused.to_string()).unwrap();
     assert!(ask_to_show(&lock).is_err());
+}
+
+#[test]
+fn a_crashed_copys_port_file_is_cleared_when_the_lock_is_taken() {
+    let folder = tempfile::tempdir().unwrap();
+    let lock = folder.path().join("app.lock");
+    std::fs::write(port_file(&lock), "40404").unwrap();
+    let _instance = first(&lock);
+    assert!(!port_file(&lock).exists());
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.823169
-+ Revised: 	2026/12/10 12:43:18.168243
++ Revised: 	2026/12/10 12:52:41.465499
 */
 
 //! The latest usage and the timer that asks for the next. A refresh runs off the UI thread and
@@ -48,7 +48,11 @@ const ACCOUNT_EVERY: u64 = 6;
 
 /// Whether this refresh also reads the account.
 fn needs_account(meter: &MeterState) -> bool {
-    meter.account.is_none() || meter.account_problem.is_some() || meter.refreshes.is_multiple_of(ACCOUNT_EVERY)
+    let is_unfilled = meter.account.as_ref().is_some_and(|account| account.is_partial);
+    meter.account.is_none()
+        || is_unfilled
+        || meter.account_problem.is_some()
+        || meter.refreshes.is_multiple_of(ACCOUNT_EVERY)
 }
 
 /// One refresh's results, carried back to the UI thread.
@@ -226,6 +230,13 @@ mod tests {
     fn a_failed_account_read_is_tried_again_on_the_next_refresh() {
         let failed = MeterState { account_problem: Some(UsageError::RateLimited), ..with_account(1) };
         assert!(needs_account(&failed));
+    }
+
+    #[test]
+    fn a_partial_account_left_unfilled_is_asked_again_on_the_next_refresh() {
+        let mut meter = with_account(1);
+        meter.account = meter.account.map(|account| usage::Account { is_partial: true, ..account });
+        assert!(needs_account(&meter));
     }
 
     fn at(minute: u32) -> DateTime<Utc> {

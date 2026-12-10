@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.267777
-+ Revised: 	2026/12/10 12:43:17.658258
++ Revised: 	2026/12/10 12:52:41.353402
 */
 
 //! Who is signed in and on which plan.
@@ -70,8 +70,8 @@ pub struct Account {
 }
 
 impl Account {
-    /// A partial read keeps, for the parts it missed, what the last read had; a whole one stands
-    /// as it is.
+    /// A partial read keeps, for the parts it missed, what the last read had, and is whole again
+    /// when that fills them; a whole one stands as it is.
     pub fn with_missing_parts_from(self, last: Option<Account>) -> Account {
         let Some(last_org) = last.and_then(|last| last.api_org).filter(|_| self.is_partial) else { return self };
         let api_org = match self.api_org {
@@ -79,9 +79,9 @@ impl Account {
             Some(org) if org.balance.is_none() && org.uuid == last_org.uuid => {
                 Some(LinkedOrg { balance: last_org.balance, ..org })
             }
-            other => other,
+            other => return Account { api_org: other, ..self },
         };
-        Account { api_org, ..self }
+        Account { api_org, is_partial: false, ..self }
     }
 }
 
@@ -119,7 +119,8 @@ mod tests {
     fn a_partial_read_keeps_the_last_organisation_and_balance() {
         let last = Account { api_org: Some(org("a", Some(500))), ..Account::default() };
         let no_org = Account { is_partial: true, ..Account::default() };
-        assert_eq!(no_org.with_missing_parts_from(Some(last.clone())).api_org, Some(org("a", Some(500))));
+        let filled = no_org.with_missing_parts_from(Some(last.clone()));
+        assert_eq!((filled.api_org, filled.is_partial), (Some(org("a", Some(500))), false));
         let no_balance = Account { api_org: Some(org("a", None)), is_partial: true, ..Account::default() };
         assert_eq!(no_balance.with_missing_parts_from(Some(last.clone())).api_org, Some(org("a", Some(500))));
     }
@@ -130,6 +131,9 @@ mod tests {
         let unlinked = Account::default();
         assert_eq!(unlinked.with_missing_parts_from(Some(last.clone())).api_org, None);
         let other = Account { api_org: Some(org("b", None)), is_partial: true, ..Account::default() };
-        assert_eq!(other.with_missing_parts_from(Some(last)).api_org, Some(org("b", None)));
+        let unfilled = other.with_missing_parts_from(Some(last));
+        assert_eq!((unfilled.api_org, unfilled.is_partial), (Some(org("b", None)), true));
+        let first = Account { is_partial: true, ..Account::default() }.with_missing_parts_from(None);
+        assert!(first.is_partial);
     }
 }
