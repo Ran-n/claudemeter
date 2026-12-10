@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.432955
-+ Revised: 	2026/12/09 23:10:24.463494
++ Revised: 	2026/12/10 08:01:57.901940
 */
 
 //! The shell's entity: follows the theme and the on-top setting, saves where the window is,
@@ -27,6 +27,7 @@ use crate::{header, notice_bar, on_top};
 /// Window moves are saved once they stop for this long.
 const PLACEMENT_SAVE_DELAY: Duration = Duration::from_millis(500);
 
+/// The window's root: the header, the notice, the update banner and the page under them.
 pub struct Workspace {
     pub(crate) session: Entity<Session>,
     pub(crate) updater: Entity<Updater>,

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.735452
-+ Revised: 	2026/12/09 17:10:29.735452
++ Revised: 	2026/12/10 08:01:56.515028
 */
 
 //! Hidden mode, as the screens see it: whether there is a tray to hide to, the wish to hide, and
@@ -13,10 +13,10 @@ use gpui_kit::{AppContext, Context, EventEmitter};
 
 use crate::Session;
 
-/// Makes the system's logon entry match; blocks, so it runs off the UI thread.
-pub type LogonSync = Arc<dyn Fn(bool) -> std::io::Result<()> + Send + Sync>;
+/// Makes the system's logon entry match the choice; blocks, so it runs off the UI thread.
+pub type LogonSync = Arc<dyn Fn(LogonChoice) -> std::io::Result<()> + Send + Sync>;
 
-/// What the user picked on the start-at-logon switch.
+/// What the user picked on the start-at-logon switch (and what the entry is set to).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LogonChoice {
     On,
@@ -27,7 +27,7 @@ pub enum LogonChoice {
 /// failure shown; the start-up check only logs it).
 #[derive(Debug, Clone, Copy)]
 struct LogonRequest {
-    is_wanted: bool,
+    choice: LogonChoice,
     is_asked: bool,
 }
 
@@ -81,13 +81,14 @@ impl Session {
         if self.hiding.is_changing_logon {
             return;
         }
-        self.change_logon(LogonRequest { is_wanted: choice == LogonChoice::On, is_asked: true }, cx);
+        self.change_logon(LogonRequest { choice, is_asked: true }, cx);
     }
 
     /// At start: an entry that is missing, stale (the app moved) or unwanted is put right. The
     /// switch waits for it, so it can't undo a change made meanwhile.
     pub(crate) fn sync_logon(&mut self, cx: &mut Context<Self>) {
-        let request = LogonRequest { is_wanted: self.settings.system.start_at_logon, is_asked: false };
+        let choice = if self.settings.system.start_at_logon { LogonChoice::On } else { LogonChoice::Off };
+        let request = LogonRequest { choice, is_asked: false };
         self.change_logon(request, cx);
     }
 
@@ -97,7 +98,7 @@ impl Session {
         cx.notify();
         let sync = self.services.logon.clone();
         let task = cx.spawn(async move |this, cx| {
-            let result = cx.background_spawn(async move { sync(request.is_wanted) }).await;
+            let result = cx.background_spawn(async move { sync(request.choice) }).await;
             let applied = this.update(cx, |session, cx| session.finish_logon(request, result, cx));
             if applied.is_err() {
                 tracing::debug!(target: "claudemeter::session", "session closed before the logon entry was changed");
@@ -109,7 +110,10 @@ impl Session {
     fn finish_logon(&mut self, request: LogonRequest, result: std::io::Result<()>, cx: &mut Context<Self>) {
         self.hiding.is_changing_logon = false;
         match result {
-            Ok(()) => self.update_settings(|settings| settings.system.start_at_logon = request.is_wanted, cx),
+            Ok(()) => {
+                let on = request.choice == LogonChoice::On;
+                self.update_settings(|settings| settings.system.start_at_logon = on, cx);
+            }
             Err(error) => {
                 tracing::error!(target: "claudemeter::session", %error, "the logon entry was not changed");
                 self.hiding.has_logon_failed = request.is_asked;

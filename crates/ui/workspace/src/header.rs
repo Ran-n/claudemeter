@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.216672
-+ Revised: 	2026/12/09 22:47:58.030876
++ Revised: 	2026/12/10 08:01:57.839153
 */
 
 //! The header: the usage tabs on the left; Settings and hide-to-tray as icons on the right.
@@ -57,6 +57,7 @@ fn buttons(workspace: &Workspace, current: Page, cx: &mut Context<Workspace>) ->
         .small()
         .icon(IconName::Settings)
         .tooltip(tr(language, Text::NavSettings))
+        .accessibility_label(tr(language, Text::NavSettings))
         .selected(current == Page::Settings)
         .on_click(cx.listener(|workspace, _, _, cx| workspace.show(Page::Settings, cx)));
     let hider = workspace.session.clone();
@@ -65,6 +66,7 @@ fn buttons(workspace: &Workspace, current: Page, cx: &mut Context<Workspace>) ->
         .small()
         .icon(IconName::Minimize)
         .tooltip(tr(language, if has_tray { Text::HideToTray } else { Text::NoTray }))
+        .accessibility_label(tr(language, if has_tray { Text::HideToTray } else { Text::NoTray }))
         .disabled(!has_tray)
         .on_click(move |_, _, cx| hider.update(cx, |session, cx| session.request_hide(cx)));
     [settings, hide]

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.745534
-+ Revised: 	2026/12/09 17:10:30.745534
++ Revised: 	2026/12/10 08:01:57.495631
 */
 
 //! The schedule and the check itself.
@@ -10,12 +10,30 @@ use std::time::Duration;
 
 use gpui_kit::Context;
 use semver::Version;
-use update::{ReleaseError, Status, check, forge_sources, next_check_at};
+use update::{Build, ReleaseError, Status, check, forge_sources, next_check_at};
 
 use crate::model::now;
-use crate::{Problem, Purpose, Updater, worker};
+use crate::{Phase, Problem, Purpose, Updater, worker};
 
 const LOG: &str = "claudemeter::update";
+
+/// The status when no source could be asked: every source is named with the same reason.
+fn all_sources_failed(reason: &ReleaseError) -> Status {
+    Status::Failed(["GitHub", "GitLab"].map(|name| (name.to_owned(), reason.clone())).to_vec())
+}
+
+/// A check starts only when none is running and the phase is idle: a download owns the updater's
+/// work until it ends, and a check started then would be refused by the user's own button anyway.
+fn may_start_check(slot: CheckSlot, build: Build, phase: &Phase) -> bool {
+    slot == CheckSlot::Free && build != Build::Source && *phase == Phase::Idle
+}
+
+/// Whether a check is already running.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CheckSlot {
+    Free,
+    Taken,
+}
 
 /// Who asked for a check: only a check the user asked for shows its failure in the banner.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -64,35 +82,36 @@ impl Updater {
         self.schedule(cx);
     }
 
-    /// Asks every source on the updater's own thread.
+    /// Asks every source on the updater's own thread. Refused while a check or a download is
+    /// under way, so the one a user sees is never replaced.
     pub fn check_now(&mut self, origin: CheckOrigin, cx: &mut Context<Self>) {
-        if self.checking || self.is_source_build() {
+        let slot = if self.checking { CheckSlot::Taken } else { CheckSlot::Free };
+        if !may_start_check(slot, self.services.build, &self.phase) {
             return;
         }
         let skipped = self.session.read(cx).settings().updates.skipped().and_then(|text| Version::parse(text).ok());
         let http = match (self.services.http_for)(Purpose::Check) {
             Ok(http) => http,
-            Err(error) => {
-                let reasons = ["GitHub", "GitLab"].map(|name| (name.to_owned(), ReleaseError::Http(error.clone())));
-                return self.finish_check(Status::Failed(reasons.to_vec()), origin, cx);
-            }
+            Err(error) => return self.finish_check(all_sources_failed(&ReleaseError::Http(error)), origin, cx),
         };
         let sources = forge_sources(http, &self.services.sources);
         let (build, current) = (self.services.build, self.services.current.clone());
         let spawned = worker::spawn("claudemeter-update", move |sender| {
             let _ = sender.send(check(build, &current, skipped.as_ref(), &sources));
         });
-        let Ok((_, receiver)) =
-            spawned.inspect_err(|error| tracing::error!(target: LOG, %error, "could not start the check"))
-        else {
-            return;
+        let receiver = match spawned {
+            Ok((_, receiver)) => receiver,
+            Err(error) => {
+                tracing::error!(target: LOG, %error, "could not start the check");
+                return self.finish_check(all_sources_failed(&ReleaseError::Crashed), origin, cx);
+            }
         };
         self.checking = true;
         cx.notify();
         // A check still running at quit is abandoned with the window: it only reads.
-        self.work = Some(cx.spawn(async move |this, cx| {
+        self.check_work = Some(cx.spawn(async move |this, cx| {
             let status = worker::next_batch(&receiver, cx).await.and_then(|mut batch| batch.pop());
-            let status = status.unwrap_or_else(|| Status::Failed(vec![("GitHub".to_owned(), ReleaseError::Crashed)]));
+            let status = status.unwrap_or_else(|| all_sources_failed(&ReleaseError::Crashed));
             let applied = this.update(cx, |updater, cx| updater.finish_check(status, origin, cx));
             if applied.is_err() {
                 tracing::debug!(target: LOG, "window closed before the check finished");
@@ -143,5 +162,48 @@ impl Updater {
     pub fn stop_skipping(&mut self, cx: &mut Context<Self>) {
         self.session.update(cx, |session, cx| session.update_settings(|s| s.updates.skipped_version = None, cx));
         self.check_now(CheckOrigin::User, cx);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use semver::Version;
+    use update::Target;
+
+    use super::*;
+
+    #[test]
+    fn a_check_starts_when_idle() {
+        assert!(may_start_check(CheckSlot::Free, Build::Release(Target::WindowsX86_64), &Phase::Idle));
+    }
+
+    #[test]
+    fn a_check_waits_for_a_download() {
+        let phase = Phase::Downloading { version: Version::new(1, 2, 0), progress: None };
+        assert!(!may_start_check(CheckSlot::Free, Build::Release(Target::WindowsX86_64), &phase));
+    }
+
+    #[test]
+    fn a_check_waits_for_an_installed_update_to_restart() {
+        let phase = Phase::Installed { version: Version::new(1, 2, 0) };
+        assert!(!may_start_check(CheckSlot::Free, Build::Release(Target::WindowsX86_64), &phase));
+    }
+
+    #[test]
+    fn a_second_check_waits_for_the_first() {
+        assert!(!may_start_check(CheckSlot::Taken, Build::Release(Target::WindowsX86_64), &Phase::Idle));
+    }
+
+    #[test]
+    fn a_source_build_never_checks() {
+        assert!(!may_start_check(CheckSlot::Free, Build::Source, &Phase::Idle));
+    }
+
+    #[test]
+    fn a_check_that_cannot_start_names_every_source() {
+        let status = all_sources_failed(&ReleaseError::Crashed);
+        let Status::Failed(reasons) = status else { panic!("not a failure") };
+        let names: Vec<&str> = reasons.iter().map(|(name, _)| name.as_str()).collect();
+        assert_eq!(names, ["GitHub", "GitLab"]);
     }
 }

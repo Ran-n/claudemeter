@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.475143
-+ Revised: 	2026/12/09 17:10:28.475143
++ Revised: 	2026/12/10 08:01:55.768216
 */
 
 //! The app under test: one process in driver mode, talked to over stdin/stdout.
@@ -116,6 +116,11 @@ impl TestApp {
         self.send(json!({ "cmd": "show", "settings": settings, "size": [size.0, size.1] })).map(drop)
     }
 
+    /// The app's process id.
+    pub fn pid(&self) -> u32 {
+        self.child.id()
+    }
+
     /// The app's window as it is now: hiding closes it and showing opens another.
     pub fn window(&self) -> Result<isize, String> {
         desktop::test_window::find_window(self.child.id()).ok_or_else(|| "the app has no window".to_owned())
@@ -217,7 +222,7 @@ impl Drop for TestApp {
 
 fn command(home: &Path) -> Command {
     let mut command = Command::new(app_binary());
-    command.env("CLAUDEMETER_HOME", home).env("CLAUDEMETER_UI_TEST", "1").env("RUST_LOG", "warn");
+    command.env("CLAUDEMETER_HOME", home).env("CLAUDEMETER_UI_TEST", "1").env("LOG_LEVEL", "warn");
     command
 }
 

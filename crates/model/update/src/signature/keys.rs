@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.910585
-+ Revised: 	2026/12/09 17:10:25.910585
++ Revised: 	2026/12/10 08:01:54.280801
 */
 
 //! Release keys: the public keys built into the app and the secret key only the signing tool holds.
@@ -122,9 +122,19 @@ impl SecretKey {
     }
 }
 
-/// The built-in keys, signing key first.
+/// The built-in keys, signing key first. A malformed one is a programming error: the test
+/// `every_built_in_key_parses` catches it before release, and here it is logged and not trusted.
 pub fn built_in_keys() -> Vec<PublicKey> {
-    RELEASE_KEYS.iter().filter_map(|hex| PublicKey::from_hex(hex).ok()).collect()
+    RELEASE_KEYS
+        .iter()
+        .filter_map(|hex| {
+            PublicKey::from_hex(hex)
+                .inspect_err(|error| {
+                    tracing::error!(target: "claudemeter::update", %error, "a built-in release key is malformed and isn't trusted");
+                })
+                .ok()
+        })
+        .collect()
 }
 
 /// The keys this program trusts: the built-in ones, or in a debug build the `CLAUDEMETER_UPDATE_KEY` test key.
@@ -148,6 +158,13 @@ mod tests {
         assert_eq!(keys.len(), RELEASE_KEYS.len());
         assert_ne!(keys[0], keys[1]);
         assert_ne!(keys[0].id(), keys[1].id());
+    }
+
+    #[test]
+    fn every_built_in_key_parses() {
+        for hex in RELEASE_KEYS {
+            assert!(PublicKey::from_hex(hex).is_ok(), "built-in key {hex} doesn't parse");
+        }
     }
 
     #[test]

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.398150
-+ Revised: 	2026/12/09 17:54:24.761986
++ Revised: 	2026/12/10 08:01:56.986459
 */
 
 //! Percentages, countdowns, times and money the way each language writes them.
@@ -19,11 +19,22 @@ fn decimal_separator(language: Language) -> char {
     }
 }
 
-/// `24.7 %`, `45 %` (no decimal when there is none), `24,7 %` in Spanish.
-pub fn format_percent(language: Language, percent: f64) -> String {
-    let rounded = (percent * 10.).round() / 10.;
+/// A number with one decimal at most (none when there is none), in the language's separator.
+/// Negative values read as zero: a share is never below nothing, and "-0" would look like a fault.
+pub fn format_decimal(language: Language, value: f64) -> String {
+    let value = if value > 0. { value } else { 0. };
+    let rounded = (value * 10.).round() / 10.;
     let text = if rounded.fract() == 0. { format!("{rounded:.0}") } else { format!("{rounded:.1}") };
-    format!("{} %", text.replace('.', &decimal_separator(language).to_string()))
+    text.replace('.', &decimal_separator(language).to_string())
+}
+
+/// `24.7%` in English, `24,7 %` in Spanish, `45%` (no decimal when there is none).
+pub fn format_percent(language: Language, percent: f64) -> String {
+    let number = format_decimal(language, percent);
+    match language {
+        Language::English => format!("{number}%"),
+        Language::Spanish => format!("{number} %"),
+    }
 }
 
 /// How long until `at`, to the minute: `2 d 1 h`, `3 h 5 min`, `12 min`; `None` once it has passed.
@@ -85,11 +96,29 @@ mod tests {
     }
 
     #[test]
-    fn percentages_use_the_languages_separator() {
-        assert_eq!(format_percent(Language::English, 24.7), "24.7 %");
+    fn english_percentages_have_no_space_before_the_sign() {
+        assert_eq!(format_percent(Language::English, 24.7), "24.7%");
+        assert_eq!(format_percent(Language::English, 45.0), "45%");
+        assert_eq!(format_percent(Language::English, 44.96), "45%");
+    }
+
+    #[test]
+    fn spanish_percentages_use_a_comma_and_a_space() {
         assert_eq!(format_percent(Language::Spanish, 24.7), "24,7 %");
-        assert_eq!(format_percent(Language::English, 45.0), "45 %");
-        assert_eq!(format_percent(Language::English, 44.96), "45 %");
+        assert_eq!(format_percent(Language::Spanish, 45.0), "45 %");
+    }
+
+    #[test]
+    fn a_negative_share_reads_as_zero_not_minus_zero() {
+        assert_eq!(format_percent(Language::English, -0.04), "0%");
+        assert_eq!(format_percent(Language::English, -0.0), "0%");
+        assert_eq!(format_percent(Language::Spanish, -3.0), "0 %");
+    }
+
+    #[test]
+    fn decimals_follow_the_language() {
+        assert_eq!(format_decimal(Language::English, 1.25), "1.3");
+        assert_eq!(format_decimal(Language::Spanish, 1.25), "1,3");
     }
 
     #[test]

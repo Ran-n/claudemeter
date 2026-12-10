@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/09 18:03:37.572944
++ Revised: 	2026/12/10 08:01:58.120827
 -->
 
 # claudemeter user guide
@@ -21,7 +21,8 @@ claudemeter reads your usage with Claude Code's sign-in, so Claude Code must be 
 signed in on the same Windows account. It reads the file Claude Code keeps at
 `%USERPROFILE%\.claude\.credentials.json` (or in `%CLAUDE_CONFIG_DIR%` when that is set). It
 never changes that file and never renews the sign-in itself; Claude Code does that whenever you
-use it. It also reads which Claude Code version you run (from `%USERPROFILE%\.claude.json`),
+use it. It also reads which Claude Code version you run (from `.claude.json` in `%CLAUDE_CONFIG_DIR%`
+when that is set, otherwise `%USERPROFILE%\.claude.json`),
 because it asks for your usage under Claude Code's name.
 
 ---
@@ -48,14 +49,15 @@ The window is wide and low. The tabs along the top are **Usage**, **Credits**, *
 
 - **Extra-usage credits:** how much of your monthly credit cap is spent, and whether credits are on.
   When they are on, they pay for use past your plan's limits.
+- **API credits:** the API (Console) organisation linked to your account, its prepaid credit
+  balance, and when it was linked. A monthly credit shows in the balance once it has arrived; the
+  amount and date of the next one are only on claude.ai.
+
 **Resets** shows:
 
 - **Limit resets:** resets your plan has granted (for example for a new model's launch). Each one
   wipes some limits once, when you use it from Claude Code; claudemeter shows how many are left
   and the date to use them by, and marks used ones *Used*. It never uses one itself.
-- **API credits** (on the Credits tab): the API (Console) organisation linked to your account, its
-  prepaid credit balance, and when it was linked. A monthly credit shows in the balance once it
-  has arrived; the amount and date of the next one are only on claude.ai.
 
 **Activity** shows **This week by where you used Claude:** each surface's share of the weekly
 limit (Claude Code, chats, …). Turning it off in **Settings › General** hides the tab too.
@@ -90,7 +92,7 @@ Settings has its own tabs: **General** (usage and system), **Appearance** (theme
 | **Language** | System, English or Español |
 | **Keep running in the tray when I close the window** | Closing the window hides it instead of quitting |
 | **Start at logon (in the tray)** | Starts claudemeter hidden in the tray when you log on to Windows |
-| **Check for updates automatically** | Looks for a new version once a day |
+| **Check for updates automatically** | Looks for a new version a minute after the window first opens, then once a day (an hour after a failed check) |
 
 Everything you change, including the window's place and size, is remembered.
 

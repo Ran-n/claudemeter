@@ -1,11 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.823169
-+ Revised: 	2026/12/09 17:10:29.823169
++ Revised: 	2026/12/10 08:01:56.669343
 */
 
-//! The latest usage and the timer that asks for the next. A refresh runs off the UI thread;
-//! the account is asked once and again only after a failure, since it rarely changes.
+//! The latest usage and the timer that asks for the next. A refresh runs off the UI thread and
+//! asks for the account too, so the plan and the API balance follow the service.
+
+use std::time::Duration;
 
 use chrono::{DateTime, Utc};
 use gpui_kit::{AppContext, Context};
@@ -15,6 +17,10 @@ use crate::Session;
 
 const LOG: &str = "claudemeter::meter";
 
+/// How long after a limit's reset time the next refresh waits, so the service has already
+/// moved the figures on.
+pub const RESET_GRACE: Duration = Duration::from_secs(5);
+
 /// What the meter shows: the last figures that arrived, and the last problem if the latest
 /// refresh failed (the old figures stay, marked by their time).
 #[derive(Debug, Clone, Default)]
@@ -22,6 +28,8 @@ pub struct MeterState {
     pub report: Option<UsageReport>,
     pub account: Option<Account>,
     pub problem: Option<UsageError>,
+    /// Why the last account read failed; the last account read stays shown.
+    pub account_problem: Option<UsageError>,
     /// When the shown figures arrived.
     pub updated_at: Option<DateTime<Utc>>,
     pub is_refreshing: bool,
@@ -38,6 +46,7 @@ struct Fetched {
 }
 
 impl Session {
+    /// The usage, account and refresh state the meter screen draws.
     pub fn meter(&self) -> &MeterState {
         &self.meter
     }
@@ -51,12 +60,11 @@ impl Session {
         self.refresh_timer = None;
         cx.notify();
         let source = self.services.usage.clone();
-        let needs_account = self.meter.account.is_none();
         let task = cx.spawn(async move |this, cx| {
             let fetched = cx
                 .background_spawn(async move {
                     let report = source.usage();
-                    let account = (needs_account && report.is_ok()).then(|| source.account());
+                    let account = report.is_ok().then(|| source.account());
                     Fetched { report, account }
                 })
                 .await;
@@ -86,8 +94,14 @@ impl Session {
             }
         }
         match fetched.account {
-            Some(Ok(account)) => self.meter.account = Some(account),
-            Some(Err(error)) => tracing::warn!(target: LOG, %error, "account not read; asked again next time"),
+            Some(Ok(account)) => {
+                self.meter.account = Some(account);
+                self.meter.account_problem = None;
+            }
+            Some(Err(error)) => {
+                tracing::warn!(target: LOG, %error, "account not read; the last one stays shown");
+                self.meter.account_problem = Some(error);
+            }
             None => {}
         }
         self.schedule_refresh(cx);
@@ -99,11 +113,12 @@ impl Session {
         if self.meter.is_refreshing {
             return;
         }
-        let wait = usage::next_refresh_in(
+        let base = usage::next_refresh_in(
             self.settings.meter.refresh_minutes,
             self.meter.problem.as_ref(),
             self.meter.refusals_in_a_row,
         );
+        let wait = wait_for_next(base, self.now(), self.meter.report.as_ref(), self.meter.problem.as_ref());
         tracing::debug!(target: LOG, seconds = wait.as_secs(), "next refresh scheduled");
         self.refresh_timer = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(wait).await;
@@ -117,5 +132,81 @@ impl Session {
     pub fn stop(&mut self) {
         self.refresh_timer = None;
         self.background.clear();
+    }
+}
+
+/// The wait until the next refresh: the normal one, or sooner when a limit's reset time comes
+/// first (plus [`RESET_GRACE`]). After a failure the normal wait stands, so the back-off is kept.
+pub(crate) fn wait_for_next(
+    base: Duration,
+    now: DateTime<Utc>,
+    report: Option<&UsageReport>,
+    problem: Option<&UsageError>,
+) -> Duration {
+    if problem.is_some() {
+        return base;
+    }
+    let next_reset = report
+        .into_iter()
+        .flat_map(|report| report.limits.iter())
+        .filter_map(|limit| limit.resets_at)
+        .filter(|at| *at > now)
+        .min();
+    match next_reset.and_then(|at| (at - now).to_std().ok()) {
+        Some(until) => base.min(until + RESET_GRACE),
+        None => base,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use chrono::TimeZone;
+    use usage::{Limit, LimitKind, Severity, UsageError};
+
+    use super::*;
+
+    const BASE: Duration = Duration::from_secs(3600);
+
+    fn at(minute: u32) -> DateTime<Utc> {
+        Utc.with_ymd_and_hms(2026, 12, 10, 12, minute, 0).unwrap()
+    }
+
+    fn report(resets_at: Option<DateTime<Utc>>) -> UsageReport {
+        let limit = Limit { kind: LimitKind::Session, percent: 50., resets_at, severity: Severity::Normal };
+        UsageReport { limits: vec![limit], ..UsageReport::default() }
+    }
+
+    #[test]
+    fn the_normal_wait_stands_without_a_reset_ahead() {
+        assert_eq!(wait_for_next(BASE, at(0), Some(&report(None)), None), BASE);
+    }
+
+    #[test]
+    fn a_reset_that_already_passed_is_not_waited_for() {
+        assert_eq!(wait_for_next(BASE, at(30), Some(&report(Some(at(20)))), None), BASE);
+    }
+
+    #[test]
+    fn the_refresh_comes_just_after_the_next_reset() {
+        let wait = wait_for_next(BASE, at(0), Some(&report(Some(at(10)))), None);
+        assert_eq!(wait, Duration::from_secs(600) + RESET_GRACE);
+    }
+
+    #[test]
+    fn the_earliest_future_reset_wins() {
+        let mut usage = report(Some(at(40)));
+        usage.limits.push(Limit {
+            kind: LimitKind::Weekly,
+            percent: 1.,
+            resets_at: Some(at(5)),
+            severity: Severity::Normal,
+        });
+        assert_eq!(wait_for_next(BASE, at(0), Some(&usage), None), Duration::from_secs(300) + RESET_GRACE);
+    }
+
+    #[test]
+    fn a_failed_refresh_keeps_its_back_off() {
+        let problem = UsageError::Unreachable("the request timed out".to_owned());
+        assert_eq!(wait_for_next(BASE, at(0), Some(&report(Some(at(10)))), Some(&problem)), BASE);
     }
 }

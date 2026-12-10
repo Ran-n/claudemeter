@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.683296
-+ Revised: 	2026/12/09 23:10:24.269562
++ Revised: 	2026/12/10 08:01:53.117328
 */
 
 //! Everything the user can choose, remembered between runs.
@@ -11,6 +11,7 @@
 //! written by the app crate's adapter; this crate only defines [`SettingsStore`].
 
 mod file;
+mod lenient;
 mod meter;
 mod preferences;
 mod system;

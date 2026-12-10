@@ -1,13 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.614743
-+ Revised: 	2026/12/09 17:10:25.614743
++ Revised: 	2026/12/10 08:01:53.991560
 */
 
 //! Putting a verified download in place of the running program, restarting it, and clearing
 //! what earlier downloads left behind. Replacing and launching are ports, so tests never
 //! replace the test binary itself.
 
+use std::fs::DirEntry;
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, SystemTime};
@@ -62,25 +64,57 @@ pub fn download_folder(cache: &Path) -> PathBuf {
 /// Deletes downloads older than [`LEFTOVER_AGE`]; younger ones may be another window's live
 /// download, and other files are never touched. Returns how many were deleted.
 pub fn clean_leftovers(folder: &Path, now: SystemTime) -> usize {
-    let Ok(entries) = std::fs::read_dir(folder) else { return 0 };
-    let mut deleted = 0;
-    for entry in entries.flatten() {
-        let is_old_download = entry.file_name().to_string_lossy().starts_with(DOWNLOAD_PREFIX)
-            && entry.metadata().is_ok_and(|meta| {
-                meta.is_file()
-                    && meta.modified().is_ok_and(|at| now.duration_since(at).is_ok_and(|age| age > LEFTOVER_AGE))
-            });
-        if !is_old_download {
-            continue;
+    let entries = match std::fs::read_dir(folder) {
+        Ok(entries) => entries,
+        // A missing folder is the normal first run; any other failure is logged.
+        Err(error) if error.kind() == io::ErrorKind::NotFound => return 0,
+        Err(error) => {
+            tracing::warn!(target: "claudemeter::update", %error, "could not read the download folder; old downloads stay");
+            return 0;
         }
-        match std::fs::remove_file(entry.path()) {
-            Ok(()) => deleted += 1,
+    };
+    entries.map(|entry| clean_entry(entry, now)).filter(|deleted| *deleted).count()
+}
+
+/// Deletes one entry of the download folder if it is an old download; true when it was deleted.
+/// Logs by file name only: the folder path holds the user's name.
+fn clean_entry(entry: io::Result<DirEntry>, now: SystemTime) -> bool {
+    let entry = match entry {
+        Ok(entry) => entry,
+        Err(error) => {
+            tracing::warn!(target: "claudemeter::update", %error, "could not read an entry of the download folder");
+            return false;
+        }
+    };
+    let name = entry.file_name().to_string_lossy().into_owned();
+    match is_old_download(&entry, now) {
+        Ok(false) => false,
+        Ok(true) => match std::fs::remove_file(entry.path()) {
+            Ok(()) => true,
             Err(error) => {
-                tracing::warn!(target: "claudemeter::update", path = %entry.path().display(), %error, "could not delete an old download")
+                tracing::warn!(target: "claudemeter::update", file = %name, %error, "could not delete an old download");
+                false
             }
+        },
+        Err(error) => {
+            tracing::warn!(target: "claudemeter::update", file = %name, %error, "could not read an old download's age; it stays");
+            false
         }
     }
-    deleted
+}
+
+/// Whether the entry is a plain file named as a download and older than [`LEFTOVER_AGE`].
+/// A file whose age can't be read is an error, not "not old": it is logged, not silently kept.
+fn is_old_download(entry: &DirEntry, now: SystemTime) -> io::Result<bool> {
+    if !entry.file_name().to_string_lossy().starts_with(DOWNLOAD_PREFIX) {
+        return Ok(false);
+    }
+    let meta = entry.metadata()?;
+    if !meta.is_file() {
+        return Ok(false);
+    }
+    let modified = meta.modified()?;
+    Ok(now.duration_since(modified).is_ok_and(|age| age > LEFTOVER_AGE))
 }
 
 #[cfg(test)]

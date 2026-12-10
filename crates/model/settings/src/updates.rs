@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.007006
-+ Revised: 	2026/12/09 17:10:25.007006
++ Revised: 	2026/12/10 08:01:53.274989
 */
 
 use serde::{Deserialize, Serialize};
 
-/// The longest skipped version kept; anything longer is not a version and is dropped on load.
+/// The longest skipped version used; a longer one is not a version, so [`UpdatePreferences::skipped`]
+/// hides it. The stored text is left as it is.
 pub const SKIPPED_VERSION_MAX_LEN: usize = 64;
 
 /// How the in-app updater behaves, remembered between runs.

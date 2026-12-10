@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.451024
-+ Revised: 	2026/12/09 23:10:24.382505
++ Revised: 	2026/12/10 08:01:56.246721
 */
 
 //! The blocks of the usage tab, each drawn from data it is handed: the account with its plan, and
@@ -93,8 +93,10 @@ pub fn limit(language: Language, limit: &Limit, now: DateTime<Utc>, cx: &App) ->
     };
     // Every tile takes an equal share of the row, so each gauge sits in the middle of its share
     // whatever the length of the text under it.
+    // Each tile starts at the gauge's width and grows to share its row; the row wraps when full.
     div()
-        .flex_1()
+        .flex_grow(1.)
+        .flex_basis(px(GAUGE_SIZE))
         .min_w(px(GAUGE_SIZE))
         .flex()
         .flex_col()

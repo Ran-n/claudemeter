@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.541945
-+ Revised: 	2026/12/09 23:23:53.256855
++ Revised: 	2026/12/10 08:01:54.616534
 */
 
 use chrono::TimeZone;
@@ -145,4 +145,22 @@ fn the_prepaid_balance_is_read_in_minor_units() {
     assert_eq!(balance, Money { minor: 10000, currency: "USD".to_owned(), exponent: 2 });
     assert_eq!(parse_prepaid_balance(br#"{"balance":null}"#), Ok(None));
     assert!(parse_prepaid_balance(b"not json").is_err());
+}
+
+#[test]
+fn a_currency_exponent_above_18_is_refused() {
+    let json = br#"{"balance":{"money":{"amount_minor":1,"currency":"USD","exponent":19}}}"#;
+    assert_eq!(parse_prepaid_balance(json).unwrap(), None);
+}
+
+#[test]
+fn a_currency_exponent_of_18_is_kept() {
+    let json = br#"{"balance":{"money":{"amount_minor":1,"currency":"USD","exponent":18}}}"#;
+    assert_eq!(parse_prepaid_balance(json).unwrap().map(|money| money.exponent), Some(18));
+}
+
+#[test]
+fn a_missing_extra_usage_amount_means_unknown_credits_not_zero() {
+    let json = br#"{"extra_usage":{"currency":"USD","is_enabled":true,"decimal_places":2}}"#;
+    assert_eq!(parse_usage(json).unwrap().credits, None);
 }

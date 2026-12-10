@@ -1,0 +1,43 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/10 07:49:00.870980
+#+ Revised: 	2026/12/10 08:01:58.453050
+# ------------------------------------------------------------------------------
+
+# On every push and pull request (and before every release, called by release.yml): formatting,
+# Clippy on every target (the UI test binaries named, as `--all-targets` skips `test = false`
+# targets), and the whole unit and integration test suite. The rendered UI tests need a real
+# desktop session and run on the maintainer's machine before each release (docs/development.md).
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  checks:
+    runs-on: windows-2022
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      # rustup on the runner installs the toolchain rust-toolchain.toml pins.
+      - name: Format
+        run: cargo fmt --all --check
+      - name: Clippy
+        run: |
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          cargo clippy --locked -p claudemeter-ui-tests --test rendered --test desktop_real -- -D warnings
+      - name: Tests
+        run: cargo test --locked --workspace

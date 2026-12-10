@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.383892
-+ Revised: 	2026/12/09 17:10:25.383892
++ Revised: 	2026/12/10 08:01:53.823874
 */
 
 //! Steps 2–4 of a download: request the program, stream it into a temporary file while hashing,
@@ -19,6 +19,10 @@ use crate::install::DOWNLOAD_PREFIX;
 use crate::signature::hashes::{Digests, Hasher};
 
 type Chunks = mpsc::Receiver<std::io::Result<Vec<u8>>>;
+
+/// Chunks the reader may get ahead of the writer before it waits: a few, so a slow disk
+/// backpressures the network read instead of buffering the whole download in memory.
+const READ_AHEAD: usize = 4;
 
 fn disk(error: std::io::Error) -> DownloadError {
     DownloadError::Disk(error.to_string())
@@ -67,7 +71,11 @@ fn copy(
         // A short wait keeps Cancel quick; a stall is measured from the last data.
         match chunks.recv_timeout(left.min(Duration::from_millis(250))) {
             Ok(chunk) => {
-                let chunk = chunk.map_err(|_| DownloadError::Truncated)?;
+                // The cause is logged here: the user sees only "incomplete" (Truncated).
+                let chunk = chunk.map_err(|error| {
+                    tracing::warn!(target: LOG, %error, "the download's connection broke off");
+                    DownloadError::Truncated
+                })?;
                 if meter.add(chunk.len() as u64) > limits.max_bytes {
                     return Err(DownloadError::TooLarge);
                 }
@@ -81,7 +89,7 @@ fn copy(
 
 /// Reads on its own thread, so a read that never returns can't stop the stall and cancel checks.
 fn read_in_background(mut reader: Box<dyn Read + Send>, chunk: usize) -> Chunks {
-    let (sender, receiver) = mpsc::sync_channel(4);
+    let (sender, receiver) = mpsc::sync_channel(READ_AHEAD);
     let spawned = std::thread::Builder::new().name("claudemeter-update-read".to_owned()).spawn(move || {
         let mut buffer = vec![0u8; chunk];
         loop {

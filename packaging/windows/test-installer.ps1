@@ -1,15 +1,17 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.888284
-+ Revised: 	2026/12/09 17:10:31.888284
++ Revised: 	2026/12/10 08:01:58.369710
 #>
 
-# Installs, reinstalls and uninstalls the Windows installer silently, checking each step.
+# Installs, reinstalls (also over a running copy) and uninstalls the Windows installer silently,
+# checking each step, and that uninstalling a running copy is refused until it quits.
 #
 #   powershell -File packaging\windows\test-installer.ps1 [-Installer <setup.exe>]
 #
 # Installs into a scratch folder under target\, refuses to run beside a real installation, and
-# fails if the uninstaller leaves files, shortcuts or the installed-app record behind.
+# fails if the uninstaller leaves files, shortcuts or the installed-app record behind. Your own
+# start-at-logon entry, if any, is put back afterwards. The running copy uses a scratch home.
 param(
     [string]$Installer
 )
@@ -22,7 +24,18 @@ $Installer = (Resolve-Path $Installer).Path
 $buildRoot = Join-Path $RepoRoot 'target'
 $scratch = Join-Path $buildRoot 'installer-test'
 $installDir = Join-Path $scratch 'claudemeter'
+$exePath = Join-Path $installDir 'claudemeter.exe'
+$uninstaller = Join-Path $installDir 'unins000.exe'
+$runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
 $shortcuts = Get-Shortcuts
+$silent = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART')
+
+Add-Type -Namespace Win32 -Name Mutex -MemberDefinition @'
+[DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+public static extern System.IntPtr OpenMutexW(uint access, bool inherit, string name);
+[DllImport("kernel32.dll")]
+public static extern bool CloseHandle(System.IntPtr handle);
+'@
 
 function Assert-That([bool]$condition, [string]$message) {
     if (-not $condition) { throw "installer test failed: $message" }
@@ -42,21 +55,53 @@ function Invoke-Setup([string[]]$arguments) {
     Assert-That ($process.ExitCode -eq 0) "setup exited with $($process.ExitCode)"
 }
 
+function Invoke-Uninstall {
+    (Start-Process -FilePath $uninstaller -ArgumentList $silent -Wait -PassThru).ExitCode
+}
+
 function Get-ShortcutTarget([string]$path) {
     (New-Object -ComObject WScript.Shell).CreateShortcut($path).TargetPath
 }
 
+# Whether the app's running mark (the mutex the installer checks) exists.
+function Test-RunningMark {
+    # SYNCHRONIZE access is enough to see that it exists.
+    $handle = [Win32.Mutex]::OpenMutexW(0x00100000, $false, 'claudemeter-running')
+    if ($handle -eq [IntPtr]::Zero) { return $false }
+    [Win32.Mutex]::CloseHandle($handle) | Out-Null
+    $true
+}
+
+# Starts the installed program in the tray on a scratch home (its own settings; a set home leaves
+# the logon entry alone), and waits until it marks itself running.
+function Start-Installed {
+    $previous = $env:CLAUDEMETER_HOME
+    $env:CLAUDEMETER_HOME = Join-Path $scratch 'home'
+    try { $process = Start-Process -FilePath $exePath -ArgumentList '--minimized' -PassThru }
+    finally { $env:CLAUDEMETER_HOME = $previous }
+    $deadline = (Get-Date).AddSeconds(20)
+    while (-not (Test-RunningMark) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
+    Assert-That (Test-RunningMark) 'the installed program never marked itself running'
+    $process
+}
+
+function Stop-Installed($process) {
+    if ($process -and -not $process.HasExited) {
+        $process.Kill()
+        $process.WaitForExit(10000) | Out-Null
+    }
+}
+
 function Test-Installed {
-    $exe = Join-Path $installDir 'claudemeter.exe'
-    Assert-That (Test-Path $exe) "$exe is missing"
+    Assert-That (Test-Path $exePath) "$exePath is missing"
     $record = Get-ItemProperty $UninstallKey
     Assert-That ($record.DisplayName -eq 'claudemeter') "the record is named '$($record.DisplayName)'"
     foreach ($shortcut in $shortcuts.Values) {
         Assert-That (Test-Path $shortcut) "$shortcut is missing"
         $target = Get-ShortcutTarget $shortcut
-        Assert-That ($target -ieq $exe) "$shortcut points at $target"
+        Assert-That ($target -ieq $exePath) "$shortcut points at $target"
     }
-    $printed = (& $exe --version | Out-String).Trim()
+    $printed = (& $exePath --version | Out-String).Trim()
     Assert-That ($printed -eq "claudemeter $($record.DisplayVersion)") "--version printed '$printed', the record says $($record.DisplayVersion)"
     Assert-That ($record.DisplayVersion -eq $version) "the record says $($record.DisplayVersion), the manifest $version"
 }
@@ -66,10 +111,14 @@ Assert-That (-not (Test-Path $UninstallKey)) 'claudemeter is installed on this a
 foreach ($shortcut in $shortcuts.Values) {
     Assert-That (-not (Test-Path $shortcut)) "$shortcut already exists; remove it first"
 }
+Assert-That (-not (Test-RunningMark)) 'claudemeter is running on this account; quit it first'
 
 Remove-Scratch
 New-Item -ItemType Directory -Force $scratch | Out-Null
-$common = @('/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART', "/DIR=`"$installDir`"", '/TASKS=desktopicon')
+$common = $silent + @("/DIR=`"$installDir`"", '/TASKS=desktopicon')
+# Your own start-at-logon entry: the uninstall below removes the value, so it is put back after.
+$savedRun = (Get-ItemProperty $runKey).'claudemeter'
+$running = $null
 try {
     Invoke-Setup ($common + "/LOG=`"$scratch\install.log`"")
     Test-Installed
@@ -79,12 +128,24 @@ try {
     Test-Installed
     Write-Output 'reinstall: ok'
 
+    # Setup closes a running copy itself (CloseApplications=force) and replaces its program.
+    $running = Start-Installed
+    Invoke-Setup ($common + "/LOG=`"$scratch\over-running.log`"")
+    Assert-That ($running.WaitForExit(10000)) 'setup left the running copy running'
+    Test-Installed
+    Write-Output 'reinstall over a running copy: ok'
+
+    # Uninstall refuses while the program runs, and leaves everything in place.
+    $running = Start-Installed
+    Assert-That ((Invoke-Uninstall) -ne 0) 'the uninstaller went ahead while the program was running'
+    Test-Installed
+    Stop-Installed $running
+    Write-Output 'uninstall refused while running: ok'
+
     # The entry the app writes when start at logon is switched on.
-    $runKey = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
     Set-ItemProperty -Path $runKey -Name 'claudemeter' -Value 'installer test'
-    $uninstaller = Join-Path $installDir 'unins000.exe'
-    $process = Start-Process -FilePath $uninstaller -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait -PassThru
-    Assert-That ($process.ExitCode -eq 0) "the uninstaller exited with $($process.ExitCode)"
+    $code = Invoke-Uninstall
+    Assert-That ($code -eq 0) "the uninstaller exited with $code"
     # The uninstaller finishes by deleting itself from a copy that runs on after it exits.
     $deadline = (Get-Date).AddSeconds(20)
     while ((Test-Path $installDir) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
@@ -96,12 +157,13 @@ try {
     Write-Output 'uninstall: ok'
 }
 finally {
+    Stop-Installed $running
     # A failure part-way leaves a real record and shortcuts: take them away again.
-    $leftover = Join-Path $installDir 'unins000.exe'
-    if (Test-Path $leftover) {
-        Start-Process -FilePath $leftover -ArgumentList '/VERYSILENT', '/SUPPRESSMSGBOXES', '/NORESTART' -Wait | Out-Null
+    if (Test-Path $uninstaller) {
+        Invoke-Uninstall | Out-Null
         Start-Sleep -Seconds 2
     }
+    if ($null -ne $savedRun) { Set-ItemProperty -Path $runKey -Name 'claudemeter' -Value $savedRun }
     Remove-Scratch
 }
 Write-Output "installer test passed: $Installer"

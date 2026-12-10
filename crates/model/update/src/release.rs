@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.799670
-+ Revised: 	2026/12/09 17:10:25.799670
++ Revised: 	2026/12/10 08:01:54.078657
 */
 
 //! A release as the forges describe it, and their JSON answers turned into one.
@@ -70,11 +70,21 @@ pub fn parse_github(bytes: &[u8]) -> Result<Release, ReleaseError> {
         .and_then(Value::as_array)
         .ok_or(ReleaseError::MissingField("assets"))?
         .iter()
-        .map(|asset| {
-            Ok(Asset { name: text(asset, "name")?.to_owned(), url: text(asset, "browser_download_url")?.to_owned() })
-        })
-        .collect::<Result<_, ReleaseError>>()?;
+        .filter_map(|asset| keep_asset(github_asset(asset)))
+        .collect();
     Ok(Release { version, page, assets })
+}
+
+fn github_asset(asset: &Value) -> Result<Asset, ReleaseError> {
+    Ok(Asset { name: text(asset, "name")?.to_owned(), url: text(asset, "browser_download_url")?.to_owned() })
+}
+
+/// One malformed asset is logged and skipped, so the release's other files still count.
+fn keep_asset(read: Result<Asset, ReleaseError>) -> Option<Asset> {
+    read.inspect_err(
+        |error| tracing::warn!(target: "claudemeter::update", %error, "a release asset was malformed and skipped"),
+    )
+    .ok()
 }
 
 /// GitLab's `releases/permalink/latest`: `tag_name`, `_links.self`, `assets.links[].name` +
@@ -94,12 +104,14 @@ pub fn parse_gitlab(bytes: &[u8]) -> Result<Release, ReleaseError> {
         .and_then(Value::as_array)
         .ok_or(ReleaseError::MissingField("assets.links"))?
         .iter()
-        .map(|link| {
-            let url = text(link, "direct_asset_url").or_else(|_| text(link, "url"))?;
-            Ok(Asset { name: text(link, "name")?.to_owned(), url: url.to_owned() })
-        })
-        .collect::<Result<_, ReleaseError>>()?;
+        .filter_map(|link| keep_asset(gitlab_asset(link)))
+        .collect();
     Ok(Release { version, page, assets })
+}
+
+fn gitlab_asset(link: &Value) -> Result<Asset, ReleaseError> {
+    let url = text(link, "direct_asset_url").or_else(|_| text(link, "url"))?;
+    Ok(Asset { name: text(link, "name")?.to_owned(), url: url.to_owned() })
 }
 
 #[cfg(test)]

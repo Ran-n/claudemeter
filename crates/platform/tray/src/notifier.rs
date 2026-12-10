@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.941926
-+ Revised: 	2026/12/09 17:10:27.941926
++ Revised: 	2026/12/10 08:01:55.626246
 */
 
 //! Linux: a status notifier over D-Bus. Desktops without one refuse it.
@@ -38,6 +38,11 @@ impl Tray {
         self.handle
             .update(|notifier| notifier.labels = labels)
             .ok_or_else(|| TrayError("the tray service has stopped".to_owned()))
+    }
+
+    /// The status notifier protocol doesn't say where the icon is.
+    pub fn area(&self) -> Option<crate::TrayArea> {
+        None
     }
 }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.466585
-+ Revised: 	2026/12/09 17:10:25.466585
++ Revised: 	2026/12/10 08:01:53.906473
 */
 
 use super::*;
@@ -11,9 +11,9 @@ fn oversize_declared_or_actual_is_refused() {
     let f = fixture();
     let small = Limits { max_bytes: 1000, ..Limits::default() };
     assert_eq!(f.run(small, &AtomicBool::new(false)).err(), Some(DownloadError::TooLarge));
-    // The server says nothing about the size up front.
-    f.forge.route(BIN, Reply::ok(program()).declaring(500));
-    assert!(f.run(small, &AtomicBool::new(false)).is_err());
+    // The server declares a size over the limit; it is refused before any body is read.
+    f.forge.route(BIN, Reply::ok(program()).declaring(2000));
+    assert_eq!(f.run(small, &AtomicBool::new(false)).err(), Some(DownloadError::TooLarge));
     assert_eq!(f.files_left(), 0);
 }
 

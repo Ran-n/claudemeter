@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.782860
-+ Revised: 	2026/12/09 17:54:24.694149
++ Revised: 	2026/12/10 08:01:56.594112
 */
 
 //! The running app's state, shared by every screen.
@@ -29,6 +29,8 @@ pub use services::Services;
 pub struct Session {
     services: Services,
     settings: Settings,
+    /// The system's language, read once at start: reading it on every frame is needless work.
+    system_language: Language,
     meter: MeterState,
     notice: Option<Notice>,
     hiding: hiding::HidingState,
@@ -43,6 +45,7 @@ impl Session {
         let mut session = Self {
             services,
             settings,
+            system_language: system_language(),
             meter: MeterState::default(),
             notice,
             hiding: hiding::HidingState::default(),
@@ -54,15 +57,14 @@ impl Session {
         session
     }
 
+    /// The settings as they are now, including changes not yet saved to disk.
     pub fn settings(&self) -> &Settings {
         &self.settings
     }
 
     /// The chosen language, or the system's when none was chosen.
     pub fn language(&self) -> Language {
-        self.settings.language.unwrap_or_else(|| {
-            sys_locale::get_locale().map(|locale| Language::for_locale(&locale)).unwrap_or(Language::English)
-        })
+        resolve_language(self.settings.language, self.system_language)
     }
 
     /// What time it is for what the app shows (the countdowns, "Updated at").
@@ -70,6 +72,7 @@ impl Session {
         self.services.clock.now()
     }
 
+    /// The clock the session reads, handed to screens that format times with it.
     pub fn clock(&self) -> Clock {
         self.services.clock
     }
@@ -79,6 +82,7 @@ impl Session {
         self.services.clock.local(at)
     }
 
+    /// The app-level problem to show, if one is waiting to be dismissed.
     pub fn notice(&self) -> Option<&Notice> {
         self.notice.as_ref()
     }
@@ -98,5 +102,30 @@ impl Session {
     fn keep(&mut self, task: Task<()>) {
         self.background.retain(|task| !task.is_ready());
         self.background.push(task);
+    }
+}
+
+/// The language of the system, or English when the system doesn't say.
+fn system_language() -> Language {
+    sys_locale::get_locale().map(|locale| Language::for_locale(&locale)).unwrap_or(Language::English)
+}
+
+/// What the app shows: the chosen language, or the system's when none was chosen.
+fn resolve_language(choice: Option<Language>, system: Language) -> Language {
+    choice.unwrap_or(system)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_chosen_language_wins_over_the_system() {
+        assert_eq!(resolve_language(Some(Language::Spanish), Language::English), Language::Spanish);
+    }
+
+    #[test]
+    fn without_a_choice_the_system_language_is_used() {
+        assert_eq!(resolve_language(None, Language::Spanish), Language::Spanish);
     }
 }

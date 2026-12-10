@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.760541
-+ Revised: 	2026/12/09 17:10:25.760541
++ Revised: 	2026/12/10 08:01:54.156086
 */
 
 use super::*;
@@ -54,10 +54,6 @@ fn missing_fields_are_named() {
     assert_eq!(parse_github(br#"{"tag_name":"1.0.0","assets":[]}"#), Err(ReleaseError::MissingField("html_url")));
     assert_eq!(parse_github(br#"{"tag_name":"1.0.0","html_url":"p"}"#), Err(ReleaseError::MissingField("assets")));
     assert_eq!(
-        parse_github(br#"{"tag_name":"1.0.0","html_url":"p","assets":[{"name":"a"}]}"#),
-        Err(ReleaseError::MissingField("browser_download_url"))
-    );
-    assert_eq!(
         parse_gitlab(br#"{"tag_name":"1.0.0","assets":{"links":[]}}"#),
         Err(ReleaseError::MissingField("_links.self"))
     );
@@ -65,10 +61,18 @@ fn missing_fields_are_named() {
         parse_gitlab(br#"{"tag_name":"1.0.0","_links":{"self":"p"},"assets":{}}"#),
         Err(ReleaseError::MissingField("assets.links"))
     );
-    assert_eq!(
-        parse_gitlab(br#"{"tag_name":"1.0.0","_links":{"self":"p"},"assets":{"links":[{"name":"a"}]}}"#),
-        Err(ReleaseError::MissingField("url"))
-    );
+}
+
+#[test]
+fn a_malformed_asset_is_skipped_and_the_rest_kept() {
+    let github =
+        br#"{"tag_name":"1.0.0","html_url":"p","assets":[{"name":"a"},{"name":"b","browser_download_url":"u"}]}"#;
+    let release = parse_github(github).unwrap();
+    assert_eq!(release.assets, vec![Asset { name: "b".to_owned(), url: "u".to_owned() }]);
+    let gitlab =
+        br#"{"tag_name":"1.0.0","_links":{"self":"p"},"assets":{"links":[{"name":"a"},{"name":"b","url":"u"}]}}"#;
+    let release = parse_gitlab(gitlab).unwrap();
+    assert_eq!(release.assets, vec![Asset { name: "b".to_owned(), url: "u".to_owned() }]);
 }
 
 #[test]

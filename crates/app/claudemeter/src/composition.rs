@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.031823
-+ Revised: 	2026/12/09 17:54:23.433676
++ Revised: 	2026/12/10 08:01:52.540320
 */
 
 //! The only place that knows every concrete type: the settings file, Claude Code's sign-in file,
@@ -40,6 +40,7 @@ pub fn wire(paths: &AppPaths) -> Result<Wiring, String> {
 
 /// The real service with Claude Code's sign-in; under the test driver the stand-in.
 fn usage_source() -> Result<Arc<dyn UsageSource>, String> {
+    #[cfg(debug_assertions)]
     if crate::driver::is_active() {
         return Ok(Arc::new(crate::stand_in::StandInUsage));
     }
@@ -58,6 +59,7 @@ fn usage_source() -> Result<Arc<dyn UsageSource>, String> {
 
 /// The real time; under the test driver the stand-in's fixed moment.
 fn clock() -> Clock {
+    #[cfg(debug_assertions)]
     if crate::driver::is_active() {
         return Clock::Fixed(crate::stand_in::now());
     }

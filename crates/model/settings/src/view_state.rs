@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.045424
-+ Revised: 	2026/12/09 23:10:24.325582
++ Revised: 	2026/12/10 08:01:53.357576
 */
 
 //! Where the user left the window, so the app reopens the same way.
@@ -51,10 +51,16 @@ pub const WINDOW_LAYOUT: u32 = 1;
 /// Where the main window was and how big, in logical pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
 pub struct WindowPlacement {
+    // Every field has a default so a placement written by another version still loads.
+    #[serde(default)]
     pub x: f32,
+    #[serde(default)]
     pub y: f32,
+    #[serde(default)]
     pub width: f32,
+    #[serde(default)]
     pub height: f32,
+    #[serde(default)]
     pub maximized: bool,
     /// The layout the size was chosen for.
     #[serde(default)]
@@ -78,6 +84,14 @@ mod tests {
             assert!(page.shows_usage(), "{page:?}");
         }
         assert!(!Page::Settings.shows_usage());
+    }
+
+    #[test]
+    fn a_window_without_maximized_loads() {
+        let placement: WindowPlacement = serde_json::from_str(r#"{"x":1,"y":2,"width":300,"height":400}"#).unwrap();
+        assert!(!placement.maximized);
+        assert_eq!(placement.layout, 0);
+        assert_eq!(placement.width, 300.);
     }
 
     #[test]

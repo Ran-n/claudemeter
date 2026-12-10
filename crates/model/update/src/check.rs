@@ -1,19 +1,25 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.279300
-+ Revised: 	2026/12/09 17:10:25.279300
++ Revised: 	2026/12/10 08:01:53.434004
 */
 
 //! Asking every source at once and deciding what, if anything, to offer.
 
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, mpsc};
 use std::time::{Duration, Instant};
 
+use network::HttpError;
 use semver::Version;
 
 use crate::release::{Asset, Release, ReleaseError};
 use crate::source::ReleaseSource;
-use crate::target::{Build, Form, asset_name, checksum_name, signature_name};
+use crate::target::Build;
+
+mod tally;
+
+use tally::Tally;
 
 /// A source that hasn't answered by then counts as failed (its own HTTP timeouts end it sooner).
 pub const CHECK_DEADLINE: Duration = Duration::from_secs(90);
@@ -50,39 +56,62 @@ pub fn check(build: Build, current: &Version, skipped: Option<&Version>, sources
     if build == Build::Source {
         return Status::SourceBuild;
     }
+    let answers = gather(sources, CHECK_DEADLINE);
+    let named = sources.iter().map(|source| source.name().to_owned()).zip(answers).collect();
+    decide(build, current, skipped, named)
+}
+
+/// Each source's answer, in source order, waiting at most `deadline` for all of them. A source
+/// still silent then times out; one that panics answers `Crashed` at once; one whose thread can't
+/// start is `Crashed` too.
+fn gather(sources: &[Arc<dyn ReleaseSource>], deadline: Duration) -> Vec<Result<Release, ReleaseError>> {
     let (sender, receiver) = mpsc::channel();
+    let mut answers: Vec<Option<Result<Release, ReleaseError>>> = sources.iter().map(|_| None).collect();
     for (index, source) in sources.iter().enumerate() {
         let (sender, source) = (sender.clone(), source.clone());
         let spawned = std::thread::Builder::new().name("claudemeter-update-source".to_owned()).spawn(move || {
-            let _ = sender.send((index, source.latest()));
+            // A panic inside the source is caught here, so it answers `Crashed` instead of timing out.
+            let answer = catch_unwind(AssertUnwindSafe(|| source.latest())).unwrap_or_else(|_| {
+                tracing::error!(target: "claudemeter::update", "a source's check panicked");
+                Err(ReleaseError::Crashed)
+            });
+            // The receiver is gone only after the deadline; the late answer is then unwanted.
+            if sender.send((index, answer)).is_err() {
+                tracing::debug!(target: "claudemeter::update", "a source answered after the check stopped waiting");
+            }
         });
         if let Err(error) = spawned {
             tracing::warn!(target: "claudemeter::update", %error, "could not start a source's thread");
+            answers[index] = Some(Err(ReleaseError::Crashed));
         }
     }
     drop(sender);
-    // A source whose thread panics never answers and keeps `Crashed`.
-    let mut answers: Vec<Result<Release, ReleaseError>> = sources.iter().map(|_| Err(ReleaseError::Crashed)).collect();
-    let deadline = Instant::now() + CHECK_DEADLINE;
-    let mut pending = sources.len();
+    let timed_out = wait_for(&receiver, &mut answers, deadline);
+    let silent = if timed_out { ReleaseError::Http(HttpError::Timeout) } else { ReleaseError::Crashed };
+    answers.into_iter().map(|answer| answer.unwrap_or_else(|| Err(silent.clone()))).collect()
+}
+
+/// Receives answers into `answers` until all have come or the deadline passes. Returns whether
+/// the deadline is what ended the wait (a silent source then timed out, not crashed).
+fn wait_for(
+    receiver: &mpsc::Receiver<(usize, Result<Release, ReleaseError>)>,
+    answers: &mut [Option<Result<Release, ReleaseError>>],
+    deadline: Duration,
+) -> bool {
+    let end = Instant::now() + deadline;
+    let mut pending = answers.iter().filter(|answer| answer.is_none()).count();
     while pending > 0 {
-        let Some(left) = deadline.checked_duration_since(Instant::now()) else { break };
+        let Some(left) = end.checked_duration_since(Instant::now()) else { return true };
         match receiver.recv_timeout(left) {
             Ok((index, answer)) => {
-                answers[index] = answer;
+                answers[index] = Some(answer);
                 pending -= 1;
             }
-            Err(mpsc::RecvTimeoutError::Timeout) => {
-                for answer in answers.iter_mut().filter(|answer| matches!(answer, Err(ReleaseError::Crashed))) {
-                    *answer = Err(ReleaseError::Http(network::HttpError::Timeout));
-                }
-                break;
-            }
-            Err(mpsc::RecvTimeoutError::Disconnected) => break,
+            Err(mpsc::RecvTimeoutError::Timeout) => return true,
+            Err(mpsc::RecvTimeoutError::Disconnected) => return false,
         }
     }
-    let named = sources.iter().map(|source| source.name().to_owned()).zip(answers).collect();
-    decide(build, current, skipped, named)
+    false
 }
 
 /// The decision over the sources' answers, in source order.
@@ -93,33 +122,22 @@ pub fn decide(
     answers: Vec<(String, Result<Release, ReleaseError>)>,
 ) -> Status {
     let Build::Release(target) = build else { return Status::SourceBuild };
-    let mut newest: Option<Release> = None;
-    let mut reasons = Vec::new();
+    let mut tally = Tally::new(target, current);
     for (name, answer) in answers {
-        match answer {
-            // Strictly newer, so on a tie the earlier source's files stay.
-            Ok(release) if newest.as_ref().is_none_or(|best| release.version > best.version) => newest = Some(release),
-            Ok(_) => {}
-            Err(error) => {
-                tracing::debug!(target: "claudemeter::update", source = %name, %error, "a source failed");
-                reasons.push((name, error));
-            }
-        }
+        tally.add(name, answer);
     }
-    let Some(release) = newest else { return Status::Failed(reasons) };
-    if !is_offered(&release.version, current) {
-        return Status::UpToDate;
+    if !tally.answered {
+        return Status::Failed(tally.reasons);
     }
-    if skipped.is_some_and(|skipped| release.version <= *skipped) {
-        return Status::Skipped(release.version);
+    let is_skipped = |version: &Version| skipped.is_some_and(|skipped| version <= skipped);
+    if let Some(offer) = tally.complete {
+        let version = &offer.release.version;
+        return if is_skipped(version) { Status::Skipped(version.clone()) } else { Status::Available(Box::new(offer)) };
     }
-    let name = asset_name(&release.version, target, Form::Portable);
-    let found = |name: &str| release.asset(name).cloned();
-    match (found(&name), found(&checksum_name(&name)), found(&signature_name(&name))) {
-        (Some(binary), Some(checksum), Some(signature)) => {
-            Status::Available(Box::new(Offer { release, binary, checksum, signature }))
-        }
-        _ => Status::NoBuild(release.version),
+    match tally.newest_offered {
+        Some(version) if is_skipped(&version) => Status::Skipped(version),
+        Some(version) => Status::NoBuild(version),
+        None => Status::UpToDate,
     }
 }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.872704
-+ Revised: 	2026/12/09 17:10:25.872704
++ Revised: 	2026/12/10 08:01:54.219107
 */
 
 //! BLAKE3 (the published checksum) and BLAKE2b-512 (what minisign signs), computed in one pass.
@@ -52,11 +52,15 @@ pub fn digest(bytes: &[u8]) -> Digests {
     hasher.finish()
 }
 
-/// Both hashes of a file, read in 64 KiB pieces.
+/// The size of the pieces files are read and streamed in: hashing, the download reader and the
+/// download's default `Limits::chunk` all use it.
+pub const CHUNK_SIZE: usize = 64 * 1024;
+
+/// Both hashes of a file, read in [`CHUNK_SIZE`] pieces.
 pub fn digest_file(path: &Path) -> std::io::Result<Digests> {
     let mut file = std::fs::File::open(path)?;
     let mut hasher = Hasher::new();
-    let mut buffer = vec![0u8; 64 * 1024];
+    let mut buffer = vec![0u8; CHUNK_SIZE];
     loop {
         match file.read(&mut buffer)? {
             0 => return Ok(hasher.finish()),

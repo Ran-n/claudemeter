@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:28.430609
-#+ Revised: 	2026/12/09 17:10:28.430609
+#+ Revised: 	2026/12/10 08:01:55.696789
 # ------------------------------------------------------------------------------
 
 [package]
@@ -19,6 +19,14 @@ name = "ui_tests"
 [[test]]
 name = "rendered"
 path = "tests/rendered/main.rs"
+harness = false
+test = false
+
+# Opt-in: moves the real mouse and presses keys, with the window shown. Run it only when nobody is
+# using the computer: `cargo test -p claudemeter-ui-tests --test desktop_real`.
+[[test]]
+name = "desktop_real"
+path = "tests/desktop_real/main.rs"
 harness = false
 test = false
 

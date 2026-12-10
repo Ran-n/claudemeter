@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.117742
-+ Revised: 	2026/12/09 22:47:55.082458
++ Revised: 	2026/12/10 08:01:55.904075
 */
 
 //! Every tab in light and dark, at the smallest size, and in Spanish (the longest labels): the
@@ -45,6 +45,8 @@ pub fn cases() -> Vec<Case> {
         ("dark", "english", MINIMUM, "min"),
         ("light", "spanish", NORMAL, "normal-es"),
         ("dark", "spanish", NORMAL, "normal-es"),
+        // The longer language at the smallest window: what clips first.
+        ("light", "spanish", MINIMUM, "min-es"),
     ];
     for (tab, opens) in tabs() {
         for (theme, language, size, tag) in variants {
@@ -78,7 +80,7 @@ fn merged(base: &Value, more: Value) -> Value {
 
 fn check_screen(shared: &mut Shared, name: &str, settings: Value, size: (u32, u32)) -> Result<(), String> {
     let app = shared.app();
-    let is_dark = settings["theme"] == "dark";
+    let theme = settings["theme"].as_str().unwrap_or("light").to_owned();
     app.show(settings, size)?;
     let state = app.state()?;
     let colors = Colors::from_state(&state)?;
@@ -89,7 +91,7 @@ fn check_screen(shared: &mut Shared, name: &str, settings: Value, size: (u32, u3
         if (image.width, image.height) != expected {
             return Err(format!("the window is {}x{}, not {}x{}", image.width, image.height, expected.0, expected.1));
         }
-        check_scheme(&image, &colors, is_dark)?;
+        check_scheme(&image, &colors, &theme)?;
         header_controls(&image, &colors)?;
         edges_are_clear(&image, colors.background)
     })();
@@ -102,18 +104,14 @@ fn check_screen(shared: &mut Shared, name: &str, settings: Value, size: (u32, u3
     snapshot::check(name, &image)
 }
 
-/// The window's background is the theme's, dark or light as asked, and text reads on it.
-fn check_scheme(image: &ui_tests::Image, colors: &Colors, is_dark: bool) -> Result<(), String> {
+/// The window's background is the theme's, `theme` ("dark" or "light") as asked, and text reads on it.
+fn check_scheme(image: &ui_tests::Image, colors: &Colors, theme: &str) -> Result<(), String> {
     let corner = image.pixel(image.width - 2, image.height - 2);
     if corner.iter().zip(colors.background).any(|(a, b)| a.abs_diff(b) > 4) {
         return Err(format!("the background is {corner:?}, not the theme's {:?}", colors.background));
     }
-    if (luminance(colors.background) < 0.5) != is_dark {
-        return Err(format!(
-            "the background {:?} doesn't match the {} scheme",
-            colors.background,
-            if is_dark { "dark" } else { "light" }
-        ));
+    if (luminance(colors.background) < 0.5) != (theme == "dark") {
+        return Err(format!("the background {:?} doesn't match the {theme} scheme", colors.background));
     }
     let ratio = contrast(colors.foreground, colors.background);
     if ratio < MIN_CONTRAST {

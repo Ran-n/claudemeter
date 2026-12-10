@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.041526
-+ Revised: 	2026/12/09 17:10:27.041526
++ Revised: 	2026/12/10 08:01:55.024110
 */
 
 //! The installer's entry under `HKEY_CURRENT_USER\…\Uninstall`. Other systems have no such record.
@@ -24,6 +24,9 @@ pub struct RecordFields<'a> {
 }
 
 impl UninstallEntry {
+    /// The entry at `key`, a path under `HKEY_CURRENT_USER` (for example
+    /// `Software\Microsoft\Windows\CurrentVersion\Uninstall\<app>`). Creating it is not done here:
+    /// the installer writes it, and [`UninstallEntry::write`] only updates an existing one.
     pub fn new(key: &str) -> Self {
         Self { key: key.to_owned() }
     }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.703449
-+ Revised: 	2026/12/09 17:10:26.703449
++ Revised: 	2026/12/10 08:01:54.745083
 */
 
 //! Where usage comes from (Strategy), so the session and the tests can use a fake.
@@ -23,6 +23,9 @@ pub enum UsageError {
     Unreachable(String),
     #[error("the usage service answered in a way claudemeter doesn't understand: {0}")]
     Unreadable(String),
+    /// The sign-in file exists but can't be read or parsed (not the service's fault).
+    #[error("Claude Code's sign-in file couldn't be read: {0}")]
+    SignInUnreadable(String),
 }
 
 /// Reads usage and the account; blocks, so it runs off the UI thread.

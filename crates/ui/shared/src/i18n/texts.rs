@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/09 23:23:53.320628
++ Revised: 	2026/12/10 08:01:57.141916
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -51,6 +51,8 @@ texts! {
     CreditsReasonOutOfCredits => "no credits left", "no quedan créditos";
     ResetsTitle => "Limit resets", "Reinicios de límite";
     ResetsLeft => "{} of {} left", "Quedan {} de {}";
+    ResetsLeftOne => "1 of {} left", "Queda 1 de {}";
+    ResetExpired => "Expired on {}", "Vencido el {}";
     ResetUsed => "Used", "Usado";
     ResetUseBy => "Use by {}", "Úsalo antes del {}";
     ApiCreditsTitle => "API credits", "Créditos de API";
@@ -63,14 +65,17 @@ texts! {
         "Aún no hay créditos de uso adicional ni organización de API vinculada.";
     NoResets => "Your plan has no limit resets right now.", "Tu plan no tiene reinicios de límite ahora mismo.";
     NoActivity => "Nothing used this week yet.", "Aún no se ha usado nada esta semana.";
-    RefreshNow => "Refresh", "Actualizar";
+    RefreshNow => "Refresh now", "Actualizar ahora";
+    NoLimits => "Your plan reports no limits right now.", "Tu plan no informa de límites ahora mismo.";
     Refreshing => "Refreshing…", "Actualizando…";
     UpdatedAt => "Updated {}", "Actualizado a las {}";
     WaitingForFirst => "Asking for your usage…", "Pidiendo tu uso…";
-    ProblemSignedOut => "Claude Code isn't signed in on this computer. Sign in to Claude Code, then press Refresh.",
-        "Claude Code no tiene sesión iniciada en este ordenador. Inicia sesión en Claude Code y pulsa Actualizar.";
+    ProblemSignedOut => "Claude Code isn't signed in on this computer. Sign in to Claude Code, then press Refresh now.",
+        "Claude Code no tiene sesión iniciada en este ordenador. Inicia sesión en Claude Code y pulsa Actualizar ahora.";
     ProblemSignInExpired => "Claude Code's sign-in has expired. Open Claude Code to renew it; claudemeter picks it up by itself.",
         "La sesión de Claude Code ha caducado. Abre Claude Code para renovarla; claudemeter la recoge solo.";
+    ProblemSignInUnreadable => "claudemeter couldn't read Claude Code's sign-in file ({}). Check that Claude Code is installed and signed in.",
+        "claudemeter no ha podido leer el archivo de inicio de sesión de Claude Code ({}). Revisa que Claude Code esté instalado y con sesión iniciada.";
     ProblemRateLimited => "The usage service asked to slow down. claudemeter will try again later.",
         "El servicio de uso pidió ir más despacio. claudemeter lo volverá a intentar más tarde.";
     ProblemUnreachable => "The usage service couldn't be reached ({}). Check the connection; claudemeter keeps trying.",
@@ -106,14 +111,15 @@ texts! {
     // About
     Author => "Author: {}", "Autor: {}";
     PublishedBy => "Published by", "Publicada por";
-    License => "License: {}", "Licencia: {}";
-    ThirdParty => "Includes GPUI and GPUI Kit (Apache-2.0) and other open-source crates listed in the source.",
-        "Incluye GPUI y GPUI Kit (Apache-2.0) y otras bibliotecas libres indicadas en el código fuente.";
+    License => "License:", "Licencia:";
+    ThirdParty => "Includes GPUI and GPUI Kit (Apache-2.0) and other open-source crates, listed in the source's Cargo.lock.",
+        "Incluye GPUI y GPUI Kit (Apache-2.0) y otras bibliotecas libres, indicadas en el Cargo.lock del código fuente.";
     NotAffiliated => "Not made or endorsed by Anthropic. Claude is a trademark of Anthropic.",
         "No está hecha ni respaldada por Anthropic. Claude es una marca de Anthropic.";
     SourceCode => "Source code", "Código fuente";
     Changelog => "Changelog", "Cambios";
     ReportProblem => "Report a problem", "Informar de un problema";
+    Releases => "Releases", "Versiones";
     BuildFromSource => "Built from source", "Compilada desde el código fuente";
 
     // Updates
@@ -125,19 +131,21 @@ texts! {
     UpdateCheckNow => "Check now", "Comprobar ahora";
     UpdateChecking => "Checking for updates…", "Buscando actualizaciones…";
     UpdateNotChecked => "Not checked yet.", "Aún no se ha comprobado.";
-    UpdateUpToDate => "claudemeter is up to date (checked {}).", "claudemeter está al día (comprobado a las {}).";
-    UpdateAvailableLine => "claudemeter {} is available (checked {}).", "claudemeter {} está disponible (comprobado a las {}).";
+    UpdateUpToDate => "claudemeter is up to date (checked {}).", "claudemeter está al día (comprobado {}).";
+    UpdateAvailableLine => "claudemeter {} is available (checked {}).", "claudemeter {} está disponible (comprobado {}).";
     UpdateSkippedLine => "claudemeter {} is available; you chose to skip it (checked {}).",
-        "claudemeter {} está disponible; elegiste saltártela (comprobado a las {}).";
+        "claudemeter {} está disponible; elegiste saltártela (comprobado {}).";
+    CheckedAt => "at {}", "a las {}";
+    CheckedNever => "never", "nunca";
     UpdateNoBuild => "claudemeter {} is out, but has no build for this system yet.",
         "Ha salido claudemeter {}, pero aún no hay versión para este sistema.";
     UpdateCheckFailed => "Couldn't check for updates: {}", "No se ha podido buscar actualizaciones: {}";
     UpdateBanner => "claudemeter {} is available.", "claudemeter {} está disponible.";
     UpdateAndRestart => "Update and restart", "Actualizar y reiniciar";
     UpdateSkip => "Skip this version", "Saltar esta versión";
-    UpdateStopSkipping => "Stop skipping {}", "Dejar de saltar la {}";
+    UpdateStopSkipping => "Stop skipping {}", "Dejar de saltar la versión {}";
     UpdateCancel => "Cancel", "Cancelar";
-    UpdateDownloadingPercent => "Downloading claudemeter {}… {} %", "Descargando claudemeter {}… {} %";
+    UpdateDownloadingPercent => "Downloading claudemeter {}… {}%", "Descargando claudemeter {}… {} %";
     UpdateDownloadingSize => "Downloading claudemeter {}… {} MiB", "Descargando claudemeter {}… {} MiB";
     UpdateInstalledWaiting => "claudemeter {} is installed. It starts when you close claudemeter.",
         "claudemeter {} está instalada. Se abrirá cuando cierres claudemeter.";
@@ -162,9 +170,9 @@ texts! {
     ReasonStalled => "the download stalled", "la descarga se quedó parada";
     ReasonTookTooLong => "the download took too long", "la descarga tardó demasiado";
     ReasonTruncated => "the download ended early", "la descarga terminó antes de tiempo";
-    ReasonDisk => "it couldn't be saved ({})", "no se ha podido guardar ({})";
+    ReasonDisk => "it couldn't be saved", "no se ha podido guardar";
+    ReasonReplace => "the old program couldn't be replaced", "no se ha podido sustituir el programa anterior";
     ReasonCancelled => "the update was cancelled", "se canceló la actualización";
-    ReasonSetup => "the connection couldn't be prepared", "no se ha podido preparar la conexión";
 
     // Durations
     DurationDaysHours => "{} d {} h", "{} d {} h";

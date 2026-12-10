@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.770853
-+ Revised: 	2026/12/09 23:10:24.298229
++ Revised: 	2026/12/10 08:01:53.197631
 */
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
+use crate::lenient::or_default;
 use crate::{MeterPreferences, Page, SettingsTab, SystemPreferences, UpdatePreferences, WindowPlacement};
 
 /// Languages the interface is translated into.
@@ -45,18 +46,31 @@ pub enum ThemeMode {
     Dark,
 }
 
-/// Every remembered choice and view state.
+/// Every remembered choice and view state. Each enum-valued field is read leniently, so a value
+/// this version doesn't know resets only that field.
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
-    /// `None` follows the system language.
+    /// The language picked in Settings; `None` follows the system language.
+    #[serde(deserialize_with = "or_default")]
     pub language: Option<Language>,
+    /// The theme: light, dark or the system's.
+    #[serde(deserialize_with = "or_default")]
     pub theme: ThemeMode,
+    /// The tab the window opens on.
+    #[serde(deserialize_with = "or_default")]
     pub page: Page,
+    /// The tab Settings opens on.
+    #[serde(deserialize_with = "or_default")]
     pub settings_tab: SettingsTab,
+    /// Where and how big the window was; `None` until it has been moved or resized.
+    #[serde(deserialize_with = "or_default")]
     pub window: Option<WindowPlacement>,
+    /// Refresh interval, always-on-top and the breakdown.
     pub meter: MeterPreferences,
+    /// Automatic checks and the version the user skipped.
     pub updates: UpdatePreferences,
+    /// The tray and start at logon.
     pub system: SystemPreferences,
 }
 
@@ -103,6 +117,19 @@ mod tests {
         assert_eq!(settings.theme, ThemeMode::Dark);
         assert_eq!(settings.meter, MeterPreferences::default());
         assert_eq!(settings.language, None);
+    }
+
+    #[test]
+    fn an_unknown_enum_value_keeps_the_other_settings() {
+        let json = r#"{"theme":"neon","page":"hologram","settings_tab":"x","language":"klingon",
+            "meter":{"refresh_minutes":15,"always_on_top":true,"show_breakdown":false}}"#;
+        let settings: Settings = serde_json::from_str(json).unwrap();
+        assert_eq!(settings.theme, ThemeMode::System);
+        assert_eq!(settings.page, Page::Meter);
+        assert_eq!(settings.settings_tab, SettingsTab::General);
+        assert_eq!(settings.language, None);
+        assert_eq!(settings.meter.refresh_minutes, 15);
+        assert!(settings.meter.always_on_top);
     }
 
     #[test]

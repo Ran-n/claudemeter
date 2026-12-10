@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.935149
-+ Revised: 	2026/12/09 18:03:36.508477
++ Revised: 	2026/12/10 08:01:52.314272
 -->
 
 <div align="center">
@@ -22,7 +22,6 @@ A small Windows app for people on a Claude plan. It shows how much of your curre
 
 <a href="https://github.com/Ran-n/claudemeter/releases/latest"><img src="https://img.shields.io/github/v/release/Ran-n/claudemeter?include_prereleases&label=version" alt="Latest version"></a>
 <a href="#download-and-install"><img src="assets/badges/platforms.svg" alt="Runs on Windows 10 and 11"></a>
-<a href="CHANGELOG.md"><img src="assets/badges/status.svg" alt="Status: early"></a>
 <a href="LICENSE"><img src="assets/badges/license.svg" alt="License: PayBack License v2.0"></a>
 <a href="#questions"><img src="assets/badges/languages.svg" alt="In English and Spanish"></a>
 
@@ -45,13 +44,13 @@ Your plan's limits live on a web page you have to open, sign in to and refresh. 
 - **Knows when you get them back.** Each limit shows how long until it resets, counting down while you watch.
 - **Out of the way.** It lives in the tray. Hover the icon to see your session and week, or click it for the full window. It can stay above other windows and start when you log on.
 - **No new sign-in.** It uses Claude Code's own sign-in on your computer and only reads it: it never asks for your password.
-- **Polite to the service.** It asks every 5 minutes by default (1 to 60, your choice). If the service asks it to slow down, it waits longer.
+- **Polite to the service.** It asks every 5 minutes by default (1, 5, 15, 30 or 60, your choice). If the service asks it to slow down, it waits longer.
 
 ---
 
 ## A closer look
 
-The window has two pages, switched from its header: **Usage** and **Settings**.
+The window has four tabs, switched from its header, and **Settings** behind the gear.
 
 | Page | What it's for |
 |---|---|
@@ -156,7 +155,7 @@ You need a Claude plan and Claude Code signed in on the same computer. claudemet
 
 <details><summary><b>Which plans does it work with?</b></summary>
 
-Any plan whose usage the Claude settings page shows: Pro, Max, Team and Enterprise. It shows whichever limits the service reports for your account, including ones it doesn't know yet, by their own name.
+Any plan whose usage the Claude settings page shows, as long as Claude Code is signed in with it. It was built and tested on a Max plan; it shows whichever limits the service reports for your account, including ones it doesn't know yet, by their own name.
 </details>
 
 <details><summary><b>Which computers does it run on?</b></summary>

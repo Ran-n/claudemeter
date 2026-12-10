@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:46:38.241417
-+ Revised: 	2026/12/09 17:54:25.166764
++ Revised: 	2026/12/10 08:01:55.320312
 */
 
 //! Which Claude Code version runs here, from the `*Version` fields of Claude Code's own
 //! `.claude.json`. Read-only, like the credentials file.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
@@ -18,18 +18,43 @@ const SIZE_LIMIT: u64 = 32 * 1024 * 1024;
 
 /// The newest Claude Code version this user has run; `None` when the file or the fields are missing.
 pub fn installed_claude_code_version() -> Option<String> {
-    let path = state_file()?;
-    let size = std::fs::metadata(&path).ok()?.len();
+    let Some(path) = state_file() else {
+        tracing::debug!(target: "claudemeter::sign_in", "no home folder; Claude Code's version is unknown");
+        return None;
+    };
+    version_in(&path)
+}
+
+/// The newest version in the state file at `path`. Each reason it can't be given is logged: a
+/// missing file is normal (Claude Code never ran here), the others are worth a warning.
+fn version_in(path: &Path) -> Option<String> {
+    let size = match std::fs::metadata(path) {
+        Ok(meta) => meta.len(),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            tracing::debug!(target: "claudemeter::sign_in", "Claude Code's state file isn't there; its version is unknown");
+            return None;
+        }
+        Err(error) => {
+            tracing::warn!(target: "claudemeter::sign_in", %error, "Claude Code's state file can't be inspected");
+            return None;
+        }
+    };
     if size > SIZE_LIMIT {
         tracing::warn!(target: "claudemeter::sign_in", size, "Claude Code's state file is too large to read");
         return None;
     }
-    let bytes = std::fs::read(&path)
-        .inspect_err(
-            |error| tracing::warn!(target: "claudemeter::sign_in", %error, "Claude Code's state file unreadable"),
-        )
-        .ok()?;
-    newest_version(&bytes)
+    let bytes = match std::fs::read(path) {
+        Ok(bytes) => bytes,
+        Err(error) => {
+            tracing::warn!(target: "claudemeter::sign_in", %error, "Claude Code's state file unreadable");
+            return None;
+        }
+    };
+    let version = newest_version(&bytes);
+    if version.is_none() {
+        tracing::debug!(target: "claudemeter::sign_in", "Claude Code's state file has no version field");
+    }
+    version
 }
 
 /// `$CLAUDE_CONFIG_DIR/.claude.json`, else `~/.claude.json`.
@@ -74,6 +99,38 @@ mod tests {
         assert_eq!(newest_version(br#"{"lastOnboardingVersion":"soon"}"#), None);
         assert_eq!(newest_version(b"not json"), None);
         assert_eq!(newest_version(br#"["2.1.1"]"#), None);
+    }
+
+    #[test]
+    fn a_readable_state_file_gives_its_version() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join(".claude.json");
+        std::fs::write(&path, r#"{"lastSeenVersion":"2.1.337"}"#).unwrap();
+        assert_eq!(version_in(&path).as_deref(), Some("2.1.337"));
+    }
+
+    #[test]
+    fn a_missing_state_file_has_no_version() {
+        let folder = tempfile::tempdir().unwrap();
+        assert_eq!(version_in(&folder.path().join("absent.json")), None);
+    }
+
+    #[test]
+    fn an_oversize_state_file_is_not_read() {
+        // Valid JSON with a version, padded past the limit: only the size check can refuse it.
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join(".claude.json");
+        let mut bytes = br#"{"lastSeenVersion":"2.1.337"}"#.to_vec();
+        bytes.resize(SIZE_LIMIT as usize + 1, b' ');
+        std::fs::write(&path, bytes).unwrap();
+        assert_eq!(version_in(&path), None);
+    }
+
+    #[test]
+    fn an_unreadable_state_file_has_no_version() {
+        // A folder where the file should be: its metadata reads, its contents don't.
+        let folder = tempfile::tempdir().unwrap();
+        assert_eq!(version_in(folder.path()), None);
     }
 
     #[test]

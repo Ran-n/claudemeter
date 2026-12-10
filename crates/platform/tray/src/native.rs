@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.883435
-+ Revised: 	2026/12/09 17:10:27.883435
++ Revised: 	2026/12/10 08:01:55.546071
 */
 
 //! Windows and macOS. Made on the UI thread, whose event loop it needs.
@@ -9,7 +9,7 @@
 use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 
-use crate::{OnEvent, TrayError, TrayEvent, TrayLabels, TrayPicture};
+use crate::{OnEvent, TrayArea, TrayError, TrayEvent, TrayLabels, TrayPicture};
 
 const OPEN: &str = "open";
 const ACTION: &str = "action";
@@ -61,5 +61,14 @@ impl Tray {
         self.action.set_text(&labels.action);
         self.quit.set_text(&labels.quit);
         self.icon.set_tooltip(Some(&labels.tooltip)).map_err(TrayError::of)
+    }
+
+    /// Where the system put the icon; `None` when it won't say (for example while it is hidden in
+    /// the taskbar's overflow).
+    pub fn area(&self) -> Option<TrayArea> {
+        let rect = self.icon.rect()?;
+        #[expect(clippy::cast_possible_truncation, reason = "screen coordinates fit in i32")]
+        let (x, y) = (rect.position.x.round() as i32, rect.position.y.round() as i32);
+        Some(TrayArea { x, y, width: rect.size.width, height: rect.size.height })
     }
 }

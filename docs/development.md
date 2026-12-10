@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.533941
-+ Revised: 	2026/12/09 17:26:09.851966
++ Revised: 	2026/12/10 08:01:58.042437
 -->
 
 # claudemeter development guide
@@ -50,7 +50,7 @@ One Cargo workspace; crates are grouped by layer (see [design decisions D1](desi
 | `tools/ui-tests` | `claudemeter-ui-tests` | Rendered UI tests and the README screenshots |
 | `tools/test-forge` | `claudemeter-test-forge` | A local stand-in for GitHub and GitLab |
 
-Other folders: `assets/icon` (the icon's SVG source and its renders), `assets/branding` (Breren's logo), `assets/badges` and `assets/screenshots` (the README's images), `packaging/windows` (Inno Setup script, build and test scripts), `packaging/icon` (icon renderer), `.github/workflows/release.yml`.
+Other folders: `assets/icon` (the icon's SVG source and its renders), `assets/theme` (the light and dark palettes), `assets/branding` (Breren's logo), `assets/badges` and `assets/screenshots` (the README's images), `packaging/windows` (Inno Setup script, build and test scripts), `packaging/icon` (icon renderer), `.github/workflows/` (`ci.yml` on every push, `release.yml` on a tag).
 
 ---
 

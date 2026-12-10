@@ -1,7 +1,7 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.725589
-+ Revised: 	2026/12/09 17:12:19.207790
++ Revised: 	2026/12/10 08:01:58.195906
 #>
 
 # Builds the per-user Windows installer with Inno Setup 6.
@@ -21,8 +21,9 @@ $Binary = (Resolve-Path $Binary).Path
 New-Item -ItemType Directory -Force $OutputDir | Out-Null
 $OutputDir = (Resolve-Path $OutputDir).Path
 
+$numeric = ($version -split '[-+]')[0]
 $compiler = Find-InnoCompiler
-& $compiler /Qp "/DAppVersion=$version" "/DSourceExe=$Binary" "/DOutputDir=$OutputDir" (Join-Path $PSScriptRoot 'claudemeter.iss') | Out-Host
+& $compiler /Qp "/DAppVersion=$version" "/DNumericVersion=$numeric" "/DSourceExe=$Binary" "/DOutputDir=$OutputDir" (Join-Path $PSScriptRoot 'claudemeter.iss') | Out-Host
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
 
 $installer = Join-Path $OutputDir "claudemeter-$version-windows-x86_64-setup.exe"

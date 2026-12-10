@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.280480
-+ Revised: 	2026/12/09 22:47:57.711370
++ Revised: 	2026/12/10 08:01:56.827239
 */
 
 //! The settings page's entity: its own tabs, General and Appearance (each two panels side by side
@@ -12,11 +12,11 @@ use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::{ActiveTheme, Sizable};
 use gpui_kit::{
     AnyElement, Context, Entity, InteractiveElement, IntoElement, ParentElement, Render, StatefulInteractiveElement,
-    Styled, Subscription, Window, div, px,
+    Styled, Subscription, Window, div,
 };
 use session::Session;
 use settings::{Language, SettingsTab};
-use ui::{Text, panel, section_title, tr};
+use ui::{Text, panel, section_title, side_by_side, tr};
 use updates_ui::Updater;
 
 use crate::{about, appearance, meter, system};
@@ -32,6 +32,7 @@ const TABS: [(SettingsTab, Text); 4] = [
     (SettingsTab::About, Text::SectionAbout),
 ];
 
+/// The Settings page: its tabs and the section of the chosen tab.
 pub struct SettingsView {
     pub(crate) session: Entity<Session>,
     pub(crate) updater: Entity<Updater>,
@@ -73,25 +74,19 @@ impl SettingsView {
     fn general(&self, language: Language, cx: &mut Context<Self>) -> AnyElement {
         let usage = section(language, Text::SectionMeter, meter::render(self, language, cx), cx);
         let system = section(language, Text::SectionSystem, system::render(self, language, cx), cx);
-        columns([usage, system])
+        side_by_side([usage, system], COLUMN_BASIS)
     }
 
     /// Theme beside language.
     fn appearance(&self, language: Language, cx: &mut Context<Self>) -> AnyElement {
         let theme = section(language, Text::SectionAppearance, appearance::theme(self, language, cx), cx);
         let languages = section(language, Text::SectionLanguage, appearance::language(self, language, cx), cx);
-        columns([theme, languages])
+        side_by_side([theme, languages], COLUMN_BASIS)
     }
 }
 
 fn section(language: Language, title: Text, body: AnyElement, cx: &mut Context<SettingsView>) -> AnyElement {
     panel(cx).child(section_title(tr(language, title), cx)).child(body).into_any_element()
-}
-
-/// Panels side by side, as wide as the room allows; the second moves under the first when narrow.
-fn columns<const N: usize>(panels: [AnyElement; N]) -> AnyElement {
-    let column = |panel| div().flex_grow(1.).flex_basis(px(COLUMN_BASIS)).min_w_0().child(panel);
-    div().flex().flex_wrap().gap_2().children(panels.map(column)).into_any_element()
 }
 
 impl Render for SettingsView {

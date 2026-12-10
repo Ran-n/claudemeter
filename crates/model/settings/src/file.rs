@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.633296
-+ Revised: 	2026/12/09 17:10:24.633296
++ Revised: 	2026/12/10 08:01:53.037663
 */
 
 //! The settings file: pretty-printed JSON in the user's config folder.
 
-use std::path::PathBuf;
+use std::io::Write;
+use std::path::{Path, PathBuf};
 
 use crate::{Settings, SettingsError, SettingsStore};
 
@@ -19,6 +20,32 @@ impl JsonSettingsFile {
     pub fn new(path: PathBuf) -> Self {
         Self { path }
     }
+
+    /// The file's name alone for logs: the folder above it holds the user's name.
+    fn file_name(&self) -> std::borrow::Cow<'_, str> {
+        self.path.file_name().map_or(std::borrow::Cow::Borrowed("?"), |name| name.to_string_lossy())
+    }
+
+    /// Writes the new text to `partial`, flushes it to disk, then renames it over the settings file.
+    fn write_partial(&self, partial: &Path, text: &str) -> std::io::Result<()> {
+        let mut file = std::fs::File::create(partial)?;
+        file.write_all(text.as_bytes())?;
+        file.sync_all()?;
+        drop(file);
+        std::fs::rename(partial, &self.path)
+    }
+}
+
+/// Deletes a `.partial` left by a failed save. Its absence is the normal case; any other failure
+/// is logged, since a stale partial file is harmless but should not be silent.
+fn discard_partial(partial: &Path) {
+    match std::fs::remove_file(partial) {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => {
+            tracing::warn!(target: "claudemeter::settings", %error, "could not delete a partial settings file")
+        }
+    }
 }
 
 impl SettingsStore for JsonSettingsFile {
@@ -26,7 +53,7 @@ impl SettingsStore for JsonSettingsFile {
         let text = match std::fs::read_to_string(&self.path) {
             Ok(text) => text,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-                tracing::info!(target: "claudemeter::settings", path = %self.path.display(), "no settings yet, using defaults");
+                tracing::info!(target: "claudemeter::settings", file = %self.file_name(), "no settings yet, using defaults");
                 return Ok(Settings::default());
             }
             Err(error) => return Err(SettingsError::Io(error.to_string())),
@@ -44,8 +71,10 @@ impl SettingsStore for JsonSettingsFile {
         }
         let text = serde_json::to_string_pretty(settings).map_err(|error| SettingsError::Io(error.to_string()))?;
         let partial = self.path.with_extension("json.partial");
-        std::fs::write(&partial, text).map_err(io)?;
-        std::fs::rename(&partial, &self.path).map_err(io)?;
+        if let Err(error) = self.write_partial(&partial, &text) {
+            discard_partial(&partial);
+            return Err(io(error));
+        }
         tracing::debug!(target: "claudemeter::settings", "settings saved");
         Ok(())
     }
@@ -71,6 +100,18 @@ mod tests {
         file.save(&settings).unwrap();
         assert_eq!(file.load().unwrap(), settings);
         assert!(!folder.path().join("nested").join("settings.json.partial").exists());
+    }
+
+    #[test]
+    fn a_failed_save_leaves_no_partial_file() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("settings.json");
+        // A non-empty folder where the file should go makes the final rename fail.
+        std::fs::create_dir(&path).unwrap();
+        std::fs::write(path.join("blocker"), "x").unwrap();
+        let result = JsonSettingsFile::new(path).save(&Settings::default());
+        assert!(matches!(result, Err(SettingsError::Io(_))));
+        assert!(!folder.path().join("settings.json.partial").exists());
     }
 
     #[test]

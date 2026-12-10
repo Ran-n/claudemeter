@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.249024
-+ Revised: 	2026/12/09 17:10:29.249024
++ Revised: 	2026/12/10 08:01:56.122884
 */
 
 //! A wrong signature or a wrong checksum is refused with a plain sentence, and nothing is replaced.
@@ -14,7 +14,7 @@ use update::signature::SecretKey;
 use update::signature::hashes::{checksum_line, digest};
 
 use super::rig::{BINARY, Rig, new_program};
-use super::{find_banner, primary_button};
+use super::{Bar, find_banner, primary_button};
 use crate::Case;
 
 pub fn cases() -> Vec<Case> {
@@ -28,7 +28,7 @@ pub fn cases() -> Vec<Case> {
 fn try_update(rig: &Rig, expected: &str) -> Result<ui_tests::TestApp, String> {
     let mut app = rig.launch()?;
     rig.check_until_offered(&mut app)?;
-    let (image, colors, bar) = find_banner(&mut app, false)?;
+    let (image, colors, bar) = find_banner(&mut app, Bar::Offer)?;
     app.click(primary_button(&image, &colors, bar)?.center())?;
     app.wait_for(Duration::from_secs(20), |s| s["update"]["problem"].as_str().is_some_and(|p| p.contains(expected)))?;
     std::thread::sleep(Duration::from_millis(400));
@@ -41,7 +41,7 @@ fn wrong_signature() -> Result<(), String> {
     let stranger = SecretKey::generate().map_err(|e| e.to_string())?;
     rig.forge.route("/dl/sig", Reply::ok(rig.signature(&stranger, &new_program())));
     let mut app = try_update(&rig, "NotSigned")?;
-    let (image, _, _) = find_banner(&mut app, true)?;
+    let (image, _, _) = find_banner(&mut app, Bar::Problem)?;
     snapshot::check("banner-signature-refused-light", &image)?;
     if rig.forge.hits(BINARY) != 0 {
         return Err("the program was requested despite a stranger's signature".to_owned());
@@ -59,7 +59,7 @@ fn wrong_checksum() -> Result<(), String> {
     rig.forge.route("/dl/b3", Reply::ok(checksum_line(&digest(&other), &Rig::asset())));
     rig.forge.route("/dl/sig", Reply::ok(rig.signature(&rig.key, &other)));
     let mut app = try_update(&rig, "ChecksumMismatch")?;
-    let (image, _, _) = find_banner(&mut app, true)?;
+    let (image, _, _) = find_banner(&mut app, Bar::Problem)?;
     snapshot::check("banner-checksum-refused-light", &image)?;
     rig.program_unchanged()?;
     rig.no_downloads_left()?;

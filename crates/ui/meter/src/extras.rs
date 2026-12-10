@@ -1,12 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:49:23.053928
-+ Revised: 	2026/12/09 23:23:53.288049
++ Revised: 	2026/12/10 08:01:56.185075
 */
 
 //! The usage screen's groups below the limits: extra-usage credits, limit resets, the linked API
 //! organisation, and where the week's usage went.
 
+use chrono::{DateTime, Utc};
 use gpui_kit::component::ActiveTheme;
 use gpui_kit::{AnyElement, App, FontWeight, IntoElement, ParentElement, Styled, div};
 use session::Clock;
@@ -18,6 +19,8 @@ use crate::bar;
 use crate::sections::group;
 use crate::{bar_level, words};
 
+/// Extra-usage credits: what was used this month, against the cap when there is one, and whether
+/// they are on.
 pub fn credits(language: Language, credits: &Credits, cx: &App) -> AnyElement {
     let muted = cx.theme().muted_foreground;
     let used = format_money(language, &credits.used);
@@ -41,25 +44,41 @@ pub fn credits(language: Language, credits: &Credits, cx: &App) -> AnyElement {
         .into_any_element()
 }
 
-/// Each grant: what it is, how many are left, and until when; used-up grants stay, dimmed.
+/// Each grant: what it is, how many are left, and until when; used-up and expired grants stay,
+/// dimmed.
 pub fn resets(language: Language, grants: &[ResetGrant], clock: Clock, cx: &App) -> AnyElement {
     let rows = grants.iter().map(|grant| reset_row(language, grant, clock, cx));
     group(cx).child(section_title(tr(language, Text::ResetsTitle), cx)).children(rows).into_any_element()
 }
 
+/// Whether a grant still has resets to use. Used up and expired both read as spent, dimmed.
+fn is_spent(grant: &ResetGrant, now: DateTime<Utc>) -> bool {
+    grant.is_used_up() || grant.ends_at.is_some_and(|ends| ends <= now)
+}
+
 fn reset_row(language: Language, grant: &ResetGrant, clock: Clock, cx: &App) -> AnyElement {
     let theme = cx.theme();
-    let (count, color) = if grant.is_used_up() {
+    let used_up = grant.is_used_up();
+    let spent = is_spent(grant, clock.now());
+    let (count, color) = if used_up {
         (tr(language, Text::ResetUsed).to_owned(), theme.muted_foreground)
     } else {
-        let left = tr_with(language, Text::ResetsLeft, &[&grant.left.to_string(), &grant.total.to_string()]);
-        (left, theme.foreground)
+        let left = if grant.left == 1 {
+            tr_with(language, Text::ResetsLeftOne, &[&grant.total.to_string()])
+        } else {
+            tr_with(language, Text::ResetsLeft, &[&grant.left.to_string(), &grant.total.to_string()])
+        };
+        (left, if spent { theme.muted_foreground } else { theme.foreground })
     };
-    let until = (!grant.is_used_up())
-        .then_some(grant.ends_at)
-        .flatten()
-        .map(|at| tr_with(language, Text::ResetUseBy, &[&format_date(language, clock.local(at))]));
-    let label_color = if grant.is_used_up() { theme.muted_foreground } else { theme.foreground };
+    let until = (!used_up).then_some(grant.ends_at).flatten().map(|at| {
+        let date = format_date(language, clock.local(at));
+        if spent {
+            tr_with(language, Text::ResetExpired, &[&date])
+        } else {
+            tr_with(language, Text::ResetUseBy, &[&date])
+        }
+    });
+    let label_color = if spent { theme.muted_foreground } else { theme.foreground };
     div()
         .flex()
         .justify_between()
@@ -79,7 +98,7 @@ fn reset_row(language: Language, grant: &ResetGrant, clock: Clock, cx: &App) -> 
         .into_any_element()
 }
 
-/// The linked API (Console) organisation and since when.
+/// The linked API (Console) organisation: its balance and since when it is linked.
 pub fn api_org(language: Language, org: &LinkedOrg, clock: Clock, cx: &App) -> AnyElement {
     let muted = cx.theme().muted_foreground;
     let linked = org.linked_at.map(|at| tr_with(language, Text::ApiLinked, &[&format_date(language, clock.local(at))]));
@@ -99,6 +118,7 @@ pub fn api_org(language: Language, org: &LinkedOrg, clock: Clock, cx: &App) -> A
         .into_any_element()
 }
 
+/// Where the week's usage went, one share per surface, each as a percentage of the limit.
 pub fn breakdown(language: Language, shares: &[UsageShare], cx: &App) -> AnyElement {
     let muted = cx.theme().muted_foreground;
     let rows = shares.iter().map(|share| {
@@ -113,4 +133,35 @@ pub fn breakdown(language: Language, shares: &[UsageShare], cx: &App) -> AnyElem
         .child(section_title(tr(language, Text::BreakdownTitle), cx))
         .child(div().flex().flex_col().gap_1().children(rows))
         .into_any_element()
+}
+
+#[cfg(test)]
+mod tests {
+    use chrono::TimeZone;
+
+    use super::*;
+
+    fn grant(left: u32, ends_at: Option<DateTime<Utc>>) -> ResetGrant {
+        ResetGrant { label: "Reset".to_owned(), left, total: 2, ends_at, usable_now: left > 0 }
+    }
+
+    fn at(day: u32) -> DateTime<Utc> {
+        Utc.with_ymd_and_hms(2026, 12, day, 12, 0, 0).unwrap()
+    }
+
+    #[test]
+    fn a_grant_past_its_end_is_spent_even_with_resets_left() {
+        assert!(is_spent(&grant(1, Some(at(9))), at(10)));
+    }
+
+    #[test]
+    fn a_grant_before_its_end_is_not_spent() {
+        assert!(!is_spent(&grant(1, Some(at(11))), at(10)));
+    }
+
+    #[test]
+    fn a_grant_without_an_end_is_spent_only_when_used_up() {
+        assert!(!is_spent(&grant(1, None), at(10)));
+        assert!(is_spent(&grant(0, None), at(10)));
+    }
 }

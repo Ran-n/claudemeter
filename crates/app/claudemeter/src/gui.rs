@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:41.473873
-+ Revised: 	2026/12/09 23:10:24.240621
++ Revised: 	2026/12/10 08:01:52.744512
 */
 
 //! Starts the app's entities, opens the window, and closes everything cleanly on every way out.
@@ -41,6 +41,12 @@ pub fn run(paths: &AppPaths, start: StartMode) -> ExitCode {
         Ok(listener) => listener,
         Err(code) => return code,
     };
+    // Kept until the process ends, so the installer asks the user to quit first.
+    let _running = desktop::RunningMark::hold()
+        .inspect_err(
+            |error| tracing::warn!(target: "claudemeter", %error, "the installer can't tell the app is running"),
+        )
+        .ok();
     let wiring = match composition::wire(paths) {
         Ok(wiring) => wiring,
         Err(error) => {
@@ -89,15 +95,7 @@ impl Launch {
             async {}
         })
         .detach();
-        let closed = window.downgrade();
-        // Deferred: GPUI calls this while `AppWindow::hide` is still closing the window.
-        cx.on_window_closed(move |cx, _| {
-            cx.defer({
-                let closed = closed.clone();
-                move |cx| forward_closed(&closed, cx)
-            })
-        })
-        .detach();
+        follow_window_closed(&window, cx);
         let sink = self.events.sink();
         self.events.follow(&window, cx);
         let start = self.start;
@@ -109,6 +107,18 @@ impl Launch {
             driver::start(driver::Driver { session, updater, window }, cx);
         }
     }
+}
+
+fn follow_window_closed(window: &Entity<AppWindow>, cx: &mut App) {
+    let closed = window.downgrade();
+    // Deferred: GPUI calls this while `AppWindow::hide` is still closing the window.
+    cx.on_window_closed(move |cx, _| {
+        cx.defer({
+            let closed = closed.clone();
+            move |cx| forward_closed(&closed, cx)
+        })
+    })
+    .detach();
 }
 
 fn forward_closed(window: &WeakEntity<AppWindow>, cx: &mut App) {

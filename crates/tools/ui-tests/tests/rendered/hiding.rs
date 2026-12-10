@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:54.265058
-+ Revised: 	2026/12/09 17:10:54.265058
++ Revised: 	2026/12/10 08:01:55.841722
 */
 
 //! Hidden mode, each case on an app of its own. Under the driver the app has no tray icon: its
@@ -19,8 +19,11 @@ use crate::{Case, Shared};
 
 const SOON: Duration = Duration::from_secs(5);
 
+/// A case that starts an app of its own.
+type OwnCase = (&'static str, fn() -> Result<(), String>);
+
 pub fn cases() -> Vec<Case> {
-    let cases: [(&str, fn() -> Result<(), String>); 7] = [
+    let cases: [OwnCase; 7] = [
         ("hidden by the button and back", hidden_by_the_button),
         ("hidden by closing", hidden_by_closing),
         ("hidden closing off quits", closing_quits),

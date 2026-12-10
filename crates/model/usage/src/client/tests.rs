@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.315492
-+ Revised: 	2026/12/09 23:23:53.161027
++ Revised: 	2026/12/10 08:01:54.426124
 */
 
 use std::sync::Mutex;
@@ -99,6 +99,16 @@ fn a_missing_sign_in_means_signed_out() {
     let http = FakeHttp::new(Vec::new());
     let missing = Err(SignInError::Missing("x".into()));
     assert_eq!(client(vec![missing], http).usage(), Err(UsageError::SignedOut));
+}
+
+#[test]
+fn an_unreadable_sign_in_file_has_its_own_error() {
+    let unreadable = Err(SignInError::Unreadable("not JSON (line 1, column 2)".to_owned()));
+    let http = FakeHttp::new(Vec::new());
+    assert_eq!(
+        client(vec![unreadable], http).usage(),
+        Err(UsageError::SignInUnreadable("not JSON (line 1, column 2)".to_owned()))
+    );
 }
 
 #[test]

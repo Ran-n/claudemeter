@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.471370
-+ Revised: 	2026/12/09 17:10:30.471370
++ Revised: 	2026/12/10 08:01:57.058771
 */
 
 //! Every word on screen, in every supported language.
@@ -60,6 +60,20 @@ mod tests {
     fn fills_placeholders_in_order() {
         assert_eq!(tr_with(Language::English, Text::CreditsUsed, &["1", "2"]), "1 of 2 this month");
         assert_eq!(tr_with(Language::Spanish, Text::CreditsUsed, &["1", "2"]), "1 de 2 este mes");
+    }
+
+    #[test]
+    fn a_single_reset_left_reads_in_the_singular() {
+        assert_eq!(tr_with(Language::Spanish, Text::ResetsLeftOne, &["1"]), "Queda 1 de 1");
+        assert_eq!(tr_with(Language::Spanish, Text::ResetsLeft, &["2", "2"]), "Quedan 2 de 2");
+    }
+
+    #[test]
+    fn stopping_a_skip_names_the_version_in_full_in_spanish() {
+        assert_eq!(
+            tr_with(Language::Spanish, Text::UpdateStopSkipping, &["1.2.0"]),
+            "Dejar de saltar la versión 1.2.0"
+        );
     }
 
     #[test]

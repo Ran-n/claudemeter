@@ -1,20 +1,22 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.941098
-+ Revised: 	2026/12/09 17:10:30.941098
++ Revised: 	2026/12/10 08:01:57.699983
 */
 
 //! Settings › Updates: the version, the status line, and the controls (none on a source build).
 
+use chrono::DateTime;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::switch::Switch;
 use gpui_kit::component::{ActiveTheme, Disableable, Sizable};
 use gpui_kit::{AnyElement, App, Entity, IntoElement, ParentElement, SharedString, Styled, div};
+use session::Session;
 use settings::Language;
 use ui::{Text, tr, tr_with};
 use update::Status;
 
-use crate::words::{build_label, status_line};
+use crate::words::{build_label, checked_when, status_line};
 use crate::{AutoCheck, CheckOrigin, Phase, Updater};
 
 pub fn render(updater: &Entity<Updater>, language: Language, cx: &App) -> AnyElement {
@@ -26,10 +28,12 @@ pub fn render(updater: &Entity<Updater>, language: Language, cx: &App) -> AnyEle
         let line = status_line(language, Some(&Status::SourceBuild), "");
         return column.child(div().text_sm().text_color(muted).child(line)).into_any_element();
     }
-    let preferences = state.session.read(cx).settings().updates.clone();
+    let session = state.session.read(cx);
+    let preferences = session.settings().updates.clone();
+    let checked = checked_when(language, local_check_time(session, preferences.last_check));
     let toggler = updater.clone();
     column
-        .child(div().text_sm().text_color(muted).child(line(state, language, preferences.last_check)))
+        .child(div().text_sm().text_color(muted).child(line(state, language, &checked)))
         .child(
             Switch::new("update-auto")
                 .checked(preferences.check_automatically)
@@ -43,21 +47,25 @@ pub fn render(updater: &Entity<Updater>, language: Language, cx: &App) -> AnyEle
         .into_any_element()
 }
 
-/// "Checking…" or what the last check found, with the time it was made.
-fn line(state: &Updater, language: Language, last_check: Option<i64>) -> String {
+/// The last successful check as the session's clock shows it; `None` before any.
+fn local_check_time(session: &Session, last_check: Option<i64>) -> Option<chrono::DateTime<chrono::FixedOffset>> {
+    last_check.and_then(|at| DateTime::from_timestamp(at, 0)).map(|at| session.local(at))
+}
+
+/// "Checking…" or what the last check found, with the time it was made (`checked`).
+fn line(state: &Updater, language: Language, checked: &str) -> String {
     if state.is_checking() {
         return tr(language, Text::UpdateChecking).to_owned();
     }
-    let checked = last_check
-        .and_then(|at| chrono::DateTime::from_timestamp(at, 0))
-        .map(|at| at.with_timezone(&chrono::Local).format("%H:%M").to_string())
-        .unwrap_or_default();
-    status_line(language, state.status(), &checked)
+    status_line(language, state.status(), checked)
 }
 
 fn controls(updater: &Entity<Updater>, language: Language, skipped: Option<&str>, cx: &App) -> Vec<AnyElement> {
     let state = updater.read(cx);
-    let mut controls = vec![check_now(updater, language).disabled(state.is_checking()).into_any_element()];
+    // A download owns the updater; a check started now would be refused, so the button waits.
+    let is_downloading = matches!(state.phase(), Phase::Downloading { .. });
+    let check = check_now(updater, language).disabled(state.is_checking() || is_downloading);
+    let mut controls = vec![check.into_any_element()];
     controls.extend(skipped.map(|skipped| stop_skipping(updater, language, skipped)));
     match (&state.phase, state.status()) {
         (Phase::Downloading { .. }, _) => controls.push(crate::banner::cancel(updater, language)),

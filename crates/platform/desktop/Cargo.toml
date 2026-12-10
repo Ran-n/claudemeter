@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:26.741087
-#+ Revised: 	2026/12/09 17:10:26.741087
+#+ Revised: 	2026/12/10 08:01:54.818367
 # ------------------------------------------------------------------------------
 
 [package]
@@ -19,6 +19,7 @@ test-window = []
 
 [dependencies]
 self-replace.workspace = true
+tracing.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 winreg.workspace = true
@@ -27,8 +28,10 @@ windows-sys.workspace = true
 [dev-dependencies]
 tempfile.workspace = true
 
-# The workspace forbids unsafe code; this crate only denies it, so the one reviewed FFI call
-# (attaching to the parent console, window stacking) can expect it locally. Everything else matches the workspace.
+# The workspace forbids unsafe code; this crate only denies it, so its reviewed Win32 calls (the
+# console, window stacking and cloaking, the running mark, and the test-only window capture and real
+# input) can each `#[expect]` it locally with a SAFETY note. Everything else matches the workspace.
+# See docs/design-decisions.md, D13.
 [lints.rust]
 unsafe_code = "deny"
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.136684
-+ Revised: 	2026/12/09 17:10:25.136684
++ Revised: 	2026/12/10 08:01:53.592235
 */
 
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -71,4 +71,30 @@ fn a_crashing_source_is_ignored() {
         check(Build::Release(TARGET), &version("1.0.0"), None, &only_crash),
         Status::Failed(vec![("GitHub".to_owned(), ReleaseError::Crashed)])
     );
+}
+
+/// A source that stays silent longer than the test's deadline.
+struct Silent;
+
+impl ReleaseSource for Silent {
+    fn name(&self) -> &str {
+        "GitLab"
+    }
+    fn latest(&self) -> Result<Release, ReleaseError> {
+        std::thread::sleep(std::time::Duration::from_secs(3));
+        Err(ReleaseError::Unparsable)
+    }
+}
+
+#[test]
+fn a_panicked_source_is_crashed_and_a_silent_one_timed_out() {
+    let panicking = Arc::new(Fake {
+        name: "GitHub",
+        answer: Err(ReleaseError::Unparsable),
+        asked: AtomicUsize::new(0),
+        panics: true,
+    });
+    let sources: Vec<Arc<dyn ReleaseSource>> = vec![panicking, Arc::new(Silent)];
+    let answers = gather(&sources, std::time::Duration::from_millis(200));
+    assert_eq!(answers, vec![Err(ReleaseError::Crashed), Err(ReleaseError::Http(network::HttpError::Timeout))]);
 }

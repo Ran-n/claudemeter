@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.384016
-+ Revised: 	2026/12/09 17:10:24.384016
++ Revised: 	2026/12/10 08:01:52.963658
 */
 
 //! claudemeter: the composition root. Builds every concrete piece and hands it to the GUI.
@@ -18,6 +18,8 @@ mod gui;
 mod logging;
 mod logon;
 mod paths;
+// Only the test driver uses it, and it exists only in debug builds: no fixtures in a release.
+#[cfg(debug_assertions)]
 mod stand_in;
 mod updating;
 

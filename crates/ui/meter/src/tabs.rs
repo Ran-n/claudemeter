@@ -1,21 +1,21 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 22:48:02.692516
-+ Revised: 	2026/12/09 23:10:24.409205
++ Revised: 	2026/12/10 08:01:56.313590
 */
 
 //! What each usage tab shows: the limits, the credits, the resets, or where the week went. A
 //! tab with nothing to show says so instead of standing empty.
 
-use gpui_kit::{AnyElement, App, IntoElement, ParentElement, Styled, div, px};
+use gpui_kit::{AnyElement, App, IntoElement, ParentElement, Styled, div};
 use session::Clock;
 use settings::{Language, Page};
-use ui::{Text, empty_state, tr};
+use ui::{Text, empty_state, side_by_side, tr};
 use usage::{Account, UsageReport};
 
 use crate::{extras, sections};
 
-/// Narrowest a side-by-side panel gets before the next one wraps under it.
+/// Narrowest a credits or API panel gets before the next one wraps under it.
 const PANEL_BASIS: f32 = 200.;
 
 /// What a usage tab is drawn from.
@@ -37,15 +37,18 @@ pub fn content(page: Page, figures: Figures, cx: &App) -> Vec<AnyElement> {
     }
 }
 
-/// The account, then every limit's gauge in one row that wraps when the window is narrow.
+/// The account, then every limit's gauge in one row that wraps when the window is narrow. A
+/// report with neither limits nor an account says so.
 fn usage(figures: Figures, cx: &App) -> Vec<AnyElement> {
     let Figures { language, report, account, clock } = figures;
     let gauges = report.limits.iter().map(|limit| sections::limit(language, limit, clock.now(), cx));
-    let row = div().flex().gap_2().children(gauges);
+    let row = div().flex().flex_wrap().gap_2().children(gauges);
     let mut blocks: Vec<AnyElement> =
         account.map(|account| sections::account(language, account, cx)).into_iter().collect();
     if !report.limits.is_empty() {
         blocks.push(sections::group(cx).child(row).into_any_element());
+    } else if account.is_none() {
+        blocks.push(nothing(language, Text::NoLimits, cx));
     }
     blocks
 }
@@ -60,12 +63,11 @@ fn credits(figures: Figures, cx: &App) -> Vec<AnyElement> {
         .map(|credits| extras::credits(language, credits, cx))
         .into_iter()
         .chain(api_org.map(|org| extras::api_org(language, org, clock, cx)))
-        .map(side_by_side)
         .collect();
     if panels.is_empty() {
         return vec![nothing(language, Text::NoCredits, cx)];
     }
-    vec![div().flex().flex_wrap().gap_2().children(panels).into_any_element()]
+    vec![side_by_side(panels, PANEL_BASIS)]
 }
 
 fn resets(figures: Figures, cx: &App) -> Vec<AnyElement> {
@@ -82,11 +84,6 @@ fn activity(figures: Figures, cx: &App) -> Vec<AnyElement> {
         return vec![nothing(language, Text::NoActivity, cx)];
     }
     vec![extras::breakdown(language, &report.shares, cx)]
-}
-
-/// A panel that shares its row, as wide as the room allows.
-fn side_by_side(panel: AnyElement) -> AnyElement {
-    div().flex_grow(1.).flex_basis(px(PANEL_BASIS)).min_w_0().child(panel).into_any_element()
 }
 
 fn nothing(language: Language, text: Text, cx: &App) -> AnyElement {

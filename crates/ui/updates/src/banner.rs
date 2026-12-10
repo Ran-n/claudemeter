@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.703535
-+ Revised: 	2026/12/09 17:10:30.703535
++ Revised: 	2026/12/10 08:01:57.432532
 */
 
 //! The bar over the content for an offer, a download, an installed update or an update problem.
@@ -10,7 +10,7 @@ use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::{ActiveTheme, IconName, Sizable};
 use gpui_kit::{AnyElement, App, Entity, IntoElement, ParentElement, SharedString, Styled, div};
 use settings::Language;
-use ui::{Text, tr, tr_with};
+use ui::{Text, format_decimal, tr, tr_with};
 use update::{Progress, Status};
 
 use crate::words::problem_line;
@@ -88,7 +88,7 @@ fn downloading(language: Language, version: &semver::Version, progress: Option<P
     let version = version.to_string();
     match progress {
         Some(Progress::Bytes(bytes)) => {
-            let mib = format!("{:.1}", bytes as f64 / (1024. * 1024.));
+            let mib = format_decimal(language, bytes as f64 / (1024. * 1024.));
             tr_with(language, Text::UpdateDownloadingSize, &[&version, &mib])
         }
         Some(Progress::Percent(percent)) => {
@@ -125,6 +125,7 @@ fn close_offer(updater: &Entity<Updater>, language: Language, version: &semver::
         .ghost()
         .icon(IconName::Close)
         .tooltip(tr(language, Text::Dismiss))
+        .accessibility_label(tr(language, Text::Dismiss))
         .on_click(move |_, _, cx| updater.update(cx, |u, cx| u.dismiss_offer(version.clone(), cx)))
         .into_any_element()
 }
@@ -136,6 +137,7 @@ fn close_problem(updater: &Entity<Updater>, language: Language) -> AnyElement {
         .ghost()
         .icon(IconName::Close)
         .tooltip(tr(language, Text::Dismiss))
+        .accessibility_label(tr(language, Text::Dismiss))
         .on_click(move |_, _, cx| updater.update(cx, |u, cx| u.dismiss_problem(cx)))
         .into_any_element()
 }

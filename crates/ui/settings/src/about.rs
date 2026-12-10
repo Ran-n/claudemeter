@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.074489
-+ Revised: 	2026/12/09 22:47:57.373059
++ Revised: 	2026/12/10 08:01:56.749309
 */
 
 //! Who made the app, its version, license and links.
@@ -48,11 +48,23 @@ pub fn render(language: Language, build: update::Build, window: &mut Window, cx:
         .child(div().text_color(muted).child(updates_ui::build_label(language, build)))
         .child(tr_with(language, Text::Author, &[AUTHOR]))
         .child(publisher(language, window, cx))
-        .child(tr_with(language, Text::License, &[LICENSE_NAME]))
+        .child(license(language))
         .child(div().text_xs().text_color(muted).child(tr(language, Text::ThirdParty)))
         .child(div().text_xs().text_color(muted).child(tr(language, Text::UnofficialNote)))
         .child(div().text_xs().text_color(muted).child(tr(language, Text::NotAffiliated)))
         .child(links(language))
+        .into_any_element()
+}
+
+/// The licence's name, a link to its text in the source.
+fn license(language: Language) -> AnyElement {
+    let url = format!("{REPOSITORY}/blob/main/LICENSE");
+    div()
+        .flex()
+        .items_center()
+        .gap_1()
+        .child(tr(language, Text::License))
+        .child(Button::new("license").link().label(LICENSE_NAME).on_click(move |_, _, cx| cx.open_url(&url)))
         .into_any_element()
 }
 
@@ -74,6 +86,7 @@ fn links(language: Language) -> AnyElement {
     let links = [
         ("source", Text::SourceCode, REPOSITORY.to_owned()),
         ("changelog", Text::Changelog, format!("{REPOSITORY}/blob/main/CHANGELOG.md")),
+        ("releases", Text::Releases, format!("{REPOSITORY}/releases")),
         ("issues", Text::ReportProblem, format!("{REPOSITORY}/issues")),
     ];
     div()

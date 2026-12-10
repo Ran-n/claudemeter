@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.399433
-+ Revised: 	2026/12/09 17:10:27.399433
++ Revised: 	2026/12/10 08:01:55.186410
 */
 
 //! A small HTTP client for callers that need headers, size caps, streaming and named failures.
@@ -30,8 +30,6 @@ pub enum HttpError {
     Tls,
     #[error("the server answered {0}")]
     Status(u16),
-    #[error("the client could not be built: {0}")]
-    Setup(String),
 }
 
 impl HttpError {
@@ -90,7 +88,10 @@ const MAX_REDIRECTS: u32 = 10;
 
 impl UreqHttp {
     pub fn new(options: &HttpOptions) -> Self {
+        // ureq 3 reads HTTPS_PROXY / ALL_PROXY from the environment by default; claudemeter
+        // connects directly, so the proxy is switched off explicitly (`None`).
         let config = Agent::config_builder()
+            .proxy(None)
             .user_agent(options.user_agent.as_str())
             .timeout_connect(Some(options.connect_timeout))
             .timeout_global(options.total_timeout)

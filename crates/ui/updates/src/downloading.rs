@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.796531
-+ Revised: 	2026/12/09 17:10:30.796531
++ Revised: 	2026/12/10 08:01:57.569177
 */
 
 //! "Update and restart": the verified download and the swap on their own thread, then the restart.
@@ -97,6 +97,11 @@ impl Updater {
 
     fn fail(&mut self, offer: &Offer, failure: Failure, cx: &mut Context<Self>) {
         let (version, page) = (offer.release.version.clone(), offer.release.page.clone());
+        // The banner shows a translated sentence; the raw system text goes to the log only.
+        match &failure {
+            Failure::Download(error) => tracing::warn!(target: LOG, %error, "download failed"),
+            Failure::Install(error) => tracing::warn!(target: LOG, %error, "install failed"),
+        }
         self.problem = match failure {
             Failure::Download(DownloadError::Cancelled) | Failure::Install(InstallError::Cancelled) => None,
             Failure::Download(error) => Some(Problem::Download { version, page, error }),
@@ -105,11 +110,13 @@ impl Updater {
         cx.notify();
     }
 
-    /// Stops the download; its thread deletes the file.
+    /// Stops the download; its thread deletes the file. The automatic check that came due during
+    /// the download is armed again, so it runs now that the phase is idle.
     pub fn cancel_download(&mut self, cx: &mut Context<Self>) {
         self.cancel.store(true, Ordering::SeqCst);
         if matches!(self.phase, Phase::Downloading { .. }) {
             self.phase = Phase::Idle;
+            self.schedule(cx);
         }
         cx.notify();
     }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.157580
-+ Revised: 	2026/12/09 23:10:24.211327
++ Revised: 	2026/12/10 08:01:52.680741
 */
 
 //! What the driver reports: the app's state, the theme's colour tokens and the window's size.
@@ -26,6 +26,11 @@ pub fn of(driver: &Driver, cx: &mut App) -> Result<Value, String> {
             .map_err(|error| error.to_string())?,
         None => Value::Null,
     };
+    let tray_area = driver
+        .window
+        .read(cx)
+        .tray_area()
+        .map(|area| json!({ "x": area.x, "y": area.y, "width": area.width, "height": area.height }));
     let colors = colors(cx);
     let session = driver.session.read(cx);
     let updater = driver.updater.read(cx);
@@ -36,6 +41,7 @@ pub fn of(driver: &Driver, cx: &mut App) -> Result<Value, String> {
         "notice": session.notice().map(|notice| format!("{notice:?}")),
         "meter": meter_state(session.meter()),
         "has_tray": session.has_tray(),
+        "tray_area": tray_area,
         "update": update_state(updater),
         "colors": colors,
         "window": window,

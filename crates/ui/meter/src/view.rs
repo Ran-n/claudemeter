@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.490448
-+ Revised: 	2026/12/09 22:47:56.868957
++ Revised: 	2026/12/10 08:01:56.389599
 */
 
 //! The usage tabs' entity: observes the session, and redraws every half minute so the countdowns
@@ -13,12 +13,13 @@ use gpui_kit::component::ActiveTheme;
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::{Disableable, IconName, Sizable};
 use gpui_kit::{
-    AnyElement, Context, Entity, InteractiveElement, IntoElement, ParentElement, Render, StatefulInteractiveElement,
-    Styled, Subscription, Task, Window, div,
+    AnyElement, App, Context, Entity, InteractiveElement, IntoElement, ParentElement, Render,
+    StatefulInteractiveElement, Styled, Subscription, Task, Window, div,
 };
 use session::Session;
 use settings::{Language, Page};
 use ui::{Text, empty_state, format_clock, tr, tr_with};
+use usage::UsageError;
 
 use crate::tabs::{self, Figures};
 use crate::words;
@@ -26,6 +27,7 @@ use crate::words;
 /// How often the countdowns are redrawn; they show minutes, so this is plenty.
 const TICK: Duration = Duration::from_secs(30);
 
+/// The usage tabs' screen: the figures, the problem in place of them, and the refresh footer.
 pub struct MeterView {
     session: Entity<Session>,
     _tick: Task<()>,
@@ -70,28 +72,15 @@ impl MeterView {
             .into_any_element()
     }
 
-    fn problem(&self, language: Language, cx: &mut Context<Self>) -> Option<AnyElement> {
+    /// The usage problem (with the time of the figures kept) and the account problem, each in place.
+    fn problems(&self, language: Language, cx: &mut Context<Self>) -> Vec<AnyElement> {
         let session = self.session.read(cx);
         let meter = session.meter();
-        let problem = meter.problem.as_ref()?;
         let older =
             meter.updated_at.map(|at| tr_with(language, Text::ShowingOlder, &[&format_clock(session.local(at))]));
-        Some(
-            div()
-                .id("usage-problem")
-                .flex()
-                .flex_col()
-                .gap_1()
-                .p_2()
-                .rounded_md()
-                .border_1()
-                .border_color(cx.theme().danger)
-                .text_xs()
-                .text_color(cx.theme().danger)
-                .child(words::problem_text(language, problem))
-                .children(older)
-                .into_any_element(),
-        )
+        let usage = meter.problem.as_ref().map(|problem| problem_block(language, problem, older, cx));
+        let account = meter.account_problem.as_ref().map(|problem| problem_block(language, problem, None, cx));
+        usage.into_iter().chain(account).collect()
     }
 
     fn figures(&self, language: Language, page: Page, cx: &mut Context<Self>) -> Vec<AnyElement> {
@@ -103,6 +92,23 @@ impl MeterView {
     }
 }
 
+/// A bordered box in the danger colour saying what went wrong, and when the shown figures are from.
+fn problem_block(language: Language, problem: &UsageError, older: Option<String>, cx: &App) -> AnyElement {
+    div()
+        .flex()
+        .flex_col()
+        .gap_1()
+        .p_2()
+        .rounded_md()
+        .border_1()
+        .border_color(cx.theme().danger)
+        .text_xs()
+        .text_color(cx.theme().danger)
+        .child(words::problem_text(language, problem))
+        .children(older)
+        .into_any_element()
+}
+
 impl Render for MeterView {
     fn render(&mut self, _: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let session = self.session.read(cx);
@@ -111,10 +117,10 @@ impl Render for MeterView {
         let page = session.settings().shown_page();
         let is_empty = meter.report.is_none() && meter.problem.is_none();
         let waiting = is_empty.then(|| empty_state(tr(language, Text::WaitingForFirst), cx).into_any_element());
-        let problem = self.problem(language, cx);
+        let problems = self.problems(language, cx);
         let figures = self.figures(language, page, cx);
         let footer = self.footer(language, cx);
-        let figures = div().flex().flex_col().gap_2().p_2().children(problem).children(waiting).children(figures);
+        let figures = div().flex().flex_col().gap_2().p_2().children(problems).children(waiting).children(figures);
         // The footer stays in sight below the scrolling figures.
         div()
             .size_full()

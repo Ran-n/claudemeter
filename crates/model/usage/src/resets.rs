@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:47:12.040032
-+ Revised: 	2026/12/09 17:54:25.102656
++ Revised: 	2026/12/10 08:01:54.681225
 */
 
 //! Limit resets the plan grants (`cedar_ember` in the usage answer): each wipes the usage of some
@@ -28,9 +28,10 @@ impl ResetGrant {
     }
 }
 
-/// Every reset still usable across the grants.
+/// Every reset still usable across the grants. Saturates rather than overflowing: the service
+/// counts are untrusted input, and a display total must never panic or wrap.
 pub fn resets_left(grants: &[ResetGrant]) -> u32 {
-    grants.iter().map(|grant| grant.left).sum()
+    grants.iter().fold(0u32, |sum, grant| sum.saturating_add(grant.left))
 }
 
 #[cfg(test)]
@@ -39,6 +40,12 @@ mod tests {
 
     fn grant(left: u32) -> ResetGrant {
         ResetGrant { label: "Reset".to_owned(), left, total: 1, ends_at: None, usable_now: left > 0 }
+    }
+
+    #[test]
+    fn two_grants_at_the_maximum_saturate_instead_of_overflowing() {
+        let grants = [grant(u32::MAX), grant(u32::MAX)];
+        assert_eq!(resets_left(&grants), u32::MAX);
     }
 
     #[test]

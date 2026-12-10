@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.888665
-+ Revised: 	2026/12/09 17:10:30.888665
++ Revised: 	2026/12/10 08:01:57.633981
 */
 
 //! The updater's state in the window: the last status, the download, and what the banner shows.
@@ -60,6 +60,8 @@ pub struct QuitPlan {
 /// How long quitting waits for a cancelled download to stop.
 pub const QUIT_WAIT: Duration = Duration::from_secs(5);
 
+/// The updater's entity in the window: keeps the last status, the running download and the
+/// timers, and tells the banner and Settings what to show.
 pub struct Updater {
     pub(crate) services: UpdateServices,
     pub(crate) session: Entity<Session>,
@@ -78,6 +80,9 @@ pub struct Updater {
     pub(crate) cancel: Arc<AtomicBool>,
     pub(crate) download_thread: Option<JoinHandle<()>>,
     pub(crate) timer: Option<Task<()>>,
+    /// The check's forwarding task; its own slot, so a download never orphans it (or the reverse).
+    pub(crate) check_work: Option<Task<()>>,
+    /// The download's forwarding task.
     pub(crate) work: Option<Task<()>>,
     _subscriptions: Vec<Subscription>,
 }
@@ -100,6 +105,7 @@ impl Updater {
             cancel: Arc::new(AtomicBool::new(false)),
             download_thread: None,
             timer: None,
+            check_work: None,
             work: None,
             _subscriptions: vec![cx.observe(&session, |_, _, cx| cx.notify())],
         };
@@ -107,32 +113,34 @@ impl Updater {
         updater
     }
 
+    /// The result of the last check that finished, or `None` before any.
     pub fn status(&self) -> Option<&Status> {
         self.status.as_ref()
     }
 
+    /// Where the update stands: idle, downloading, or installed and waiting for the restart.
     pub fn phase(&self) -> &Phase {
         &self.phase
     }
 
+    /// The failure the banner shows until dismissed, if any.
     pub fn problem(&self) -> Option<&Problem> {
         self.problem.as_ref()
     }
 
+    /// Whether a check of the sources is under way right now.
     pub fn is_checking(&self) -> bool {
         self.checking
     }
 
+    /// A copy built from source has no release to compare with, so it never checks or installs.
     pub fn is_source_build(&self) -> bool {
         self.services.build == update::Build::Source
     }
 
+    /// How this copy was built: a release for a target, or from source.
     pub fn build(&self) -> update::Build {
         self.services.build
-    }
-
-    pub fn current_version(&self) -> &Version {
-        &self.services.current
     }
 
     pub(crate) fn is_dismissed(&self, version: &Version) -> bool {
@@ -167,7 +175,7 @@ impl QuitPlan {
             std::thread::sleep(Duration::from_millis(20));
         }
         if !handle.is_finished() {
-            tracing::warn!(target: "claudemeter::update", "the download didn't stop within 5 s of quitting");
+            tracing::warn!(target: "claudemeter::update", "the download didn't stop within {} s of quitting", QUIT_WAIT.as_secs());
         }
     }
 }

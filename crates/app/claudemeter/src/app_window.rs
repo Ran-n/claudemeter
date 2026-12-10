@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.954707
-+ Revised: 	2026/12/09 17:10:23.954707
++ Revised: 	2026/12/10 08:01:52.455634
 */
 
 //! The window's life: opened, hidden to the tray and brought back. Hiding closes the window and
@@ -63,9 +63,14 @@ impl AppWindow {
         self.window.is_none()
     }
 
+    /// Where the tray icon is on the screen, when there is one and the system says.
+    pub fn tray_area(&self) -> Option<tray::TrayArea> {
+        self.tray.as_ref().and_then(tray::Tray::area)
+    }
+
     /// Shows the tray icon; without one the window is never hidden.
     pub fn start_tray(&mut self, on_event: OnEvent, cx: &mut Context<Self>) {
-        if !self.is_driven {
+        if !self.is_driven || driver::keeps_tray() {
             match app_tray::start(self.language, on_event) {
                 Ok(tray) => self.tray = Some(tray),
                 Err(error) => tracing::warn!(target: LOG, %error, "no tray: the window is never hidden"),

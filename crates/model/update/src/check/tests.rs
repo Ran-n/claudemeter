@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.233691
-+ Revised: 	2026/12/09 17:10:25.233691
++ Revised: 	2026/12/10 08:01:53.513957
 */
 
 use super::*;
-use crate::target::Target;
+use crate::target::{Form, Target, asset_name, checksum_name, signature_name};
 
 pub(super) const TARGET: Target = Target::WindowsX86_64;
 

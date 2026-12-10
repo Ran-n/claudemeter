@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.203378
-+ Revised: 	2026/12/09 17:10:24.203378
++ Revised: 	2026/12/10 08:01:52.614245
 */
 
 //! The rendered UI test driver: debug builds started with `CLAUDEMETER_UI_TEST=1` read one JSON
@@ -41,6 +41,12 @@ pub fn is_active() -> bool {
 /// Whether the test window may be seen (`CLAUDEMETER_SHOW_TEST_WINDOW=1`), for watching a run.
 pub fn shows_window() -> bool {
     std::env::var_os("CLAUDEMETER_SHOW_TEST_WINDOW").is_some_and(|value| value == "1")
+}
+
+/// Whether the driven app shows its real tray icon (`CLAUDEMETER_UI_TEST_TRAY=1`), for the
+/// real-input tests that click it. Otherwise the tray's events come as driver commands.
+pub fn keeps_tray() -> bool {
+    std::env::var_os("CLAUDEMETER_UI_TEST_TRAY").is_some_and(|value| value == "1")
 }
 
 pub struct Driver {

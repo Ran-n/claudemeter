@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.350365
-+ Revised: 	2026/12/09 17:10:27.350365
++ Revised: 	2026/12/10 08:01:55.253191
 */
 
 use std::io::{Read, Write};
@@ -89,6 +89,12 @@ fn streams_with_the_declared_length() {
     let mut text = String::new();
     body.reader.read_to_string(&mut text).unwrap();
     assert_eq!(text, "hello");
+}
+
+#[test]
+fn the_client_ignores_proxy_variables() {
+    // Config inspection: ureq would otherwise pick up HTTPS_PROXY / ALL_PROXY from the environment.
+    assert!(plain_client().agent.config().proxy().is_none());
 }
 
 #[test]

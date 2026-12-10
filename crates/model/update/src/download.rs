@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.558026
-+ Revised: 	2026/12/09 17:10:25.558026
++ Revised: 	2026/12/10 08:01:53.752918
 */
 
 //! The verified download: the signed statement is checked before one byte of the program is
@@ -16,7 +16,7 @@ use tempfile::NamedTempFile;
 use thiserror::Error;
 
 use crate::check::Offer;
-use crate::signature::hashes::parse_checksum_line;
+use crate::signature::hashes::{CHUNK_SIZE, parse_checksum_line};
 use crate::signature::minisign::{MinisignSignature, accept_file, accept_statement, parse, statement};
 use crate::signature::{PublicKey, SignatureError};
 use crate::source::SMALL_FILE_LIMIT;
@@ -43,7 +43,7 @@ impl Default for Limits {
             max_bytes: 200 * 1024 * 1024,
             stall: Duration::from_secs(60),
             total: Duration::from_secs(30 * 60),
-            chunk: 64 * 1024,
+            chunk: CHUNK_SIZE,
         }
     }
 }

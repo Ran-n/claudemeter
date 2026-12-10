@@ -1,7 +1,7 @@
 ; ------------------------------------------------------------------------------
 ;+ Authors: 	Ran# <ran.hash@proton.me>
 ;+ Created: 	2026/12/09 17:10:31.784538
-;+ Revised: 	2026/12/09 17:10:31.784538
+;+ Revised: 	2026/12/10 08:01:58.281031
 ; ------------------------------------------------------------------------------
 
 ; claudemeter installer: per user, no elevation, into %LOCALAPPDATA%\Programs\claudemeter, so the
@@ -14,6 +14,12 @@
 #ifndef SourceExe
   #error SourceExe must be passed: /DSourceExe=path\to\claudemeter.exe
 #endif
+; Windows' file version takes only numbers: X.Y.Z without a pre-release suffix.
+#ifndef NumericVersion
+  #define NumericVersion AppVersion
+#endif
+; Must equal RUNNING_MUTEX in crates/platform/desktop/src/running_mark.rs.
+#define RunningMutex "claudemeter-running"
 #ifndef OutputDir
   #define OutputDir "..\..\dist"
 #endif
@@ -31,7 +37,6 @@ AppPublisherURL=https://github.com/Ran-n/claudemeter
 AppSupportURL=https://github.com/Ran-n/claudemeter/issues
 AppUpdatesURL=https://github.com/Ran-n/claudemeter/releases
 DefaultDirName={localappdata}\Programs\claudemeter
-DefaultGroupName=claudemeter
 DisableProgramGroupPage=yes
 DisableDirPage=auto
 PrivilegesRequired=lowest
@@ -47,9 +52,10 @@ LicenseFile=..\..\LICENSE
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern
+; Setup closes a running copy itself (Restart Manager, forced: the tray app has no window to ask).
 CloseApplications=force
 RestartApplications=no
-VersionInfoVersion={#AppVersion}
+VersionInfoVersion={#NumericVersion}
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
@@ -74,3 +80,23 @@ Filename: "{app}\claudemeter.exe"; Description: "{cm:LaunchProgram,claudemeter}"
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "claudemeter"; ValueType: none; Flags: dontcreatekey uninsdeletevalue
 
 ; Uninstalling removes only what was installed, and the start-at-logon entry: settings and logs stay in the user's data folder.
+
+[CustomMessages]
+english.StillRunning=claudemeter is running. Quit it from its tray icon (Quit), then click OK to go on, or Cancel to stop.
+spanish.StillRunning=claudemeter está en marcha. Ciérralo desde su icono de la bandeja (Salir) y pulsa Aceptar para seguir, o Cancelar para parar.
+
+[Code]
+// Uninstall can't remove a running program, and Restart Manager only helps Setup: ask the user
+// to quit first. A silent uninstall stops (exit code 1) rather than leave half the files behind.
+function InitializeUninstall(): Boolean;
+begin
+  Result := True;
+  while CheckForMutexes('{#RunningMutex}') do
+  begin
+    if SuppressibleMsgBox(CustomMessage('StillRunning'), mbError, MB_OKCANCEL, IDCANCEL) = IDCANCEL then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
+end;

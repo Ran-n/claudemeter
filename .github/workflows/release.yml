@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:37.859616
-#+ Revised: 	2026/12/09 17:10:37.859616
+#+ Revised: 	2026/12/10 08:01:52.075980
 # ------------------------------------------------------------------------------
 
 # On a pushed tag vX.Y.Z: build the Windows portable program and installer, checksum and
@@ -19,6 +19,7 @@ permissions:
 env:
   CARGO_TERM_COLOR: always
   B3SUM_VERSION: "1.8.7"
+  INNO_SETUP_VERSION: "6.7.1"
 
 jobs:
   verify:
@@ -26,7 +27,7 @@ jobs:
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
       - id: version
@@ -39,9 +40,16 @@ jobs:
             exit 1
           fi
           echo "version=$manifest" >> "$GITHUB_OUTPUT"
+      - name: The changelog has a section for it
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          grep -q "^## \[$version\]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no section for $version"; exit 1; }
+
+  checks:
+    uses: ./.github/workflows/ci.yml
 
   build:
-    needs: verify
+    needs: [verify, checks]
     permissions:
       contents: read
       id-token: write
@@ -61,16 +69,14 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: ${{ matrix.rust_target }}
+      # rustup on the runner installs the toolchain rust-toolchain.toml pins.
       - name: Inno Setup
         if: matrix.target == 'windows-x86_64'
         shell: pwsh
-        run: choco install innosetup --no-progress -y
+        run: choco install innosetup --version $env:INNO_SETUP_VERSION --no-progress -y
       - name: Build
         run: cargo build --release --locked --target ${{ matrix.rust_target }} -p claudemeter -p claudemeter-asset-name
       - name: Portable
@@ -97,10 +103,10 @@ jobs:
           cd dist
           for file in *; do b3sum "$file" > "$file.b3"; done
           for file in *.b3; do b3sum --check "$file"; done
-      - uses: actions/attest-build-provenance@v2
+      - uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
         with:
           subject-path: dist/*
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: dist-${{ matrix.target }}
           path: dist/*
@@ -112,10 +118,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           persist-credentials: false
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           path: dist
           merge-multiple: true

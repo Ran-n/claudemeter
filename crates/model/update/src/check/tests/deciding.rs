@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.189001
-+ Revised: 	2026/12/09 17:10:25.189001
++ Revised: 	2026/12/10 08:01:53.672919
 */
 
 use proptest::prelude::*;
@@ -143,4 +143,28 @@ fn both_down_reports_both_reasons_in_order() {
             ("GitLab".to_owned(), ReleaseError::Http(network::HttpError::Timeout)),
         ])
     );
+}
+
+#[test]
+fn a_newer_release_without_files_does_not_hide_an_older_installable_one() {
+    let answers = vec![
+        ("GitHub".to_owned(), Ok(release("1.2.0", "gh", &["portable.exe"]))),
+        ("GitLab".to_owned(), Ok(release("1.1.0", "gl", &[]))),
+    ];
+    let Status::Available(offer) = decide(Build::Release(TARGET), &version("1.0.0"), None, answers) else {
+        panic!("the older complete release should be offered")
+    };
+    assert_eq!(offer.release.version, version("1.1.0"));
+}
+
+#[test]
+fn a_stable_release_is_offered_past_a_newer_pre_release_on_another_forge() {
+    let answers = vec![
+        ("GitHub".to_owned(), Ok(release("1.1.0-rc.1", "gh", &[]))),
+        ("GitLab".to_owned(), Ok(release("1.0.5", "gl", &[]))),
+    ];
+    let Status::Available(offer) = decide(Build::Release(TARGET), &version("1.0.0"), None, answers) else {
+        panic!("the stable release should be offered")
+    };
+    assert_eq!(offer.release.version, version("1.0.5"));
 }

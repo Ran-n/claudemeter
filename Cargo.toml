@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:39.674866
-#+ Revised: 	2026/12/09 17:10:39.674866
+#+ Revised: 	2026/12/10 08:01:52.231285
 # ------------------------------------------------------------------------------
 
 [workspace]
@@ -52,7 +52,7 @@ sys-locale = "0.3"
 proptest = "1"
 tempfile = "3"
 semver = "1"
-ed25519-dalek = "2"
+ed25519-dalek = "3"
 blake3 = "1"
 blake2 = "0.10"
 base64 = "0.22"
@@ -69,6 +69,8 @@ windows-sys = { version = "0.59", features = [
     "Win32_System_JobObjects",
     "Win32_System_LibraryLoader",
     "Win32_System_Threading",
+    "Win32_UI_HiDpi",
+    "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
 ] }
 png = "0.17"

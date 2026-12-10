@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.825723
-+ Revised: 	2026/12/09 17:10:27.825723
++ Revised: 	2026/12/10 08:01:55.473146
 */
 
 //! The tray icon: a click opens the window, its menu opens, runs the app's main background action,
@@ -29,6 +29,15 @@ pub struct TrayLabels {
     pub open: String,
     pub action: String,
     pub quit: String,
+}
+
+/// Where the icon sits on the screen, in physical pixels.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TrayArea {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

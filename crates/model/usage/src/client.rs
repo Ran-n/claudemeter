@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.360282
-+ Revised: 	2026/12/09 23:23:53.127640
++ Revised: 	2026/12/10 08:01:54.344555
 */
 
 //! The usage service as Claude Code's `/usage` asks it, with Claude Code's own sign-in.
@@ -50,9 +50,9 @@ impl AnthropicUsage {
         match self.get_once(path, &self.current_sign_in()?) {
             Err(HttpError::Status(401 | 403)) => {
                 tracing::info!(target: "claudemeter::usage", "sign-in refused; reading it again");
-                self.get_once(path, &self.current_sign_in()?).map_err(refusal_means_expired)
+                self.get_once(path, &self.current_sign_in()?).map_err(usage_error_from_http)
             }
-            answer => answer.map_err(refusal_means_expired),
+            answer => answer.map_err(usage_error_from_http),
         }
     }
 
@@ -70,10 +70,15 @@ impl AnthropicUsage {
     /// The sign-in from the file; an expired one isn't sent at all.
     fn current_sign_in(&self) -> Result<SignIn, UsageError> {
         let sign_in = self.sign_in.read().map_err(|error| {
-            tracing::warn!(target: "claudemeter::usage", %error, "no usable sign-in");
+            // A missing file's message carries its full path (the user's name), so it isn't logged.
+            let reason = match &error {
+                SignInError::Missing(_) => "the sign-in file isn't there".to_owned(),
+                other => other.to_string(),
+            };
+            tracing::warn!(target: "claudemeter::usage", %reason, "no usable sign-in");
             match error {
                 SignInError::Missing(_) | SignInError::NoToken => UsageError::SignedOut,
-                SignInError::Unreadable(detail) => UsageError::Unreadable(detail),
+                SignInError::Unreadable(detail) => UsageError::SignInUnreadable(detail),
             }
         })?;
         if sign_in.has_expired(chrono::Utc::now()) {
@@ -89,7 +94,9 @@ pub fn claude_code_user_agent(version: &str) -> String {
     format!("claude-cli/{version} (external, cli)")
 }
 
-fn refusal_means_expired(error: HttpError) -> UsageError {
+/// The user-facing reason for a failed request: a refused sign-in, a rate limit, or the service
+/// being unreachable.
+fn usage_error_from_http(error: HttpError) -> UsageError {
     match error {
         HttpError::Status(401 | 403) => UsageError::SignInExpired,
         HttpError::Status(429) => UsageError::RateLimited,

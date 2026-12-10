@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.478081
-+ Revised: 	2026/12/09 18:03:37.508451
++ Revised: 	2026/12/10 08:01:57.977935
 -->
 
 # claudemeter design decisions
@@ -67,3 +67,24 @@ The kit's stock grey theme made claudemeter look like every other kit app. `asse
 ## D12. A wide, low window in tabs
 
 The first layout was one tall column (380 × 640) that scrolled. The user asked for less space per screen and for the width to be used, so the window is 560 × 340 (at least 460 × 300) and split into tabs: Usage, Credits, Resets and Activity in the header, and Settings behind a gear with its own tabs (General, Appearance, Updates, About; About stays inside Settings, as every app's About does). Every limit is the same gauge, side by side, with a short name under it (*Session*, *Week*, *Fable week*), so the weekly limits look like the session; a limit with no reset time yet says *Starts when used* rather than leaving its line out. Side-by-side panels have a basis width and wrap under each other when the window is narrow. `Page` keeps the names older versions saved (`meter`, `settings`), Activity falls back to Usage while the breakdown is turned off (`Settings::shown_page`), and a saved window narrower than the new minimum, from the tall layout, reopens at the new default size where it was. The plan shows its name large in the app's green with the multiple under it (*Max*, *5× usage*), not a badge. Each gauge's tile takes an equal share of the row, so the gauges sit evenly whatever the length of the text under them; a rendered test measures the capture (each figure's ink centred on its arc as drawn, equal gaps, the row centred in the window). A saved window records the layout it was sized for (`WindowPlacement::layout`); one from an older layout reopens at the default size, since the tall column's height is wasted space in this one. The organisation is left out when it is only the default one named after the person (*ada@example.com's Organization*).
+
+## D13. Unsafe code only in `platform/desktop`
+
+The workspace forbids `unsafe`. `platform/desktop` relaxes that to `deny`, so each Win32 call it needs (attaching to the parent console, window stacking and cloaking, the installer's running mark, and, behind the `test-window` feature, capturing another window and the real-input tests' mouse and keyboard) carries its own `#[expect(unsafe_code, reason = …)]` and a `SAFETY` note. No other crate may use `unsafe`. Rejected: a crate per call (shallow crates for a line each).
+
+## D14. Dependencies the layer rule doesn't list
+
+- `tools/ui-tests` → `platform/desktop` (feature `test-window`): the rendered and real-input tests capture, click and move the real app's window, which is operating-system access. Test tools aren't shipped, and the feature keeps that code out of the app.
+- `ui/settings` → `ui/updates`: Settings › Updates shows the updater's own section and status line, the same component the banner uses. Moving it to `ui/shared` would pull the updater's model into the crate every screen depends on.
+- The rendered UI tests live in `tools/ui-tests`, not `app/claudemeter/tests`: they need their own binaries (`harness = false`), their baselines and helpers, and a dependency (`test-window`) the app must never have.
+
+## D15. Installed copies update by swapping the program
+
+An in-app update replaces `claudemeter.exe` in place for a portable copy and an installed one alike; it never runs the new installer. The next start brings the installed-app record up to the new version (`update::registration`). So a change to the installer itself (shortcuts, registry, files besides the program) reaches only people who run the new installer; any such change must also be made by the app at start, or it doesn't reach users who updated in-app. Chosen because the per-user install needs no administrator rights and the swap is one verified step; rejected: running the installer silently (a second program to trust, and a window that flashes).
+
+The installer closes a running copy itself (`CloseApplications=force`: the tray app has no window to ask). The uninstaller can't, so it checks the app's running mark (the `claudemeter-running` mutex, `desktop::RunningMark`) and asks the user to quit from the tray first; a silent uninstall stops with an error instead of leaving half the files.
+
+## D16. The single-instance port file
+
+A running copy listens on a loopback port and writes it to a file, so a second launch can ask it to show its window. After a crash the file stays; the next start replaces it. Any local program that reads the file can only ask for the window to be shown, the one thing the listener does, so the file isn't protected further.
+

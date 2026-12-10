@@ -1,10 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.500084
-+ Revised: 	2026/12/09 17:10:26.500084
++ Revised: 	2026/12/10 08:01:54.491053
 */
 
 //! Extra-usage credits: money in the service's minor units (cents), never floating point until shown.
+
+/// The largest exponent an amount may carry. Real currencies use 0 to 3; 18 keeps every scale
+/// (`10^exponent`) well inside the integer range the amounts are computed in.
+pub const MAX_EXPONENT: u32 = 18;
 
 /// An amount in minor units: 1700 with exponent 2 is 17.00.
 #[derive(Debug, Clone, PartialEq, Eq)]

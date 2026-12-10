@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.625867
-+ Revised: 	2026/12/09 17:10:30.625867
++ Revised: 	2026/12/10 08:01:57.369492
 */
 
 //! Pictures drawn from SVG at the exact device-pixel size they are shown at, so they stay sharp.
@@ -32,6 +32,7 @@ struct Drawn {
 }
 
 impl VectorPicture {
+    /// A picture of `svg`; `name` only labels its log lines, it is not shown.
     pub const fn new(name: &'static str, svg: &'static [u8]) -> Self {
         Self { name, svg, drawn: Mutex::new(None) }
     }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.538208
-+ Revised: 	2026/12/09 23:10:24.436372
++ Revised: 	2026/12/10 08:01:56.452770
 */
 
 //! What each limit, plan and problem is called on screen.
@@ -54,6 +54,7 @@ pub fn plan_name(language: Language, plan: &Plan) -> (String, Option<String>) {
     (name, times)
 }
 
+/// What a usage problem says and what to do about it, in the language.
 pub fn problem_text(language: Language, problem: &UsageError) -> String {
     match problem {
         UsageError::SignedOut => tr(language, Text::ProblemSignedOut).to_owned(),
@@ -61,6 +62,7 @@ pub fn problem_text(language: Language, problem: &UsageError) -> String {
         UsageError::RateLimited => tr(language, Text::ProblemRateLimited).to_owned(),
         UsageError::Unreachable(detail) => tr_with(language, Text::ProblemUnreachable, &[detail]),
         UsageError::Unreadable(detail) => tr_with(language, Text::ProblemUnreadable, &[detail]),
+        UsageError::SignInUnreadable(detail) => tr_with(language, Text::ProblemSignInUnreadable, &[detail]),
     }
 }
 
@@ -176,7 +178,7 @@ mod tests {
             limits: vec![limit(LimitKind::Session, 24.7), limit(LimitKind::Weekly, 44.1)],
             ..UsageReport::default()
         };
-        assert_eq!(tray_summary(EN, Some(&report)), "claudemeter — Session 24.7 % · Week 44.1 %");
+        assert_eq!(tray_summary(EN, Some(&report)), "claudemeter — Session 24.7% · Week 44.1%");
         assert_eq!(tray_summary(EN, Some(&UsageReport::default())), "claudemeter — Session – · Week –");
         assert_eq!(tray_summary(EN, None), "claudemeter");
     }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.200658
-+ Revised: 	2026/12/09 17:10:29.200658
++ Revised: 	2026/12/10 08:01:55.968370
 */
 
 //! The updater as a person meets it: the banner, its buttons, refusals, cancel and quit.
@@ -23,12 +23,22 @@ pub fn cases() -> Vec<Case> {
     [flows::cases(), refusals::cases()].into_iter().flatten().collect()
 }
 
-/// The banner (accent bar for an offer or a download; danger bar for a problem), and its colours.
-fn find_banner(app: &mut TestApp, problem: bool) -> Result<(ui_tests::Image, Colors, Rect), String> {
+/// Which banner a test expects: the accent bar of an offer or a download, or the danger bar of a problem.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Bar {
+    Offer,
+    Problem,
+}
+
+/// The banner of kind `bar`, and its colours.
+fn find_banner(app: &mut TestApp, bar: Bar) -> Result<(ui_tests::Image, Colors, Rect), String> {
     let state = app.state()?;
     let colors = Colors::from_state(&state)?;
     let image = app.capture()?;
-    let color = if problem { colors.danger } else { colors.accent };
+    let color = match bar {
+        Bar::Offer => colors.accent,
+        Bar::Problem => colors.danger,
+    };
     let Some(bar) = banner(&image, &colors, color) else {
         let saved =
             std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../target/ui-test-output/no-banner.png");

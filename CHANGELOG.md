@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/09 18:03:36.439915
++ Revised: 	2026/12/10 08:01:52.157850
 -->
 
 # Changelog
@@ -14,25 +14,18 @@ All notable changes to claudemeter are recorded here. The format follows
 
 ### Added
 
-- The usage window, wide and low, in tabs: **Usage** has the signed-in account with the plan's
-  name set large and its multiple under it, and every limit (current session, the week across
-  all models, each model's weekly limit, and any limit the service adds later) as the same arc
-  gauge, the app icon's, side by side, with a countdown to its reset; **Credits** has the monthly
-  extra-usage credits and the linked API organisation; **Resets** the limit resets; **Activity**
-  where the week's usage went. The gauges are spread evenly, each figure centred in its arc.
-  Soft panels in the app's own light and dark palettes.
-- Settings behind a gear, in tabs: General, Appearance, Updates and About.
-- The limit resets your plan grants: how many are left, the date to use them by, and which are
-  used. Read-only: claudemeter never uses one.
-- The API organisation linked to your account, its prepaid credit balance, and when it was linked.
-- Reads Claude Code's own sign-in, read-only, and asks the same usage service as `/usage`, under
-  Claude Code's client name;
-  refreshes every 1 to 60 minutes (5 by default), waits longer when the service asks to slow
-  down, and keeps the last figures on screen with what went wrong when a refresh fails.
-- The tray: a tooltip with the session and week, **Open**, **Refresh now** and **Quit**; hide to
-  the tray, keep running in the tray when the window closes, start at logon, one copy at a time.
-- Keep the window above other windows.
-- Light, dark and system themes; English and Spanish.
-- The in-app updater: checks GitHub and GitLab, verifies the signature and checksum before
-  installing, and restarts into the new version.
-- Settings › About, and a portable program and a per-user installer for Windows.
+- Added the usage window, wide and low, with tabs for Usage, Credits, Resets and Activity, and Settings behind a gear
+- Added the signed-in account on the Usage tab, with the plan's name set large and its usage multiple under it
+- Added an arc gauge per limit (the session, the week, each model's week, and any limit the service adds later), side by side and evenly spread, each with a countdown to its reset
+- Added the monthly extra-usage credits and the linked API organisation, with its prepaid credit balance and link date, on the Credits tab
+- Added the limit resets your plan grants on the Resets tab: how many are left, the date to use them by, and which are used (claudemeter never uses one)
+- Added where the week's usage went on the Activity tab, which can be switched off
+- Added reading Claude Code's own sign-in, read-only, and asking the usage service `/usage` asks, under Claude Code's client name
+- Added refreshing every 1, 5, 15, 30 or 60 minutes (5 by default), waiting longer when the service asks to slow down, and keeping the last figures on screen with the reason when a refresh fails
+- Added the tray icon: a tooltip with the session and week, and **Open claudemeter**, **Refresh now** and **Quit**
+- Added hiding to the tray, running on in the tray when the window closes, starting at logon, and one running copy at a time
+- Added keeping the window above other windows
+- Added light, dark and system themes in the app's own palettes, and English and Spanish
+- Added the in-app updater: it checks GitHub and GitLab, verifies the signature and checksum before installing, and restarts into the new version
+- Added Settings with General, Appearance, Updates and About tabs
+- Added a portable program and a per-user installer for Windows
