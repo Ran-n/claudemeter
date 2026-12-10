@@ -1,7 +1,7 @@
 ; ------------------------------------------------------------------------------
 ;+ Authors: 	Ran# <ran.hash@proton.me>
 ;+ Created: 	2026/12/09 17:10:31.784538
-;+ Revised: 	2026/12/10 13:48:34.212284
+;+ Revised: 	2026/12/10 14:16:18.571233
 ; ------------------------------------------------------------------------------
 
 ; claudemeter installer: per user, no elevation, into %LOCALAPPDATA%\Programs\claudemeter, so the
@@ -78,8 +78,11 @@ Name: "{autodesktop}\claudemeter"; Filename: "{app}\claudemeter.exe"; Tasks: des
 Filename: "{app}\claudemeter.exe"; Description: "{cm:LaunchProgram,claudemeter}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
-; An update moves the old program aside and deletes it at the next restart; it may still be here.
+; What an update leaves beside the program (crates/platform/desktop/src/swap.rs): the old program
+; set aside until the next restart, and a staged copy or write test from an interrupted update.
 Type: files; Name: "{app}\claudemeter.exe.old"
+Type: files; Name: "{app}\claudemeter.exe.new"
+Type: files; Name: "{app}\claudemeter.exe.probe"
 
 ; Uninstalling removes only what was installed, and this copy's start-at-logon entry (see [Code]):
 ; settings and logs stay in the user's data folder.

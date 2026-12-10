@@ -1,15 +1,18 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:41.473873
-+ Revised: 	2026/12/10 13:48:33.919111
++ Revised: 	2026/12/10 14:16:18.454612
 */
 
 //! Starts the app's entities, opens the window, and closes everything cleanly on every way out.
 
+use std::path::PathBuf;
 use std::process::ExitCode;
+use std::sync::{Arc, OnceLock};
 
 use gpui_kit::{App, AppContext, Entity, QuitMode, WeakEntity};
 use session::{Notice, Session};
+use settings::Language;
 use single_instance::Listener;
 use ui::Text;
 use updates_ui::Updater;
@@ -19,7 +22,7 @@ use crate::app_window::AppWindow;
 use crate::cli::StartMode;
 use crate::instance::take_instance;
 use crate::logging::LogFile;
-use crate::start_error::tell_user;
+use crate::start_error::{tell_user, tell_user_in};
 use crate::updating::AutomaticChecks;
 use crate::{composition, driver, paths::AppPaths, updating};
 
@@ -49,8 +52,13 @@ pub fn run(paths: &AppPaths, start: StartMode, log_file: &LogFile) -> ExitCode {
     let checks = if driver::is_active() { AutomaticChecks::Never } else { AutomaticChecks::Allowed };
     let update_services = updating::services(paths, checks);
     updating::start_up_chores(&update_services);
-    let launch = Launch { wiring, update_services, listener, events, start };
+    let relaunch_failed = Arc::new(OnceLock::new());
+    let launch = Launch { wiring, update_services, listener, events, start, relaunch_failed: relaunch_failed.clone() };
     gpui_kit::application().with_assets(gpui_kit::assets::Assets).run(move |cx| launch.open(cx));
+    // Told only now: a dialog inside GPUI's quit would run a message loop while the app is busy.
+    if let Some(language) = relaunch_failed.get() {
+        tell_user_in(*language, Text::RelaunchFailed);
+    }
     ExitCode::SUCCESS
 }
 
@@ -61,6 +69,8 @@ struct Launch {
     listener: Option<Listener>,
     events: TrayEvents,
     start: StartMode,
+    /// Set, with the app's language, when the updated program couldn't be started on quit.
+    relaunch_failed: Arc<OnceLock<Language>>,
 }
 
 impl Launch {
@@ -77,6 +87,7 @@ impl Launch {
             updater: updater.clone(),
             window: window.clone(),
             listener: self.listener,
+            relaunch_failed: self.relaunch_failed,
         };
         // Done before returning: GPUI gives quit futures only a moment.
         cx.on_app_quit(move |cx| {
@@ -122,6 +133,7 @@ struct Quitting {
     updater: Entity<Updater>,
     window: Entity<AppWindow>,
     listener: Option<Listener>,
+    relaunch_failed: Arc<OnceLock<Language>>,
 }
 
 impl Quitting {
@@ -142,19 +154,24 @@ impl Quitting {
         // Before the relaunch: the new copy must find the lock free.
         drop(self.listener.take());
         tracing::info!(target: "claudemeter", "quitting: single-instance lock released");
-        match plan.relaunch {
-            // The test driver reports what would start instead of starting it.
-            Some(program) if driver::is_active() => {
-                println!("@@{}", serde_json::json!({ "relaunch": program }));
-            }
-            Some(program) => {
-                let start = if is_hidden { StartMode::Tray } else { StartMode::Window };
-                // This copy is closing: without a word the app would just be gone.
-                if !updating::relaunch(&program, start) {
-                    tell_user(Text::RelaunchFailed);
-                }
-            }
-            None => {}
+        let start = if is_hidden { StartMode::Tray } else { StartMode::Window };
+        self.relaunch(plan.relaunch, start, cx);
+    }
+
+    /// Starts the installed update; one that couldn't start is noted for `run` to tell once GPUI
+    /// has finished: this copy is closing, and without a word the app would just be gone.
+    fn relaunch(&self, program: Option<PathBuf>, start: StartMode, cx: &App) {
+        let Some(program) = program else { return };
+        // The test driver reports what would start instead of starting it.
+        if driver::is_active() {
+            println!("@@{}", serde_json::json!({ "relaunch": program }));
+            return;
+        }
+        if updating::relaunch(&program, start) {
+            return;
+        }
+        if self.relaunch_failed.set(self.session.read(cx).language()).is_err() {
+            tracing::debug!(target: "claudemeter", "a relaunch failure was already noted");
         }
     }
 }

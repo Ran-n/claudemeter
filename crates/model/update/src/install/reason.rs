@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:06.466993
-+ Revised: 	2026/12/10 13:48:34.036015
++ Revised: 	2026/12/10 14:16:18.536316
 */
 
 //! The administrator's note: one line in `<download>.reason`, written by the helper when it stops
@@ -70,8 +70,8 @@ pub struct Note {
     pub detail: String,
 }
 
-/// Writes the note beside the download. It never overwrites: an existing note is an error, so an
-/// unrelated file in the folder can't be replaced through this path.
+/// Writes the note beside the download, into a file created fresh: whatever stood at its name (a
+/// note left by an interrupted run, or a link) is removed first, never written through.
 pub fn write_note(download: &Path, reason: HelperReason, detail: &str) -> std::io::Result<()> {
     let path = sibling(download, NOTE_SUFFIX);
     // A note left by an interrupted run is taken away first; the new one is still created fresh,

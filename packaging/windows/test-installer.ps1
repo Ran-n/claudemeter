@@ -1,7 +1,7 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.888284
-+ Revised: 	2026/12/10 13:48:34.259793
++ Revised: 	2026/12/10 14:16:18.605144
 #>
 
 # Installs, reinstalls (also over a running copy) and uninstalls the Windows installer silently,
@@ -142,6 +142,8 @@ try {
     Stop-Installed $running
     Write-Output 'uninstall refused while running: ok'
 
+    # What an interrupted update can leave beside the program goes with the uninstall too.
+    foreach ($suffix in '.old', '.new', '.probe') { Set-Content -Path "$exePath$suffix" -Value 'left by an update' }
     # The entry the app writes when start at logon is switched on, for this installed copy.
     Set-ItemProperty -Path $runKey -Name 'claudemeter' -Value "`"$installDir\claudemeter.exe`" --minimized"
     $code = Invoke-Uninstall
@@ -161,6 +163,10 @@ try {
     Set-ItemProperty -Path $runKey -Name 'claudemeter' -Value '"D:\elsewhere\claudemeter.exe" --minimized'
     $code = Invoke-Uninstall
     Assert-That ($code -eq 0) "the uninstaller exited with $code"
+    # The work is done by a copy that runs on after it exits: wait for it before looking.
+    $deadline = (Get-Date).AddSeconds(20)
+    while ((Test-Path $installDir) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 250 }
+    Assert-That (-not (Test-Path $installDir)) "files were left in $installDir"
     $kept = (Get-ItemProperty $runKey).'claudemeter'
     Assert-That ($kept -eq '"D:\elsewhere\claudemeter.exe" --minimized') "a portable copy's start-at-logon entry was changed: $kept"
     Remove-ItemProperty -Path $runKey -Name 'claudemeter'
@@ -173,7 +179,11 @@ finally {
         Invoke-Uninstall | Out-Null
         Start-Sleep -Seconds 2
     }
+    # Your entry as it was: put back, or, if you had none, the test's own taken away.
     if ($null -ne $savedRun) { Set-ItemProperty -Path $runKey -Name 'claudemeter' -Value $savedRun }
+    elseif ((Get-ItemProperty $runKey).PSObject.Properties.Name -contains 'claudemeter') {
+        Remove-ItemProperty -Path $runKey -Name 'claudemeter'
+    }
     Remove-Scratch
 }
 Write-Output "installer test passed: $Installer"
