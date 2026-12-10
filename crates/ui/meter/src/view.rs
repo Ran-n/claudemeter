@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.490448
-+ Revised: 	2026/12/10 08:01:56.389599
++ Revised: 	2026/12/10 12:43:18.076426
 */
 
 //! The usage tabs' entity: observes the session, and redraws every half minute so the countdowns
@@ -50,6 +50,7 @@ impl MeterView {
         let session = self.session.read(cx);
         let meter = session.meter();
         let is_refreshing = meter.is_refreshing;
+        let is_waiting = session.is_waiting_out_a_refusal();
         let updated =
             meter.updated_at.map(|at| tr_with(language, Text::UpdatedAt, &[&format_clock(session.local(at))]));
         let session = self.session.clone();
@@ -66,7 +67,7 @@ impl MeterView {
                     .ghost()
                     .icon(IconName::RefreshCw)
                     .label(tr(language, if is_refreshing { Text::Refreshing } else { Text::RefreshNow }))
-                    .disabled(is_refreshing)
+                    .disabled(is_refreshing || is_waiting)
                     .on_click(move |_, _, cx| session.update(cx, |session, cx| session.refresh_now(cx))),
             )
             .into_any_element()

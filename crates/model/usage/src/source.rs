@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.703449
-+ Revised: 	2026/12/10 10:04:26.679177
++ Revised: 	2026/12/10 12:43:17.951533
 */
 
 //! Where usage comes from (Strategy), so the session and the tests can use a fake.
@@ -17,6 +17,10 @@ pub enum UsageError {
     SignedOut,
     #[error("Claude Code's sign-in has expired; open Claude Code to renew it")]
     SignInExpired,
+    /// A sign-in the service knows but won't let read usage (403): one made without that
+    /// permission, such as a token for running Claude Code elsewhere.
+    #[error("Claude Code's sign-in isn't allowed to read usage; sign in again in Claude Code")]
+    SignInRefused,
     #[error("the usage service asked to slow down; claudemeter will try again later")]
     RateLimited,
     #[error("the usage service couldn't be reached: {0}")]

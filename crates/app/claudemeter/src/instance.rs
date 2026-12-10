@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:39:38.643149
-+ Revised: 	2026/12/10 09:39:38.643149
++ Revised: 	2026/12/10 12:43:17.477552
 */
 
 //! One running copy: the first one listens, a later one asks it to show its window and ends.
@@ -23,8 +23,14 @@ pub fn take_instance(paths: &AppPaths, events: &TrayEvents, start: StartMode) ->
     let sink = events.sink();
     match Instance::acquire(&paths.lock) {
         Ok(Start::First(instance)) => {
-            let listening = instance.listen(move || sink(TrayEvent::Open));
-            Ok(listening.inspect_err(log_unlocked).ok())
+            match instance.listen(move || sink(TrayEvent::Open)) {
+                Ok(listener) => Ok(Some(listener)),
+                Err(unheard) => {
+                    // The lock stays held, so a later launch says a copy runs instead of starting a second.
+                    tracing::error!(target: "claudemeter", error = %unheard.error, "a later launch can't ask this copy to show");
+                    Ok(Some(unheard.lock))
+                }
+            }
         }
         Ok(Start::Another) if start == StartMode::Tray => Err(ExitCode::SUCCESS),
         Ok(Start::Another) => Err(show_running_copy(paths)),

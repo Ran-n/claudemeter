@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.654015
-+ Revised: 	2026/12/10 08:01:55.388732
++ Revised: 	2026/12/10 12:43:18.034410
 */
 
 //! The first copy's ear: one message at a time, a silent caller dropped after a while.
@@ -28,16 +28,13 @@ pub struct Listener {
 }
 
 impl Listener {
-    pub(crate) fn start(instance: Instance, on_show: impl Fn() + Send + 'static) -> io::Result<Self> {
-        let server = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
-        let port = server.local_addr()?.port();
-        std::fs::write(&instance.port_file, port.to_string())?;
+    pub(crate) fn start(instance: Instance, on_show: impl Fn() + Send + 'static) -> Result<Self, Unheard> {
         let is_stopping = Arc::new(AtomicBool::new(false));
-        let stopping = is_stopping.clone();
-        let thread = std::thread::Builder::new()
-            .name("single-instance".to_owned())
-            .spawn(move || serve(server.incoming(), &stopping, &on_show))?;
-        Ok(Self { instance, port, is_stopping, thread: Some(thread) })
+        match serve_in_background(&instance, is_stopping.clone(), on_show) {
+            Ok((port, thread)) => Ok(Self { instance, port, is_stopping, thread: Some(thread) }),
+            // The lock is kept even so: a later launch then says a copy runs, not a second one.
+            Err(error) => Err(Unheard { error, lock: Self { instance, port: 0, is_stopping, thread: None } }),
+        }
     }
 
     /// Deletes the port file if it is still the one written here.
@@ -56,8 +53,45 @@ impl Listener {
     }
 }
 
+/// A listener that couldn't start, and the lock it still holds.
+pub struct Unheard {
+    pub error: io::Error,
+    pub lock: Listener,
+}
+
+impl std::fmt::Debug for Unheard {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "the listener couldn't start: {}", self.error)
+    }
+}
+
+/// Opens the port, names it in the port file and listens on a thread; a port file written for a
+/// thread that couldn't start is taken back.
+fn serve_in_background(
+    instance: &Instance,
+    stopping: Arc<AtomicBool>,
+    on_show: impl Fn() + Send + 'static,
+) -> io::Result<(u16, JoinHandle<()>)> {
+    let server = TcpListener::bind((Ipv4Addr::LOCALHOST, 0))?;
+    let port = server.local_addr()?.port();
+    std::fs::write(&instance.port_file, port.to_string())?;
+    let spawned = std::thread::Builder::new()
+        .name("single-instance".to_owned())
+        .spawn(move || serve(server.incoming(), &stopping, &on_show));
+    if spawned.is_err()
+        && let Err(error) = std::fs::remove_file(&instance.port_file)
+    {
+        tracing::warn!(target: LOG, %error, "the port file of a listener that didn't start wasn't removed");
+    }
+    Ok((port, spawned?))
+}
+
 impl Drop for Listener {
     fn drop(&mut self) {
+        if self.thread.is_none() {
+            tracing::debug!(target: LOG, "instance lock released (no listener ran)");
+            return;
+        }
         self.is_stopping.store(true, Ordering::Release);
         // Wakes the thread out of its wait for a caller.
         let woken = TcpStream::connect_timeout(&(Ipv4Addr::LOCALHOST, self.port).into(), TIMEOUT);

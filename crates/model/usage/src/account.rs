@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.267777
-+ Revised: 	2026/12/09 23:23:53.094830
++ Revised: 	2026/12/10 12:43:17.658258
 */
 
 //! Who is signed in and on which plan.
@@ -65,6 +65,24 @@ pub struct Account {
     pub organization: Option<String>,
     pub plan: Option<Plan>,
     pub api_org: Option<LinkedOrg>,
+    /// The linked organisation or its balance couldn't be read this time (the rest could).
+    pub is_partial: bool,
+}
+
+impl Account {
+    /// A partial read keeps, for the parts it missed, what the last read had; a whole one stands
+    /// as it is.
+    pub fn with_missing_parts_from(self, last: Option<Account>) -> Account {
+        let Some(last_org) = last.and_then(|last| last.api_org).filter(|_| self.is_partial) else { return self };
+        let api_org = match self.api_org {
+            None => Some(last_org),
+            Some(org) if org.balance.is_none() && org.uuid == last_org.uuid => {
+                Some(LinkedOrg { balance: last_org.balance, ..org })
+            }
+            other => other,
+        };
+        Account { api_org, ..self }
+    }
 }
 
 #[cfg(test)]
@@ -86,5 +104,32 @@ mod tests {
         assert_eq!(Plan::from_service(Some("claude_free"), None), Some(Plan::Free));
         assert_eq!(Plan::from_service(Some("claude_galaxy"), None), Some(Plan::Other("claude_galaxy".to_owned())));
         assert_eq!(Plan::from_service(None, None), None);
+    }
+
+    fn org(uuid: &str, balance: Option<i64>) -> LinkedOrg {
+        LinkedOrg {
+            uuid: Some(uuid.to_owned()),
+            name: "Org".to_owned(),
+            linked_at: None,
+            balance: balance.map(|minor| crate::Money { minor, currency: "USD".to_owned(), exponent: 2 }),
+        }
+    }
+
+    #[test]
+    fn a_partial_read_keeps_the_last_organisation_and_balance() {
+        let last = Account { api_org: Some(org("a", Some(500))), ..Account::default() };
+        let no_org = Account { is_partial: true, ..Account::default() };
+        assert_eq!(no_org.with_missing_parts_from(Some(last.clone())).api_org, Some(org("a", Some(500))));
+        let no_balance = Account { api_org: Some(org("a", None)), is_partial: true, ..Account::default() };
+        assert_eq!(no_balance.with_missing_parts_from(Some(last.clone())).api_org, Some(org("a", Some(500))));
+    }
+
+    #[test]
+    fn a_whole_read_or_another_organisation_takes_nothing_from_the_last() {
+        let last = Account { api_org: Some(org("a", Some(500))), ..Account::default() };
+        let unlinked = Account::default();
+        assert_eq!(unlinked.with_missing_parts_from(Some(last.clone())).api_org, None);
+        let other = Account { api_org: Some(org("b", None)), is_partial: true, ..Account::default() };
+        assert_eq!(other.with_missing_parts_from(Some(last)).api_org, Some(org("b", None)));
     }
 }

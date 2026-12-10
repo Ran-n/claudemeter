@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.360282
-+ Revised: 	2026/12/10 10:53:29.164713
++ Revised: 	2026/12/10 12:43:17.715516
 */
 
 //! The usage service as Claude Code's `/usage` asks it, with Claude Code's own sign-in.
@@ -98,7 +98,8 @@ pub fn claude_code_user_agent(version: &str) -> String {
 /// service no longer accepts, or the service being unreachable.
 fn usage_error_from_http(error: HttpError) -> UsageError {
     match error {
-        HttpError::Status(401 | 403) => UsageError::SignInExpired,
+        HttpError::Status(401) => UsageError::SignInExpired,
+        HttpError::Status(403) => UsageError::SignInRefused,
         HttpError::Status(429) => UsageError::RateLimited,
         // Another refusal (404, 400, …) means the service changed what it accepts: an update is
         // the fix, not the connection. A 5xx is the service being down, like no connection.
@@ -108,14 +109,31 @@ fn usage_error_from_http(error: HttpError) -> UsageError {
 }
 
 impl AnthropicUsage {
-    /// The linked organisation's prepaid API credit balance; `None`, logged, when it can't be read.
-    fn balance(&self, org: &LinkedOrg) -> Option<Money> {
-        let uuid = org.uuid.as_deref()?;
-        self.get(&prepaid_path(uuid))
-            .and_then(|bytes| parse_prepaid_balance(&bytes))
-            .inspect_err(|error| tracing::warn!(target: "claudemeter::usage", %error, "API credit balance not read"))
-            .ok()
-            .flatten()
+    /// The linked API organisation with its balance, and whether a part of them couldn't be read
+    /// (logged; the account still shows).
+    fn linked_org(&self) -> (Option<LinkedOrg>, bool) {
+        let org = match self.get(ACCOUNT_PATH).and_then(|bytes| parse_linked_org(&bytes)) {
+            Ok(org) => org,
+            Err(error) => {
+                tracing::warn!(target: "claudemeter::usage", %error, "linked API organisation not read");
+                return (None, true);
+            }
+        };
+        let Some(org) = org else { return (None, false) };
+        let (balance, is_partial) = self.balance(&org);
+        (Some(LinkedOrg { balance, ..org }), is_partial)
+    }
+
+    /// The organisation's prepaid API credit balance, and whether reading it failed (logged).
+    fn balance(&self, org: &LinkedOrg) -> (Option<Money>, bool) {
+        let Some(uuid) = org.uuid.as_deref() else { return (None, false) };
+        match self.get(&prepaid_path(uuid)).and_then(|bytes| parse_prepaid_balance(&bytes)) {
+            Ok(balance) => (balance, false),
+            Err(error) => {
+                tracing::warn!(target: "claudemeter::usage", %error, "API credit balance not read");
+                (None, true)
+            }
+        }
     }
 }
 
@@ -132,17 +150,9 @@ impl UsageSource for AnthropicUsage {
     /// The profile, plus the linked API organisation and its balance; without those the account
     /// still shows.
     fn account(&self) -> Result<Account, UsageError> {
-        let mut account = parse_profile(&self.get(PROFILE_PATH)?)?;
-        account.api_org = self
-            .get(ACCOUNT_PATH)
-            .and_then(|bytes| parse_linked_org(&bytes))
-            .inspect_err(
-                |error| tracing::warn!(target: "claudemeter::usage", %error, "linked API organisation not read"),
-            )
-            .ok()
-            .flatten()
-            .map(|org| LinkedOrg { balance: self.balance(&org), ..org });
-        Ok(account)
+        let account = parse_profile(&self.get(PROFILE_PATH)?)?;
+        let (api_org, is_partial) = self.linked_org();
+        Ok(Account { api_org, is_partial, ..account })
     }
 }
 

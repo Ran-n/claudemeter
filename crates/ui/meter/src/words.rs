@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.538208
-+ Revised: 	2026/12/10 10:33:39.596627
++ Revised: 	2026/12/10 12:43:18.123673
 */
 
 //! What each limit, plan and problem is called on screen.
@@ -59,6 +59,7 @@ pub fn problem_text(language: Language, problem: &UsageError) -> String {
     match problem {
         UsageError::SignedOut => tr(language, Text::ProblemSignedOut).to_owned(),
         UsageError::SignInExpired => tr(language, Text::ProblemSignInExpired).to_owned(),
+        UsageError::SignInRefused => tr(language, Text::ProblemSignInRefused).to_owned(),
         UsageError::RateLimited => tr(language, Text::ProblemRateLimited).to_owned(),
         UsageError::Unreachable(error) => tr_with(language, Text::ProblemUnreachable, &[&http_reason(language, error)]),
         UsageError::Unreadable(_) => tr(language, Text::ProblemUnreadable).to_owned(),
@@ -173,7 +174,9 @@ mod tests {
 
     #[test]
     fn every_problem_tells_what_to_do() {
-        for problem in [UsageError::SignedOut, UsageError::SignInExpired, UsageError::RateLimited] {
+        for problem in
+            [UsageError::SignedOut, UsageError::SignInExpired, UsageError::SignInRefused, UsageError::RateLimited]
+        {
             assert!(problem_text(EN, &problem).ends_with('.'), "{problem:?}");
         }
         assert!(problem_text(EN, &UsageError::Unreachable(network::HttpError::Timeout)).contains("timed out"));

@@ -1,13 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:07.265143
-+ Revised: 	2026/12/10 12:34:53.530703
++ Revised: 	2026/12/10 12:43:17.533862
 */
 
 //! The administrator's run, `claudemeter --replace-installed <download>`, handled in `main` before
 //! any window or log. Everything it trusts comes from its own environment and the built-in release
-//! keys: the program is this executable, the folder is the download's own, refused if it
-//! is a link, and the download is accepted only through its signature. Its exit code is the report (see the install module).
+//! keys: the program is this executable, the folder is the download's own (refused if it is a
+//! link), and the download is accepted only through its signature. Its exit code is the report
+//! (see the install module).
 
 use std::path::PathBuf;
 

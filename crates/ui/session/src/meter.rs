@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.823169
-+ Revised: 	2026/12/10 10:33:40.039002
++ Revised: 	2026/12/10 12:43:18.168243
 */
 
 //! The latest usage and the timer that asks for the next. A refresh runs off the UI thread and
@@ -37,6 +37,8 @@ pub struct MeterState {
     pub refreshes: u64,
     /// Refusals in a row from a service asking to slow down, for the back-off.
     pub refusals_in_a_row: u32,
+    /// After the service asked to slow down: no refresh, asked for or not, before this time.
+    pub waiting_until: Option<DateTime<Utc>>,
 }
 
 /// The account (plan, linked API organisation and its balance: up to three requests) is asked on
@@ -61,8 +63,24 @@ impl Session {
         &self.meter
     }
 
-    /// Asks for usage now, unless a refresh is already under way; the timer restarts after it.
+    /// Asks for usage now, unless a refresh is already under way or the service asked to wait;
+    /// the timer restarts after it.
     pub fn refresh_now(&mut self, cx: &mut Context<Self>) {
+        if self.is_waiting_out_a_refusal() {
+            tracing::info!(target: LOG, "refresh not asked: the service asked to wait");
+            return;
+        }
+        self.refresh(cx);
+    }
+
+    /// Whether the service asked to slow down and its wait isn't over.
+    pub fn is_waiting_out_a_refusal(&self) -> bool {
+        self.meter.waiting_until.is_some_and(|until| self.now() < until)
+    }
+
+    /// Asks for usage, unless a refresh is already under way: the timer's own refresh, which comes
+    /// when the wait is over.
+    pub(crate) fn refresh(&mut self, cx: &mut Context<Self>) {
         if self.meter.is_refreshing {
             return;
         }
@@ -106,7 +124,10 @@ impl Session {
         }
         match fetched.account {
             Some(Ok(account)) => {
-                self.meter.account = Some(account);
+                if account.is_partial {
+                    tracing::info!(target: LOG, "part of the account not read; the last values stay for it");
+                }
+                self.meter.account = Some(account.with_missing_parts_from(self.meter.account.take()));
                 self.meter.account_problem = None;
             }
             Some(Err(error)) => {
@@ -130,10 +151,11 @@ impl Session {
             self.meter.refusals_in_a_row,
         );
         let wait = wait_for_next(base, self.now(), self.meter.report.as_ref(), self.meter.problem.as_ref());
+        self.meter.waiting_until = refusal_wait_ends(self.meter.problem.as_ref(), self.now(), wait);
         tracing::debug!(target: LOG, seconds = wait.as_secs(), "next refresh scheduled");
         self.refresh_timer = Some(cx.spawn(async move |this, cx| {
             cx.background_executor().timer(wait).await;
-            if this.update(cx, |session, cx| session.refresh_now(cx)).is_err() {
+            if this.update(cx, |session, cx| session.refresh(cx)).is_err() {
                 tracing::debug!(target: LOG, "session closed before its refresh");
             }
         }));
@@ -144,6 +166,15 @@ impl Session {
         self.refresh_timer = None;
         self.background.clear();
     }
+}
+
+/// When a refusal's wait ends: only a service asking to slow down holds back a refresh asked for.
+pub(crate) fn refusal_wait_ends(
+    problem: Option<&UsageError>,
+    now: DateTime<Utc>,
+    wait: Duration,
+) -> Option<DateTime<Utc>> {
+    (problem == Some(&UsageError::RateLimited)).then(|| now + wait)
 }
 
 /// The wait until the next refresh: the normal one, or sooner when a limit's reset time comes
@@ -179,7 +210,7 @@ mod tests {
     const BASE: Duration = Duration::from_secs(3600);
 
     fn with_account(refreshes: u64) -> MeterState {
-        let account = usage::Account { name: None, email: None, organization: None, plan: None, api_org: None };
+        let account = usage::Account::default();
         MeterState { account: Some(account), refreshes, ..MeterState::default() }
     }
 
@@ -238,5 +269,14 @@ mod tests {
     fn a_failed_refresh_keeps_its_back_off() {
         let problem = UsageError::Unreachable(network::HttpError::Timeout);
         assert_eq!(wait_for_next(BASE, at(0), Some(&report(Some(at(10)))), Some(&problem)), BASE);
+    }
+
+    #[test]
+    fn only_a_refusal_holds_back_a_refresh_asked_for() {
+        let now = Utc.with_ymd_and_hms(2026, 12, 10, 12, 0, 0).unwrap();
+        let hour = Duration::from_secs(3600);
+        assert_eq!(refusal_wait_ends(Some(&UsageError::RateLimited), now, hour), Some(now + hour));
+        assert_eq!(refusal_wait_ends(Some(&UsageError::SignInExpired), now, hour), None);
+        assert_eq!(refusal_wait_ends(None, now, hour), None);
     }
 }

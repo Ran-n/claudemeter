@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/10 10:53:34.704476
++ Revised: 	2026/12/10 12:43:18.298724
 -->
 
 # claudemeter user guide
@@ -118,7 +118,8 @@ the last check and **Check now**. A copy built from source doesn't update itself
 | *Claude Code isn't signed in on this computer* | Install Claude Code, run `claude` and sign in, then press **Refresh now** |
 | *claudemeter couldn't read Claude Code's sign-in file* | The file exists but can't be read or makes no sense: run `claude` and sign in again |
 | *Claude Code's sign-in has expired* | Open Claude Code and send a message; it renews its sign-in and claudemeter picks it up on its next refresh |
-| *The usage service asked to slow down* | Nothing: claudemeter waits longer before the next try. Choose a longer interval if it happens often |
+| *Claude Code's sign-in isn't allowed to read usage* | The sign-in lacks that permission (a token made for running Claude Code elsewhere doesn't have it): run `/login` in Claude Code |
+| *The usage service asked to slow down* | Nothing: claudemeter waits longer before the next try, and **Refresh now** stays greyed out until then. Choose a longer interval if it happens often |
 | *The usage service couldn't be reached* | Check your internet connection; claudemeter keeps trying at the chosen interval |
 | *…answered in a way this version doesn't understand* | Anthropic changed the service. Check **Settings › Updates** for a new version |
 | *Couldn't save the settings* | The settings folder isn't writable; check `%APPDATA%\Breren\claudemeter\config` |

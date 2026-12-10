@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.478081
-+ Revised: 	2026/12/10 10:33:40.784502
++ Revised: 	2026/12/10 12:43:18.255211
 -->
 
 # claudemeter design decisions
@@ -38,7 +38,7 @@ The user's general rule routes third-party data fetches through Tor. This app is
 
 ## D5. Refresh schedule
 
-Every 5 minutes by default; the user can pick 1, 5, 15, 30 or 60 (all within 1–60). After a *429* the next wait doubles for each refusal in a row, up to an hour. The account (plan, linked API organisation and its prepaid balance: up to three requests) is asked with the first refresh, then with every sixth (every 30 minutes by default), and again on the next refresh while it is missing or its last read failed: it changes rarely, and the service is undocumented, so it isn't asked more than needed. A failed refresh keeps the last figures on screen with their time and a line saying what to do. The countdowns are redrawn every 30 seconds by the usage tabs themselves, which exists only while the window is open, so nothing redraws while hidden.
+Every 5 minutes by default; the user can pick 1, 5, 15, 30 or 60 (all within 1–60). After a *429* the next wait doubles for each refusal in a row, up to an hour, and **Refresh now** (button and tray) waits it out too. The account (plan, linked API organisation and its prepaid balance: up to three requests) is asked with the first refresh, then with every sixth (every 30 minutes by default), and again on the next refresh while it is missing or its last read failed: it changes rarely, and the service is undocumented, so it isn't asked more than needed. When only the linked organisation or its balance couldn't be read, the last values stay for them until the next account read. A failed refresh keeps the last figures on screen with their time and a line saying what to do. The countdowns are redrawn every 30 seconds by the usage tabs themselves, which exists only while the window is open, so nothing redraws while hidden.
 
 ## D6. Windows only
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/10 11:29:38.205353
++ Revised: 	2026/12/10 12:43:18.213005
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -84,6 +84,8 @@ texts! {
         "Claude Code no tiene sesión iniciada en este ordenador. Inicia sesión en Claude Code y pulsa Actualizar ahora.";
     ProblemSignInExpired => "Claude Code's sign-in has expired. Open Claude Code to renew it; claudemeter picks it up by itself.",
         "La sesión de Claude Code ha caducado. Abre Claude Code para renovarla; claudemeter la recoge solo.";
+    ProblemSignInRefused => "Claude Code's sign-in isn't allowed to read usage. Sign in again in Claude Code with /login; claudemeter picks it up by itself.",
+        "La sesión de Claude Code no tiene permiso para leer el uso. Vuelve a iniciar sesión en Claude Code con /login; claudemeter la recoge solo.";
     ProblemSignInUnreadable => "claudemeter couldn't read Claude Code's sign-in file. Check that Claude Code is installed and signed in.",
         "claudemeter no ha podido leer el archivo de inicio de sesión de Claude Code. Revisa que Claude Code esté instalado y con sesión iniciada.";
     ProblemRateLimited => "The usage service asked to slow down. claudemeter will try again later.",

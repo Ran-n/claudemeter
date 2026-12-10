@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.615201
-+ Revised: 	2026/12/09 17:10:27.615201
++ Revised: 	2026/12/10 12:43:17.997781
 */
 
 //! One running copy per user. The first holds a lock file and listens on a loopback port; a later
@@ -15,7 +15,7 @@ use std::net::{Ipv4Addr, TcpStream};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
-pub use listener::Listener;
+pub use listener::{Listener, Unheard};
 
 const SHOW: &[u8] = b"show\n";
 /// How long the other copy may take to take or say something.
@@ -49,8 +49,9 @@ impl Instance {
     }
 
     /// Runs `on_show` (on the listener's thread) whenever a later launch asks for the window. The
-    /// listener takes the lock with it: its port goes before the lock does.
-    pub fn listen(self, on_show: impl Fn() + Send + 'static) -> io::Result<Listener> {
+    /// listener takes the lock with it: its port goes before the lock does. One that can't start
+    /// still hands the lock back, to be held all the same.
+    pub fn listen(self, on_show: impl Fn() + Send + 'static) -> Result<Listener, Unheard> {
         Listener::start(self, on_show)
     }
 }

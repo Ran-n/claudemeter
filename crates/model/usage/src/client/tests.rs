@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.315492
-+ Revised: 	2026/12/10 10:53:29.520311
++ Revised: 	2026/12/10 12:43:17.770516
 */
 
 use std::sync::Mutex;
@@ -81,8 +81,15 @@ fn a_refused_sign_in_is_read_again_once() {
 
 #[test]
 fn a_second_refusal_means_the_sign_in_expired() {
-    let http = FakeHttp::new(vec![Err(HttpError::Status(401)), Err(HttpError::Status(403))]);
+    let http = FakeHttp::new(vec![Err(HttpError::Status(403)), Err(HttpError::Status(401))]);
     assert_eq!(client(vec![token("old")], http.clone()).usage(), Err(UsageError::SignInExpired));
+    assert_eq!(http.asked().len(), 2);
+}
+
+#[test]
+fn a_forbidden_sign_in_is_refused_not_expired() {
+    let http = FakeHttp::new(vec![Err(HttpError::Status(401)), Err(HttpError::Status(403))]);
+    assert_eq!(client(vec![token("old")], http.clone()).usage(), Err(UsageError::SignInRefused));
     assert_eq!(http.asked().len(), 2);
 }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.541945
-+ Revised: 	2026/12/10 08:01:54.616534
++ Revised: 	2026/12/10 12:43:17.881325
 */
 
 use chrono::TimeZone;
@@ -72,7 +72,7 @@ fn nulls_and_missing_fields_cost_only_that_figure() {
 
 #[test]
 fn older_extra_usage_fields_still_give_credits() {
-    let json = br#"{"extra_usage":{"is_enabled":true,"monthly_limit":5000,"used_credits":1234.0,"currency":"USD","decimal_places":2}}"#;
+    let json = br#"{"limits":[],"extra_usage":{"is_enabled":true,"monthly_limit":5000,"used_credits":1234.0,"currency":"USD","decimal_places":2}}"#;
     let credits = parse_usage(json).unwrap().credits.unwrap();
     let dollars = |minor| Money { minor, currency: "USD".to_owned(), exponent: 2 };
     assert_eq!((credits.monthly_limit, credits.used, credits.is_enabled), (Some(dollars(5000)), dollars(1234), true));
@@ -112,8 +112,8 @@ fn reset_grants_count_what_is_left() {
 
 #[test]
 fn no_reset_field_means_no_resets() {
-    assert!(parse_usage(br#"{"cedar_ember":{"eligible":false,"grants":[]}}"#).unwrap().resets.is_empty());
-    assert!(parse_usage(br#"{"cedar_ember":{"grants":[{"resets_left":1}]}}"#).unwrap().resets.is_empty());
+    assert!(parse_usage(br#"{"limits":[],"cedar_ember":{"eligible":false,"grants":[]}}"#).unwrap().resets.is_empty());
+    assert!(parse_usage(br#"{"limits":[],"cedar_ember":{"grants":[{"resets_left":1}]}}"#).unwrap().resets.is_empty());
 }
 
 #[test]
@@ -161,6 +161,13 @@ fn a_currency_exponent_of_18_is_kept() {
 
 #[test]
 fn a_missing_extra_usage_amount_means_unknown_credits_not_zero() {
-    let json = br#"{"extra_usage":{"currency":"USD","is_enabled":true,"decimal_places":2}}"#;
+    let json = br#"{"limits":[],"extra_usage":{"currency":"USD","is_enabled":true,"decimal_places":2}}"#;
     assert_eq!(parse_usage(json).unwrap().credits, None);
+}
+
+#[test]
+fn an_answer_with_no_limits_field_is_unreadable_not_an_account_without_limits() {
+    assert!(matches!(parse_usage(br#"{"extra_usage":null}"#), Err(UsageError::Unreadable(_))));
+    assert!(parse_usage(br#"{"limits":[]}"#).unwrap().limits.is_empty());
+    assert!(parse_usage(br#"{"five_hour":null}"#).unwrap().limits.is_empty());
 }

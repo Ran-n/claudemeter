@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.383892
-+ Revised: 	2026/12/10 12:34:53.562190
++ Revised: 	2026/12/10 12:43:17.596187
 */
 
 //! Steps 2–4 of a download: request the program, stream it into a temporary file while hashing,
@@ -90,8 +90,8 @@ fn copy(
     }
 }
 
-/// Reads on its own thread, so a read that never returns can't stop the stall and cancel checks.
-/// Reads the body on its own thread; an `Err` means that thread couldn't be started.
+/// Reads on its own thread, so a read that never returns can't stop the stall and cancel checks;
+/// an `Err` means that thread couldn't be started.
 fn read_in_background(mut reader: Box<dyn Read + Send>, chunk: usize) -> std::io::Result<Chunks> {
     let (sender, receiver) = mpsc::sync_channel(READ_AHEAD);
     std::thread::Builder::new().name("claudemeter-update-read".to_owned()).spawn(move || {

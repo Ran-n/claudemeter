@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.581684
-+ Revised: 	2026/12/10 08:01:54.554376
++ Revised: 	2026/12/10 12:43:17.829133
 */
 
 //! Reads the service's JSON field by field, so a missing, null or renamed field costs only that
@@ -25,12 +25,14 @@ use credits::{credits, money};
 
 const LOG: &str = "claudemeter::usage";
 
-/// Usage JSON into a report; only JSON that isn't an object at all is an error.
+/// Usage JSON into a report. An error is JSON that isn't an object, or one with no field for the
+/// limits at all (a changed answer must not look like an account without limits).
 pub fn parse_usage(bytes: &[u8]) -> Result<UsageReport, UsageError> {
     let root = object(bytes)?;
     let limits = match root.get("limits").and_then(Value::as_array) {
         Some(entries) => entries.iter().filter_map(|entry| read_or_warn(entry, "usage limit", listed_limit)).collect(),
-        None => legacy_limits(&root),
+        None if LEGACY_FIELDS.iter().any(|field| root.get(*field).is_some()) => legacy_limits(&root),
+        None => return Err(UsageError::Unreadable("the answer has no limits".to_owned())),
     };
     Ok(UsageReport { limits, credits: credits(&root), shares: shares(&root), resets: resets(&root) })
 }
@@ -46,6 +48,7 @@ pub fn parse_profile(bytes: &[u8]) -> Result<Account, UsageError> {
         organization: text(&organization["name"]),
         plan: Plan::from_service(organization["organization_type"].as_str(), organization["rate_limit_tier"].as_str()),
         api_org: None,
+        is_partial: false,
     })
 }
 
@@ -134,9 +137,13 @@ fn listed_limit(entry: &Value) -> Option<Limit> {
     })
 }
 
+/// The fields of the answer before limits were listed.
+const LEGACY_FIELDS: [&str; 2] = ["five_hour", "seven_day"];
+
 fn legacy_limits(root: &Value) -> Vec<Limit> {
-    [("five_hour", LimitKind::Session), ("seven_day", LimitKind::Weekly)]
+    LEGACY_FIELDS
         .into_iter()
+        .zip([LimitKind::Session, LimitKind::Weekly])
         .filter_map(|(field, kind)| {
             let entry = &root[field];
             Some(Limit {
