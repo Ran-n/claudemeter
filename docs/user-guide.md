@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/10 14:56:24.974242
++ Revised: 	2026/12/10 16:32:38.750594
 -->
 
 # claudemeter user guide
@@ -37,7 +37,10 @@ The window is wide and low. The tabs along the top are **Usage**, **Credits**, *
 - **Account:** your name over your e-mail and organisation (left out when it is only the default
   one named after you); on the right, your plan's name (for
   example *Max*) with its multiple under it (*5× usage*).
-- **A gauge per limit, side by side and evenly spread, all drawn the same:** the share used in the middle of the
+- **Nearest limit** (with two limits or more): one bar for the limit that stops you first, the
+  fullest one, with its share and when it resets. Once it resets, the bar moves on to whichever
+  limit is then the fullest.
+- **A gauge per limit, side by side and evenly spread, all drawn the same:** the share used inside the
   arc, *used* between its ends, then the limit's name and how long until it resets. A limit not
   started yet says *Starts when used*.
   - **Session:** the rolling five-hour limit.
@@ -74,7 +77,9 @@ When a refresh fails, the last figures stay, marked with their time, and a red b
 
 While claudemeter runs, its gauge icon sits in the tray. Hover it for *Session … · Week …*;
 click it to open the window. Its menu has **Open claudemeter**, **Refresh now** and **Quit**.
-The header's small button at the right hides the window to the tray.
+The header is also the window's title bar: drag its empty stretch (between the tabs and the icons)
+to move the window. Its icons at the right are Settings, hide to the tray, and the **X**, which
+closes the window (it stays running in the tray when **Settings › General** says so).
 
 ---
 

@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 23:07:07.189243
-+ Revised: 	2026/12/09 23:10:24.491398
++ Revised: 	2026/12/10 16:32:38.375238
 */
 
-//! The gauges' figures are centred: measured on the capture, each percentage's ink sits in the
-//! middle of its arc as drawn, and the gauges are spread evenly across the window.
+//! The gauges' figures are placed: measured on the capture, each percentage's ink is centred
+//! across its arc and sits just above the circle's centre (as `ui/meter/src/gauge.rs` places
+//! it), and the gauges are spread evenly across the window.
 
 use serde_json::{Value, json};
 use ui_tests::Image;
@@ -16,6 +17,10 @@ use crate::{Case, Shared};
 
 /// How far, in device pixels, a centre may be from where it belongs (glyphs round to pixels).
 const TOLERANCE: f64 = 1.5;
+/// The gauge's track thickness and the figure's lift over the circle's centre, as `gauge.rs`
+/// sets them: shares of the gauge's size and of the radius.
+const STROKE_SHARE: f64 = 0.094;
+const FIGURE_LIFT_SHARE: f64 = 0.08;
 
 pub fn cases() -> Vec<Case> {
     let variants = [
@@ -59,6 +64,16 @@ impl Box2 {
     fn centre(self) -> (f64, f64) {
         (f64::from(self.left + self.right) / 2., f64::from(self.top + self.bottom) / 2.)
     }
+
+    /// Where an arc's figure belongs: centred across it, just above its circle's centre. The arc
+    /// is as wide as its circle plus one stroke, and its top is the circle's top less half a stroke.
+    fn figure_spot(self) -> (f64, f64) {
+        let width = f64::from(self.right - self.left);
+        let stroke = STROKE_SHARE * (width + 2.);
+        let radius = (width - stroke) / 2.;
+        let centre_y = f64::from(self.top) + stroke / 2. + radius;
+        (self.centre().0, centre_y - FIGURE_LIFT_SHARE * radius)
+    }
 }
 
 fn check(image: &Image, state: &Value) -> Result<(), String> {
@@ -73,9 +88,9 @@ fn check(image: &Image, state: &Value) -> Result<(), String> {
     for (index, arc) in arcs.iter().enumerate() {
         let figure =
             ink_box(image, *arc, |pixel| close(pixel, text, 40)).ok_or(format!("gauge {index} has no figure"))?;
-        let ((ax, ay), (fx, fy)) = (arc.centre(), figure.centre());
+        let ((ax, ay), (fx, fy)) = (arc.figure_spot(), figure.centre());
         if (ax - fx).abs() > TOLERANCE || (ay - fy).abs() > TOLERANCE {
-            return Err(format!("gauge {index}: the figure's centre is ({fx}, {fy}), the arc's ({ax}, {ay})"));
+            return Err(format!("gauge {index}: the figure's centre is ({fx}, {fy}), its place ({ax:.1}, {ay:.1})"));
         }
     }
     evenly_spread(image, &arcs)

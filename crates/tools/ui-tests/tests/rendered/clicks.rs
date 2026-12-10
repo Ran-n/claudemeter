@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.991166
-+ Revised: 	2026/12/10 08:43:31.801786
++ Revised: 	2026/12/10 16:32:38.337847
 */
 
 //! Real clicks (posted to the window) change what the app shows and remembers.
@@ -10,7 +10,7 @@ use std::time::Duration;
 
 use serde_json::json;
 use ui_tests::image::Rect;
-use ui_tests::layout::{Colors, header_controls, ink_columns, ink_rows};
+use ui_tests::layout::{Colors, header_controls, header_parts, ink_columns, ink_rows};
 
 use crate::screens::NORMAL;
 use crate::{Case, Shared};
@@ -31,11 +31,17 @@ fn click_pages(shared: &mut Shared) -> Result<(), String> {
     app.show(json!({"page":"meter","theme":"light","language":"english"}), NORMAL)?;
     let result = (|| {
         let colors = Colors::from_state(&app.state()?)?;
-        let controls = header_controls(&app.capture()?, &colors)?;
-        let settings = controls.len() - 2;
-        let order = [(1, "credits"), (2, "resets"), (3, "activity"), (settings, "settings"), (0, "meter")];
-        for (index, page) in order {
-            app.click(controls[index].center())?;
+        let parts = header_parts(&app.capture()?, &colors)?;
+        let (tabs, settings) = (&parts.tabs, parts.settings);
+        let order = [
+            (tabs[1], "credits"),
+            (tabs[2], "resets"),
+            (tabs[3], "activity"),
+            (settings, "settings"),
+            (tabs[0], "meter"),
+        ];
+        for (control, page) in order {
+            app.click(control.center())?;
             app.wait_for(SOON, |state| state["settings"]["page"] == page)?;
         }
         Ok(())

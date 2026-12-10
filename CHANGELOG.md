@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/10 15:17:40.735044
++ Revised: 	2026/12/10 16:32:37.910458
 -->
 
 # Changelog
@@ -11,6 +11,16 @@ All notable changes to claudemeter are recorded here. The format follows
 [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
+
+### Added
+
+- Added a bar above the gauges for the nearest limit, the one that stops you first, with its share and reset time
+
+### Changed
+
+- Changed the window's title bar into the app's own header, which drags the window and holds the close button
+- Changed the gauges' percentages to sit lower, near the middle of the ring
+- Changed the window's default and smallest sizes to 560 × 380 and 460 × 340, so the content keeps the title bar's room
 
 ## [0.1.0] - 2026-12-10
 

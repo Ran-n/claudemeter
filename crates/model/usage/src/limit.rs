@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.452370
-+ Revised: 	2026/12/09 17:10:26.452370
++ Revised: 	2026/12/10 16:32:38.134254
 */
 
 //! One usage limit: how much of it is used and when it starts again.
@@ -58,9 +58,44 @@ impl Limit {
     }
 }
 
+/// The limit that stops you first: the fullest one, and of two equally full the one that starts
+/// again later (it stops you longer). `None` without limits.
+pub fn nearest_limit(limits: &[Limit]) -> Option<&Limit> {
+    limits
+        .iter()
+        .max_by(|a, b| a.clamped_percent().total_cmp(&b.clamped_percent()).then_with(|| a.resets_at.cmp(&b.resets_at)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn at(hour: u32) -> Option<DateTime<Utc>> {
+        chrono::TimeZone::with_ymd_and_hms(&Utc, 2026, 12, 10, hour, 0, 0).single()
+    }
+
+    fn limit(kind: LimitKind, percent: f64, resets_at: Option<DateTime<Utc>>) -> Limit {
+        Limit { kind, percent, resets_at, severity: Severity::Normal }
+    }
+
+    #[test]
+    fn the_fullest_limit_is_the_nearest() {
+        let limits = [
+            limit(LimitKind::Session, 24.7, at(15)),
+            limit(LimitKind::Weekly, 44.1, at(20)),
+            limit(LimitKind::WeeklyModel("Fable".to_owned()), 0., at(20)),
+        ];
+        assert_eq!(nearest_limit(&limits).map(|limit| &limit.kind), Some(&LimitKind::Weekly));
+        assert_eq!(nearest_limit(&[]), None);
+    }
+
+    #[test]
+    fn of_two_full_limits_the_one_starting_later_stops_you() {
+        let limits = [limit(LimitKind::Weekly, 100., at(20)), limit(LimitKind::Session, 100., at(15))];
+        assert_eq!(nearest_limit(&limits).map(|limit| &limit.kind), Some(&LimitKind::Weekly));
+        let over = [limit(LimitKind::Session, 130., at(15)), limit(LimitKind::Weekly, 100., at(20))];
+        assert_eq!(nearest_limit(&over).map(|limit| &limit.kind), Some(&LimitKind::Weekly));
+    }
 
     #[test]
     fn unknown_severity_words_count_as_normal() {

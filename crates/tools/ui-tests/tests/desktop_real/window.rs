@@ -1,18 +1,19 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:44:20.220425
-+ Revised: 	2026/12/10 08:43:31.709657
++ Revised: 	2026/12/10 16:32:38.299479
 */
 
-//! The window under the real mouse: the system's move and resize loops, the first click on a
-//! window without the focus, and a tooltip shown by hovering.
+//! The window under the real mouse: the system's move loop from the header (the app's own title
+//! bar), its resize loop, the header's close button, the first click on a window without the
+//! focus, and a tooltip shown by hovering.
 
 use std::thread::sleep;
 use std::time::Duration;
 
 use desktop::real_input::pointer::{Cursor, click, drag, move_to, of_process};
 use desktop::real_input::screen::{Area, Decoy, client_to_screen, foreground_pid, window_area};
-use ui_tests::layout::{Colors, header_controls};
+use ui_tests::layout::{Colors, header_controls, header_parts};
 use ui_tests::{Home, TestApp};
 
 use crate::{Case, launch};
@@ -31,7 +32,8 @@ const HOVER_STEPS: i32 = 6;
 
 pub fn cases() -> Vec<Case> {
     vec![
-        ("real drag by the title bar", dragged_by_the_title_bar),
+        ("real drag by the header", dragged_by_the_header),
+        ("real close by the header's X", closed_by_the_x),
         ("real resize from the corner", resized_from_the_corner),
         ("real first click on an unfocused window", first_click_counts),
         ("real hover shows a tooltip", hover_shows_a_tooltip),
@@ -58,19 +60,20 @@ fn reopened(app: TestApp, home: &Home) -> Result<Area, String> {
     area
 }
 
-/// The middle of the title bar's empty part, between the window's top edge and its client area.
-fn title_bar(app: &TestApp, area: Area) -> Result<(i32, i32), String> {
-    let (_, client_top) = client_to_screen(app.window()?, (0, 0)).map_err(|error| error.to_string())?;
-    Ok((area.left + area.width() / 3, (area.top + client_top) / 2 + 4))
+/// The empty stretch of the header, on screen: the part that drags the window.
+fn drag_point(app: &mut TestApp) -> Result<(i32, i32), String> {
+    let colors = Colors::from_state(&app.state()?)?;
+    let parts = header_parts(&app.capture()?, &colors)?;
+    client_to_screen(app.window()?, parts.drag_point()).map_err(|error| error.to_string())
 }
 
-/// The system's move loop moves the window, and it reopens there.
-fn dragged_by_the_title_bar() -> Result<(), String> {
+/// The system's move loop, started from the header, moves the window, and it reopens there.
+fn dragged_by_the_header() -> Result<(), String> {
     let home = Home::new("real-drag")?;
-    let app = launch(&home, &[])?;
+    let mut app = launch(&home, &[])?;
     let pid = app.pid();
     let before = place(&app)?;
-    let from = title_bar(&app, before)?;
+    let from = drag_point(&mut app)?;
     {
         let _cursor = Cursor::keep().map_err(|error| error.to_string())?;
         drag(from, (from.0 + SHIFT.0, from.1 + SHIFT.1), &of_process(pid)).map_err(|error| error.to_string())?;
@@ -88,6 +91,21 @@ fn dragged_by_the_title_bar() -> Result<(), String> {
     }
     let again = reopened(app, &home)?;
     if is_near(again, after) { Ok(()) } else { Err(format!("left at {after:?}, it reopened at {again:?}")) }
+}
+
+/// The header's X is the system's close: with close-to-tray off (the default), the app ends.
+fn closed_by_the_x() -> Result<(), String> {
+    let home = Home::new("real-close")?;
+    let mut app = launch(&home, &[])?;
+    let colors = Colors::from_state(&app.state()?)?;
+    let close = header_parts(&app.capture()?, &colors)?.close;
+    let at = client_to_screen(app.window()?, close.center()).map_err(|error| error.to_string())?;
+    {
+        let _cursor = Cursor::keep().map_err(|error| error.to_string())?;
+        click(at.0, at.1, &of_process(app.pid())).map_err(|error| error.to_string())?;
+    }
+    let status = app.wait_for_exit()?;
+    if status.success() { Ok(()) } else { Err(format!("the app ended with {status}")) }
 }
 
 /// The system's resize loop grows the window from its corner, and it reopens at that size.
@@ -141,8 +159,7 @@ fn hover_shows_a_tooltip() -> Result<(), String> {
     let mut app = launch(&home, &[])?;
     let colors = Colors::from_state(&app.state()?)?;
     let before = app.capture()?;
-    let controls = header_controls(&before, &colors)?;
-    let gear = controls[controls.len() - 2];
+    let gear = header_parts(&before, &colors)?.settings;
     let at = client_to_screen(app.window()?, gear.center()).map_err(|error| error.to_string())?;
     // GPUI shows tooltips only in the active window, and the window may have started behind the
     // previous case's: a click on empty space below the panel brings it forward, as a person would.

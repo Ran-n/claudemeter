@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.117742
-+ Revised: 	2026/12/10 08:01:55.904075
++ Revised: 	2026/12/10 16:32:38.446123
 */
 
 //! Every tab in light and dark, at the smallest size, and in Spanish (the longest labels): the
@@ -15,8 +15,8 @@ use ui_tests::snapshot;
 use crate::{Case, Shared};
 
 /// The window's default size, and the smallest it may be made.
-pub const NORMAL: (u32, u32) = (560, 340);
-pub const MINIMUM: (u32, u32) = (460, 300);
+pub const NORMAL: (u32, u32) = (560, 380);
+pub const MINIMUM: (u32, u32) = (460, 340);
 /// Tall enough to show the whole of About.
 pub const TALL: (u32, u32) = (560, 800);
 /// WCAG AA for body text.

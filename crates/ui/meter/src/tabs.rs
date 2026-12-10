@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 22:48:02.692516
-+ Revised: 	2026/12/10 08:01:56.313590
++ Revised: 	2026/12/10 16:32:38.571937
 */
 
 //! What each usage tab shows: the limits, the credits, the resets, or where the week went. A
@@ -37,12 +37,17 @@ pub fn content(page: Page, figures: Figures, cx: &App) -> Vec<AnyElement> {
     }
 }
 
-/// The account, then every limit's gauge in one row that wraps when the window is narrow. A
-/// report with neither limits nor an account says so.
+/// The account, then the nearest limit's bar (with two limits or more; one is its own gauge) over
+/// every limit's gauge in one row that wraps when the window is narrow. A report with neither
+/// limits nor an account says so.
 fn usage(figures: Figures, cx: &App) -> Vec<AnyElement> {
     let Figures { language, report, account, clock } = figures;
     let gauges = report.limits.iter().map(|limit| sections::limit(language, limit, clock.now(), cx));
-    let row = div().flex().flex_wrap().gap_2().children(gauges);
+    let nearest = usage::nearest_limit(&report.limits)
+        .filter(|_| report.limits.len() > 1)
+        .map(|limit| sections::nearest(language, limit, clock.now(), cx));
+    let row =
+        div().flex().flex_col().gap_2().children(nearest).child(div().flex().flex_wrap().gap_2().children(gauges));
     let mut blocks: Vec<AnyElement> =
         account.map(|account| sections::account(language, account, cx)).into_iter().collect();
     if !report.limits.is_empty() {

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.641808
-+ Revised: 	2026/12/09 22:47:54.211939
++ Revised: 	2026/12/10 16:32:38.196164
 */
 
 //! Where things are on a captured screen, found from pixels and the theme's colour tokens.
@@ -54,15 +54,41 @@ pub fn header(image: &Image, colors: &Colors) -> Result<Rect, String> {
     Ok(Rect { x: 0, y: 0, width: image.width, height: bottom })
 }
 
-/// The header's controls left to right: the usage tabs, then the Settings and hide buttons.
+/// The header's controls left to right: the usage tabs, then the Settings, hide and close buttons.
 pub fn header_controls(image: &Image, colors: &Colors) -> Result<Vec<Rect>, String> {
     let area = header(image, colors)?;
     let controls = ink_columns(image, area, colors.background, 10);
-    if controls.len() >= 5 {
+    if controls.len() >= 6 {
         Ok(controls)
     } else {
-        Err(format!("{} controls in the header, not at least 3 tabs, Settings and hide", controls.len()))
+        Err(format!("{} controls in the header, not at least 3 tabs, Settings, hide and close", controls.len()))
     }
+}
+
+/// The header's controls by what they are.
+pub struct HeaderParts {
+    pub tabs: Vec<Rect>,
+    pub settings: Rect,
+    pub hide: Rect,
+    pub close: Rect,
+}
+
+impl HeaderParts {
+    /// A point in the empty stretch between the last tab and Settings: the part that drags the window.
+    pub fn drag_point(&self) -> (i32, i32) {
+        let last_tab = self.tabs.last().map_or(0, |tab| tab.x + tab.width);
+        (((last_tab + self.settings.x) / 2) as i32, self.settings.center().1)
+    }
+}
+
+/// [`header_controls`], named.
+pub fn header_parts(image: &Image, colors: &Colors) -> Result<HeaderParts, String> {
+    let mut controls = header_controls(image, colors)?;
+    let missing = || "the header lost a control".to_owned();
+    let close = controls.pop().ok_or_else(missing)?;
+    let hide = controls.pop().ok_or_else(missing)?;
+    let settings = controls.pop().ok_or_else(missing)?;
+    Ok(HeaderParts { tabs: controls, settings, hide, close })
 }
 
 /// Horizontal bands of ink inside `area`, top to bottom, merged across gaps up to `gap` rows.

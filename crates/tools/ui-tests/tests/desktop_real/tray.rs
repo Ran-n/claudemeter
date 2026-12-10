@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:44:20.187236
-+ Revised: 	2026/12/10 08:43:31.611396
++ Revised: 	2026/12/10 16:32:38.256144
 */
 
 //! The tray icon under the real mouse: a left click brings the window back, a right click opens
@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use desktop::real_input::pointer::{Cursor, ESCAPE, click, press_key, right_click};
 use desktop::real_input::screen::{has_menu, owner_at};
 use serde_json::Value;
-use ui_tests::layout::{Colors, header_controls};
+use ui_tests::layout::{Colors, header_parts};
 use ui_tests::{Home, TestApp};
 
 use crate::{Case, launch};
@@ -65,7 +65,7 @@ fn placed_icon(app: &mut TestApp) -> Result<(i32, i32), String> {
 
 fn hide(app: &mut TestApp) -> Result<(), String> {
     let colors = Colors::from_state(&app.state()?)?;
-    let button = header_controls(&app.capture()?, &colors)?.pop().ok_or("no hide button")?;
+    let button = header_parts(&app.capture()?, &colors)?.hide;
     app.click(button.center())?;
     app.wait_for(SOON, |state| state["window"].is_null()).map(drop)
 }

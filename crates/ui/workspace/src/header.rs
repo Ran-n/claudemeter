@@ -1,14 +1,15 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.216672
-+ Revised: 	2026/12/10 08:01:57.839153
++ Revised: 	2026/12/10 16:32:38.667800
 */
 
-//! The header: the usage tabs on the left; Settings and hide-to-tray as icons on the right.
+//! The header, which is also the window's title bar: the usage tabs on the left; Settings,
+//! hide-to-tray and close as icons on the right; the empty stretch between them drags the window.
 
 use gpui_kit::component::button::{Button, ButtonVariants};
 use gpui_kit::component::{ActiveTheme, Disableable, IconName, Selectable, Sizable};
-use gpui_kit::{AnyElement, Context, IntoElement, ParentElement, Styled, div};
+use gpui_kit::{AnyElement, Context, InteractiveElement, IntoElement, ParentElement, Styled, WindowControlArea, div};
 use settings::Page;
 use ui::{Text, tr};
 
@@ -27,7 +28,27 @@ pub fn render(workspace: &Workspace, current: Page, cx: &mut Context<Workspace>)
         .border_b_1()
         .border_color(cx.theme().border)
         .child(div().flex().items_center().gap_0p5().children(tabs))
-        .child(div().flex().items_center().gap_1().children(buttons))
+        // Only the empty stretch drags: a drag area under the tabs would take their clicks.
+        .child(div().id("drag-window").flex_1().self_stretch().window_control_area(WindowControlArea::Drag))
+        .child(div().flex().items_center().gap_1().children(buttons).child(close(workspace, cx)))
+        .into_any_element()
+}
+
+/// The close button: the system's own close, so it goes the way the window's close goes (to the
+/// tray when that setting is on).
+fn close(workspace: &Workspace, cx: &mut Context<Workspace>) -> AnyElement {
+    let language = workspace.session.read(cx).language();
+    div()
+        .id("close-window")
+        .window_control_area(WindowControlArea::Close)
+        .child(
+            Button::new("close-window-button")
+                .ghost()
+                .small()
+                .icon(IconName::WindowClose)
+                .tooltip(tr(language, Text::CloseWindow))
+                .accessibility_label(tr(language, Text::CloseWindow)),
+        )
         .into_any_element()
 }
 

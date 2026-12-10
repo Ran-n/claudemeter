@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.935149
-+ Revised: 	2026/12/10 09:39:31.494591
++ Revised: 	2026/12/10 16:32:37.947692
 -->
 
 <div align="center">
@@ -25,7 +25,7 @@ A small Windows app for people on a Claude plan. It shows how much of your curre
 <a href="LICENSE"><img src="assets/badges/license.svg" alt="License: PayBack License v2.0"></a>
 <a href="#questions"><img src="assets/badges/languages.svg" alt="In English and Spanish"></a>
 
-<img src="assets/screenshots/meter.svg" width="560" alt="claudemeter's wide, low window: tabs for Usage, Credits, Resets and Activity; the account with its plan, Max, and 5× usage under it; then three matching arc gauges side by side, the session (24.7% used, resets in 1 h 49 min), the week (44.1%) and the Fable week (0%)">
+<img src="assets/screenshots/meter.svg" width="560" alt="claudemeter's wide, low window: tabs for Usage, Credits, Resets and Activity; the account with its plan, Max, and 5× usage under it; then the nearest limit, the week at 44.1%, as one bar; then three matching arc gauges side by side, the session (24.7% used, resets in 1 h 49 min), the week (44.1%) and the Fable week (0%)">
 
 [Why](#why-claudemeter) · [A closer look](#a-closer-look) · [A day with it](#a-day-with-claudemeter) · [Download](#download-and-install) · [Getting started](#getting-started) · [Privacy](#privacy-and-your-data) · [Questions](#questions) · [From source](#run-from-source) · [Technical details](#technical-details)
 
@@ -54,7 +54,7 @@ The window has four tabs, switched from its header, and **Settings** behind the 
 
 | Page | What it's for |
 |---|---|
-| **Usage** | Your account and plan, and a gauge per limit with its reset countdown |
+| **Usage** | Your account and plan, the nearest limit as one bar, and a gauge per limit with its reset countdown |
 | **Credits** | Your extra-usage credits and your linked API organisation |
 | **Resets** | The limit resets your plan grants, how many are left and until when |
 | **Activity** | Where the week's usage went |

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:54.265058
-+ Revised: 	2026/12/10 12:19:37.719221
++ Revised: 	2026/12/10 16:32:38.411206
 */
 
 //! Hidden mode, each case on an app of its own. Under the driver the app has no tray icon: its
@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use serde_json::{Value, json};
 use ui_tests::image::Rect;
-use ui_tests::layout::{Colors, header_controls};
+use ui_tests::layout::{Colors, header_controls, header_parts};
 use ui_tests::{Home, TestApp};
 
 use crate::screens::NORMAL;
@@ -64,7 +64,7 @@ fn ended_well(app: &mut TestApp) -> Result<(), String> {
 
 fn hide_button(app: &mut TestApp) -> Result<Rect, String> {
     let colors = Colors::from_state(&app.state()?)?;
-    header_controls(&app.capture()?, &colors)?.pop().ok_or_else(|| "no hide button".to_owned())
+    Ok(header_parts(&app.capture()?, &colors)?.hide)
 }
 
 fn hidden_by_the_button() -> Result<(), String> {

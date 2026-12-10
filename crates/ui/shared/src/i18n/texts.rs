@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/10 13:48:34.104371
++ Revised: 	2026/12/10 16:32:38.621685
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -14,6 +14,7 @@ texts! {
     // Shell
     NavMeter => "Usage", "Uso";
     NavSettings => "Settings", "Ajustes";
+    CloseWindow => "Close", "Cerrar";
     NavCredits => "Credits", "Créditos";
     NavResets => "Resets", "Reinicios";
     NavActivity => "Activity", "Actividad";
@@ -52,6 +53,8 @@ texts! {
     NotStarted => "Starts when used", "Empieza al usarse";
     ShareOther => "Other", "Otros";
     UsedWord => "used", "usado";
+    NearestLimit => "Nearest limit: {}", "Límite más cercano: {}";
+    PercentUsed => "{} used", "{} usado";
     ResetsIn => "Resets in {}", "Se reinicia en {}";
     ResetsSoon => "Resets any moment", "Se reinicia en cualquier momento";
     CreditsTitle => "Extra-usage credits", "Créditos de uso adicional";

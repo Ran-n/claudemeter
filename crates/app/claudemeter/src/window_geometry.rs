@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:39:39.272800
-+ Revised: 	2026/12/10 10:53:28.872733
++ Revised: 	2026/12/10 16:32:37.983997
 */
 
 //! Where and how big the window opens, and the test driver's cloaked window. The window's life
@@ -11,8 +11,8 @@ use gpui_kit::{App, Bounds, Pixels, Point, TitlebarOptions, WindowBounds, Window
 use settings::{WINDOW_LAYOUT, WindowPlacement};
 
 /// A wide, low window: the limits' gauges sit side by side and fit without scrolling.
-const DEFAULT_SIZE: (f32, f32) = (560., 340.);
-const MIN_SIZE: (f32, f32) = (460., 300.);
+const DEFAULT_SIZE: (f32, f32) = (560., 380.);
+const MIN_SIZE: (f32, f32) = (460., 340.);
 
 /// Whether the window can be seen; the test driver's is cloaked unless asked to show.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,7 +71,12 @@ pub fn window_options(
     WindowOptions {
         window_bounds: Some(bounds),
         window_min_size: Some(size(px(MIN_SIZE.0), px(MIN_SIZE.1))),
-        titlebar: Some(TitlebarOptions { title: Some("claudemeter".into()), ..Default::default() }),
+        // The header is the title bar: it drags the window and holds the close button.
+        titlebar: Some(TitlebarOptions {
+            title: Some("claudemeter".into()),
+            appears_transparent: true,
+            ..Default::default()
+        }),
         app_id: Some("claudemeter".into()),
         show: visibility == Visibility::Shown,
         focus: visibility == Visibility::Shown,

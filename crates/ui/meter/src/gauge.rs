@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:58:10.118105
-+ Revised: 	2026/12/09 22:47:56.134271
++ Revised: 	2026/12/10 16:32:38.493801
 */
 
 //! The current session as an arc gauge, drawn like the app icon's: a 240° track open at the
@@ -17,6 +17,10 @@ const START_DEGREES: f32 = 150.;
 const SWEEP_DEGREES: f32 = 240.;
 /// The track's thickness as a share of the gauge's width (12 px on a 128 px gauge).
 const STROKE_SHARE: f32 = 0.094;
+/// How far above the circle's centre the figure sits, as a share of the radius. The arc's drawn
+/// middle (a quarter radius up) looks too high: the eye takes the ring as closing around the
+/// centre, so the figure goes just above it, clear of the caption between the ends.
+const FIGURE_LIFT_SHARE: f32 = 0.08;
 
 #[derive(Debug, Clone, Copy)]
 pub struct GaugeColors {
@@ -35,9 +39,7 @@ pub struct Inside {
 pub fn render(percent: f64, colors: GaugeColors, size: f32, inside: Inside) -> AnyElement {
     let share = (percent.clamp(0., 100.) / 100.) as f32;
     let radius = radius_for(size);
-    // The arc reaches from `radius` above the centre to `radius · sin 30°` below it, so the middle
-    // of what is drawn lies a quarter radius above the circle's centre.
-    let lift = radius * (1. - START_DEGREES.to_radians().sin()) / 2.;
+    let lift = radius * FIGURE_LIFT_SHARE;
     // The ends sit `radius · sin 30°` below the centre; the caption is centred on them.
     let ends = size / 2. + radius * START_DEGREES.to_radians().sin();
     div()
