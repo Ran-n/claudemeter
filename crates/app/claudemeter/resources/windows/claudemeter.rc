@@ -1,3 +1,9 @@
+# ------------------------------------------------------------------------------
+#+ Authors: 	Ran# <ran.hash@proton.me>
+#+ Created: 	2026/12/10 14:56:36.624516
+#+ Revised: 	2026/12/10 14:56:36.624516
+# ------------------------------------------------------------------------------
+
 // A template: build.rs fills the @...@ fields from the manifest and compiles the result.
 // GPUI loads the window and taskbar icon from icon resource 1; Explorer shows the same one for the exe.
 1 ICON "claudemeter.ico"
