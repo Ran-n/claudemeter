@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.823169
-+ Revised: 	2026/12/10 12:52:41.465499
++ Revised: 	2026/12/10 13:03:26.596362
 */
 
 //! The latest usage and the timer that asks for the next. A refresh runs off the UI thread and
@@ -39,20 +39,24 @@ pub struct MeterState {
     pub refusals_in_a_row: u32,
     /// After the service asked to slow down: no refresh, asked for or not, before this time.
     pub waiting_until: Option<DateTime<Utc>>,
+    /// Account reads in a row that failed or left a part unread.
+    pub account_misses_in_a_row: u32,
 }
 
 /// The account (plan, linked API organisation and its balance: up to three requests) is asked on
-/// every this-many refreshes, and on any refresh while it is missing or its last read failed: it
-/// changes rarely, and the service is undocumented, so it isn't asked more than needed.
+/// every this-many refreshes: it changes rarely, and the service is undocumented, so it isn't
+/// asked more than needed.
 const ACCOUNT_EVERY: u64 = 6;
+
+/// Account reads in a row that may fail or come back partial and still be tried again on the next
+/// refresh; after that only the regular reads ask, so a part that always fails costs no more.
+const ACCOUNT_RETRIES: u32 = 2;
 
 /// Whether this refresh also reads the account.
 fn needs_account(meter: &MeterState) -> bool {
-    let is_unfilled = meter.account.as_ref().is_some_and(|account| account.is_partial);
-    meter.account.is_none()
-        || is_unfilled
-        || meter.account_problem.is_some()
-        || meter.refreshes.is_multiple_of(ACCOUNT_EVERY)
+    let is_unfilled = meter.account.as_ref().is_none_or(|account| account.is_partial);
+    let wants_retry = is_unfilled || meter.account_problem.is_some();
+    (wants_retry && meter.account_misses_in_a_row < ACCOUNT_RETRIES) || meter.refreshes.is_multiple_of(ACCOUNT_EVERY)
 }
 
 /// One refresh's results, carried back to the UI thread.
@@ -131,12 +135,16 @@ impl Session {
                 if account.is_partial {
                     tracing::info!(target: LOG, "part of the account not read; the last values stay for it");
                 }
-                self.meter.account = Some(account.with_missing_parts_from(self.meter.account.take()));
+                let account = account.with_missing_parts_from(self.meter.account.take());
+                self.meter.account_misses_in_a_row =
+                    if account.is_partial { self.meter.account_misses_in_a_row + 1 } else { 0 };
+                self.meter.account = Some(account);
                 self.meter.account_problem = None;
             }
             Some(Err(error)) => {
                 tracing::warn!(target: LOG, %error, "account not read; the last one stays shown");
                 self.meter.account_problem = Some(error);
+                self.meter.account_misses_in_a_row += 1;
             }
             None => {}
         }
@@ -237,6 +245,20 @@ mod tests {
         let mut meter = with_account(1);
         meter.account = meter.account.map(|account| usage::Account { is_partial: true, ..account });
         assert!(needs_account(&meter));
+    }
+
+    #[test]
+    fn an_account_read_that_keeps_failing_falls_back_to_the_regular_reads() {
+        let failing = |misses| MeterState {
+            account_problem: Some(UsageError::RateLimited),
+            account_misses_in_a_row: misses,
+            ..with_account(1)
+        };
+        assert!(needs_account(&failing(1)));
+        assert!(!needs_account(&failing(ACCOUNT_RETRIES)));
+        assert!(needs_account(&MeterState { refreshes: ACCOUNT_EVERY, ..failing(ACCOUNT_RETRIES) }));
+        let never_read = MeterState { account_misses_in_a_row: ACCOUNT_RETRIES, refreshes: 1, ..MeterState::default() };
+        assert!(!needs_account(&never_read));
     }
 
     fn at(minute: u32) -> DateTime<Utc> {

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/10 12:43:18.213005
++ Revised: 	2026/12/10 13:03:26.656390
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -116,7 +116,7 @@ texts! {
     StartAtLogonTray => "Start at logon (in the tray)", "Iniciar al entrar en el sistema (en la bandeja)";
     StartAtLogon => "Start at logon", "Iniciar al entrar en el sistema";
     LogonFailed => "Could not change start at logon. The system didn't allow it.",
-        "No se pudo cambiar el inicio automático. El sistema no lo permitió.";
+        "No se pudo cambiar el inicio al entrar en el sistema. El sistema no lo permitió.";
     SectionUpdates => "Updates", "Actualizaciones";
     SectionAbout => "About", "Acerca de";
 

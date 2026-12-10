@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.478081
-+ Revised: 	2026/12/10 12:52:41.501251
++ Revised: 	2026/12/10 13:03:26.722534
 -->
 
 # claudemeter design decisions
@@ -30,7 +30,7 @@ Rejected: scraping claude.ai (a browser session, cookies and a page that changes
 
 ## D3. Claude Code's sign-in, read-only
 
-claudemeter reads `~/.claude/.credentials.json` (or `$CLAUDE_CONFIG_DIR/.credentials.json`), the `claudeAiOauth.accessToken` and `expiresAt`, on every refresh. It never writes the file and never renews the token: a renewal token may be good for one use only, so renewing it here could sign Claude Code out. An expired token is not sent at all. On a 401 or 403 it reads the file once more (Claude Code may have renewed it meanwhile) and tries again; a second refusal shows *open Claude Code to renew it*. The token is wrapped in a type whose `Debug` prints `[hidden]`, and a broken file's parse error keeps only the line and column, so the token can't reach a log.
+claudemeter reads `~/.claude/.credentials.json` (or `$CLAUDE_CONFIG_DIR/.credentials.json`), the `claudeAiOauth.accessToken` and `expiresAt`, on every refresh. It never writes the file and never renews the token: a renewal token may be good for one use only, so renewing it here could sign Claude Code out. An expired token is not sent at all. On a 401 or 403 it reads the file once more (Claude Code may have renewed it meanwhile) and tries again; a second 401 shows *open Claude Code to renew it*, a second 403 (a sign-in without permission to read usage) *sign in again in Claude Code with /login*. The token is wrapped in a type whose `Debug` prints `[hidden]`, and a broken file's parse error keeps only the line and column, so the token can't reach a log.
 
 ## D4. Direct connection, not Tor
 
@@ -38,7 +38,7 @@ The user's general rule routes third-party data fetches through Tor. This app is
 
 ## D5. Refresh schedule
 
-Every 5 minutes by default; the user can pick 1, 5, 15, 30 or 60 (all within 1–60). After a *429* the next wait doubles for each refusal in a row, up to an hour, and **Refresh now** waits it out too: the button is greyed out, and the tray's opens the window, which says why. The account (plan, linked API organisation and its prepaid balance: up to three requests) is asked with the first refresh, then with every sixth (every 30 minutes by default), and again on the next refresh while it is missing or its last read failed: it changes rarely, and the service is undocumented, so it isn't asked more than needed. When only the linked organisation or its balance couldn't be read, the last values stay for them until the next account read; with no last values to keep, they're asked again on the next refresh. A failed refresh keeps the last figures on screen with their time and a line saying what to do. The countdowns are redrawn every 30 seconds by the usage tabs themselves, which exists only while the window is open, so nothing redraws while hidden.
+Every 5 minutes by default; the user can pick 1, 5, 15, 30 or 60 (all within 1–60). After a *429* the next wait doubles for each refusal in a row, up to an hour, and **Refresh now** waits it out too: the button is greyed out, and the tray's opens the window, which says why. The account (plan, linked API organisation and its prepaid balance: up to three requests) is asked with the first refresh, then with every sixth (every 30 minutes by default), and again on the next refresh while it is missing or its last read failed, up to two reads in a row (after that only the regular reads ask, so a part that always fails costs nothing more): it changes rarely, and the service is undocumented, so it isn't asked more than needed. When only the linked organisation or its balance couldn't be read, the last values stay for them until the next account read; with no last values to keep, they're asked again on the next refresh, under the same two-in-a-row limit. A failed refresh keeps the last figures on screen with their time and a line saying what to do. The countdowns are redrawn every 30 seconds by the usage tabs themselves, which exists only while the window is open, so nothing redraws while hidden.
 
 ## D6. Windows only
 
