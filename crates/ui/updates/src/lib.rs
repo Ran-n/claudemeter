@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.848063
-+ Revised: 	2026/12/09 17:10:30.848063
++ Revised: 	2026/12/10 08:43:32.236216
 */
 
 //! The in-app updater inside the window. The rules live in the `update` crate; this adds the
@@ -11,6 +11,7 @@ mod banner;
 mod checking;
 mod downloading;
 mod model;
+mod newer;
 mod section;
 mod services;
 mod words;

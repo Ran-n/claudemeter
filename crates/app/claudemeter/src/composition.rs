@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.031823
-+ Revised: 	2026/12/10 08:01:52.540320
++ Revised: 	2026/12/10 08:43:29.997970
 */
 
 //! The only place that knows every concrete type: the settings file, Claude Code's sign-in file,
@@ -33,8 +33,10 @@ pub struct Wiring {
 pub fn wire(paths: &AppPaths) -> Result<Wiring, String> {
     let settings_file = Arc::new(JsonSettingsFile::new(paths.settings.clone()));
     let (settings, notice) = load_settings(settings_file.as_ref(), paths);
-    let services =
-        Services { logon: crate::logon::sync(), settings: settings_file, usage: usage_source()?, clock: clock() };
+    // A file that couldn't be read may still hold the user's settings: never save defaults over it.
+    let store: Arc<dyn SettingsStore> =
+        if notice == Some(Notice::SettingsUnreadable) { Arc::new(LeftAlone) } else { settings_file };
+    let services = Services { logon: crate::logon::sync(), settings: store, usage: usage_source()?, clock: clock() };
     Ok(Wiring { services, settings, notice })
 }
 
@@ -72,14 +74,30 @@ fn load_settings(file: &dyn SettingsStore, paths: &AppPaths) -> (Settings, Optio
         Ok(settings) => (settings, None),
         Err(error) => {
             tracing::error!(target: "claudemeter", %error, "settings not loaded, using defaults");
-            if matches!(error, SettingsError::Damaged(_)) {
-                let aside = paths.settings.with_extension("json.damaged");
-                if let Err(error) = std::fs::rename(&paths.settings, &aside) {
-                    tracing::error!(target: "claudemeter", %error, "damaged settings file could not be kept aside");
-                }
+            let SettingsError::Damaged(_) = error else {
+                return (Settings::default(), Some(Notice::SettingsUnreadable));
+            };
+            let aside = paths.settings.with_extension("json.damaged");
+            if let Err(error) = std::fs::rename(&paths.settings, &aside) {
+                tracing::error!(target: "claudemeter", %error, "damaged settings file could not be kept aside");
             }
             (Settings::default(), Some(Notice::SettingsDamaged))
         }
+    }
+}
+
+/// Stands in for a settings file that couldn't be read at start-up: saves nothing, so the file
+/// stays as the user left it. The notice already told them their changes won't be kept.
+struct LeftAlone;
+
+impl SettingsStore for LeftAlone {
+    fn load(&self) -> Result<Settings, SettingsError> {
+        Ok(Settings::default())
+    }
+
+    fn save(&self, _: &Settings) -> Result<(), SettingsError> {
+        tracing::warn!(target: "claudemeter", "settings not saved: the file couldn't be read at start-up");
+        Ok(())
     }
 }
 
@@ -109,5 +127,21 @@ mod tests {
         let wiring = wire(&paths).unwrap();
         assert_eq!(wiring.notice, Some(Notice::SettingsDamaged));
         assert_eq!(std::fs::read_to_string(paths.settings.with_extension("json.damaged")).unwrap(), "{ broken");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn an_unreadable_settings_file_is_reported_and_never_saved_over() {
+        use std::os::windows::fs::OpenOptionsExt;
+        let (_folder, paths) = paths();
+        std::fs::create_dir_all(paths.settings.parent().unwrap()).unwrap();
+        std::fs::write(&paths.settings, r#"{"theme":"dark"}"#).unwrap();
+        // Another program holding the file with no sharing: reading it fails, as when it is locked.
+        let lock = std::fs::OpenOptions::new().read(true).share_mode(0).open(&paths.settings).unwrap();
+        let wiring = wire(&paths).unwrap();
+        assert_eq!(wiring.notice, Some(Notice::SettingsUnreadable));
+        drop(lock);
+        wiring.services.settings.save(&Settings::default()).unwrap();
+        assert_eq!(std::fs::read_to_string(&paths.settings).unwrap(), r#"{"theme":"dark"}"#);
     }
 }

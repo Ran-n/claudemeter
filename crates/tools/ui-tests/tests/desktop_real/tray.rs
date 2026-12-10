@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:44:20.187236
-+ Revised: 	2026/12/10 07:44:20.187236
++ Revised: 	2026/12/10 08:43:31.611396
 */
 
 //! The tray icon under the real mouse: a left click brings the window back, a right click opens
@@ -19,6 +19,8 @@ use ui_tests::{Home, TestApp};
 use crate::{Case, launch};
 
 const SOON: Duration = Duration::from_secs(5);
+/// How long the taskbar may take to place a new icon.
+const PLACING: Duration = Duration::from_secs(10);
 /// The taskbar, whose notification area holds icons the user keeps in view.
 const TASKBAR: &str = "Shell_TrayWnd";
 
@@ -46,6 +48,18 @@ fn icon_point(state: &Value) -> Result<(i32, i32), String> {
             "unverified: the tray icon isn't on the taskbar ({other:?}); drag claudemeter's icon out of the \
              hidden icons onto the taskbar and run again"
         )),
+    }
+}
+
+/// The icon's middle once the taskbar has placed it: a new icon can take a few seconds.
+fn placed_icon(app: &mut TestApp) -> Result<(i32, i32), String> {
+    let deadline = Instant::now() + PLACING;
+    loop {
+        let found = icon_point(&app.state()?);
+        if found.is_ok() || Instant::now() >= deadline {
+            return found;
+        }
+        sleep(Duration::from_millis(250));
     }
 }
 
@@ -79,7 +93,7 @@ fn tray_click_and_menu() -> Result<(), String> {
     let mut app = launch(&home, &[("CLAUDEMETER_UI_TEST_TRAY", "1".to_owned())])?;
     let pid = app.pid();
     hide(&mut app)?;
-    let icon = icon_point(&app.state()?)?;
+    let icon = placed_icon(&mut app)?;
     let result = (|| {
         let _cursor = Cursor::keep().map_err(|error| error.to_string())?;
         click(icon.0, icon.1, &is_taskbar).map_err(|error| error.to_string())?;

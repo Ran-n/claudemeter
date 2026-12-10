@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:41.473873
-+ Revised: 	2026/12/10 08:01:52.744512
++ Revised: 	2026/12/10 08:43:30.090803
 */
 
 //! Starts the app's entities, opens the window, and closes everything cleanly on every way out.
@@ -16,6 +16,7 @@ use session::Session;
 use settings::{SettingsStore, WINDOW_LAYOUT, WindowPlacement};
 use single_instance::{Instance, Listener, Start};
 use tray::TrayEvent;
+use ui::Text;
 use updates_ui::Updater;
 
 use crate::app_tray::TrayEvents;
@@ -51,7 +52,7 @@ pub fn run(paths: &AppPaths, start: StartMode) -> ExitCode {
         Ok(wiring) => wiring,
         Err(error) => {
             tracing::error!(target: "claudemeter", %error, "could not start");
-            eprintln!("claudemeter couldn't start: {error}");
+            tell_user(&ui::tr_with(session::system_language(), Text::StartFailed, &[error.as_str()]));
             return ExitCode::FAILURE;
         }
     };
@@ -157,9 +158,18 @@ fn show_running_copy(paths: &AppPaths) -> ExitCode {
         }
         Err(error) => {
             tracing::error!(target: "claudemeter", %error, "already running, but it didn't answer");
-            eprintln!("claudemeter is already running, but didn't answer.");
+            tell_user(ui::tr(session::system_language(), Text::NotAnswering));
             ExitCode::FAILURE
         }
+    }
+}
+
+/// A failure before any window: printed for a terminal, and shown in a dialog (a release build has
+/// no console), except under the test driver, where nobody would close it.
+fn tell_user(message: &str) {
+    eprintln!("{message}");
+    if !driver::is_active() {
+        desktop::show_error_box("claudemeter", message);
     }
 }
 

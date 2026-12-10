@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.478081
-+ Revised: 	2026/12/10 08:01:57.977935
++ Revised: 	2026/12/10 08:43:32.594165
 -->
 
 # claudemeter design decisions
@@ -70,10 +70,11 @@ The first layout was one tall column (380 × 640) that scrolled. The user asked 
 
 ## D13. Unsafe code only in `platform/desktop`
 
-The workspace forbids `unsafe`. `platform/desktop` relaxes that to `deny`, so each Win32 call it needs (attaching to the parent console, window stacking and cloaking, the installer's running mark, and, behind the `test-window` feature, capturing another window and the real-input tests' mouse and keyboard) carries its own `#[expect(unsafe_code, reason = …)]` and a `SAFETY` note. No other crate may use `unsafe`. Rejected: a crate per call (shallow crates for a line each).
+The workspace forbids `unsafe`. `platform/desktop` relaxes that to `deny`, so each Win32 call it needs (attaching to the parent console, window stacking and cloaking, the installer's running mark, the error dialog before any window, running itself with administrator rights for an update, and, behind the `test-window` feature, capturing another window and the real-input tests' mouse and keyboard) carries its own `#[expect(unsafe_code, reason = …)]` and a `SAFETY` note. No other crate may use `unsafe`. Rejected: a crate per call (shallow crates for a line each).
 
 ## D14. Dependencies the layer rule doesn't list
 
+- `model/update` → `platform/desktop`: allowed by the layer rule (`model` → `platform`), listed because the updater's rules now call the swap, the write probe and the elevated run directly.
 - `tools/ui-tests` → `platform/desktop` (feature `test-window`): the rendered and real-input tests capture, click and move the real app's window, which is operating-system access. Test tools aren't shipped, and the feature keeps that code out of the app.
 - `ui/settings` → `ui/updates`: Settings › Updates shows the updater's own section and status line, the same component the banner uses. Moving it to `ui/shared` would pull the updater's model into the crate every screen depends on.
 - The rendered UI tests live in `tools/ui-tests`, not `app/claudemeter/tests`: they need their own binaries (`harness = false`), their baselines and helpers, and a dependency (`test-window`) the app must never have.
@@ -81,6 +82,10 @@ The workspace forbids `unsafe`. `platform/desktop` relaxes that to `deny`, so ea
 ## D15. Installed copies update by swapping the program
 
 An in-app update replaces `claudemeter.exe` in place for a portable copy and an installed one alike; it never runs the new installer. The next start brings the installed-app record up to the new version (`update::registration`). So a change to the installer itself (shortcuts, registry, files besides the program) reaches only people who run the new installer; any such change must also be made by the app at start, or it doesn't reach users who updated in-app. Chosen because the per-user install needs no administrator rights and the swap is one verified step; rejected: running the installer silently (a second program to trust, and a window that flashes).
+
+**A folder the user can't write.** Before swapping, the app tries to create a file beside its program. Only *access denied* means the folder needs administrator rights (an admin may have put a portable copy in `C:\Program Files`); then it runs its own program once with administrator rights (`ShellExecuteExW`, `runas`) as `--replace-installed <program> <download> <blake3>`. That helper runs before any window, log or lock: it copies the download beside the program, checks the copy's BLAKE3 against the hash the app verified (the download folder is the user's to write), swaps it in, brings an all-users installed-app record for that folder to the new version, and exits 0 (done), 1 (failed) or 2 (swapped, record not updated; the app restarts and logs it). Saying no to the prompt is reported as *no permission*. The swap always copies the new program whole beside the old one first, then moves the old one aside (`.old`) and the copy in, and puts the old one back if that fails; the old file is deleted after exit (`self_delete_at`). Leftovers (`.new`, `.old`, `.probe`) are cleaned at start; one an unprivileged run can't delete is logged at info. claudemeter never shipped an all-users installer, so the "copy left behind" offer of the updater standard doesn't apply.
+
+**Settings from a newer version.** The settings file carries a `version` (1 today). A copy that meets a newer one loads what it understands, and checks for updates at once, whatever the automatic setting and ignoring a skipped version; a failed check only changes the Settings line. Saving writes its own version and drops what it doesn't know: an older copy can't keep a newer one's settings it has no names for.
 
 The installer closes a running copy itself (`CloseApplications=force`: the tray app has no window to ask). The uninstaller can't, so it checks the app's running mark (the `claudemeter-running` mutex, `desktop::RunningMark`) and asks the user to quit from the tray first; a silent uninstall stops with an error instead of leaving half the files.
 

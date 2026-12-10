@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.935149
-+ Revised: 	2026/12/10 08:01:52.314272
++ Revised: 	2026/12/10 08:43:29.779972
 -->
 
 <div align="center">
@@ -25,7 +25,7 @@ A small Windows app for people on a Claude plan. It shows how much of your curre
 <a href="LICENSE"><img src="assets/badges/license.svg" alt="License: PayBack License v2.0"></a>
 <a href="#questions"><img src="assets/badges/languages.svg" alt="In English and Spanish"></a>
 
-<img src="assets/screenshots/meter.svg" width="560" alt="claudemeter's wide, low window: tabs for Usage, Credits, Resets and Activity; the account with its plan, Max, and 5× usage under it; then three matching arc gauges side by side, the session (24.7 % used, resets in 1 h 49 min), the week (44.1 %) and the Fable week (0 %)">
+<img src="assets/screenshots/meter.svg" width="560" alt="claudemeter's wide, low window: tabs for Usage, Credits, Resets and Activity; the account with its plan, Max, and 5× usage under it; then three matching arc gauges side by side, the session (24.7% used, resets in 1 h 49 min), the week (44.1%) and the Fable week (0%)">
 
 [Why](#why-claudemeter) · [A closer look](#a-closer-look) · [A day with it](#a-day-with-claudemeter) · [Download](#download-and-install) · [Getting started](#getting-started) · [Privacy](#privacy-and-your-data) · [Questions](#questions) · [From source](#run-from-source) · [Technical details](#technical-details)
 
@@ -78,7 +78,7 @@ The gauges and bars turn amber from 75 % and red from 90 %, or sooner if the ser
 ## A day with claudemeter
 
 1. You log on. claudemeter starts in the tray (if you switched **Start at logon** on) and fetches your usage within a second.
-2. Mid-morning you hover the tray icon: *Session 24.7 % · Week 44.1 %*. Plenty left.
+2. Mid-morning you hover the tray icon: *Session 24.7% · Week 44.1%*. Plenty left.
 3. After a long Claude Code run you click the icon. The session bar is amber at 78 % and says **Resets in 1 h 49 min**, so you leave the big refactor for after lunch.
 4. Your extra-usage credits read **0.00 EUR of 17.00 EUR this month**, switched off, so you know nothing is being charged.
 5. You close the window. With **Keep running in the tray when I close the window** on, it keeps counting in the background.

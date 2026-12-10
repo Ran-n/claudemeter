@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/10 08:01:52.157850
++ Revised: 	2026/12/10 08:43:29.572238
 -->
 
 # Changelog
@@ -27,5 +27,11 @@ All notable changes to claudemeter are recorded here. The format follows
 - Added keeping the window above other windows
 - Added light, dark and system themes in the app's own palettes, and English and Spanish
 - Added the in-app updater: it checks GitHub and GitLab, verifies the signature and checksum before installing, and restarts into the new version
+- Added updating a copy in a folder you can't write to, after one administrator prompt
+- Added an update check at once when claudemeter finds settings saved by a newer version
+- Added a message when the settings file can't be read at start, which leaves the file untouched instead of saving defaults over it
+- Added a dialog for problems before the window opens, such as a running copy that doesn't answer
+- Added the uninstaller asking you to quit claudemeter first while it runs
+- Added daily log files, the last 14 kept, holding no sign-in token, name or e-mail address
 - Added Settings with General, Appearance, Updates and About tabs
 - Added a portable program and a per-user installer for Windows

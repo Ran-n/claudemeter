@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:42:17.328429
-+ Revised: 	2026/12/10 07:42:17.328429
++ Revised: 	2026/12/10 08:43:31.145134
 */
 
 //! Pressing and moving: the mouse, one key, and the pointer put back afterwards.
@@ -21,7 +21,10 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{GetCursorPos, SetCursorPos};
 use super::screen::owner_at;
 
 /// Pause between the steps of a drag, so the system's move loop sees every step.
-const STEP: Duration = Duration::from_millis(15);
+const STEP: Duration = Duration::from_millis(25);
+/// Pause before a press and after it, so the system has hit-tested the spot and entered its
+/// move or resize loop before the pointer moves on.
+const SETTLE: Duration = Duration::from_millis(150);
 /// Steps a drag is cut into.
 const DRAG_STEPS: i32 = 20;
 /// `VK_ESCAPE`.
@@ -102,13 +105,15 @@ pub fn right_click(x: i32, y: i32, is_target: &dyn Fn(u32, &str) -> bool) -> io:
 /// small steps, and lets go.
 pub fn drag(from: (i32, i32), to: (i32, i32), is_target: &dyn Fn(u32, &str) -> bool) -> io::Result<()> {
     move_to(from.0, from.1)?;
+    sleep(SETTLE);
     check_target(from.0, from.1, is_target)?;
     mouse(MOUSEEVENTF_LEFTDOWN)?;
+    sleep(SETTLE);
     let moved = (1..=DRAG_STEPS).try_for_each(|step| {
         let along = |a: i32, b: i32| a + (b - a) * step / DRAG_STEPS;
         move_to(along(from.0, to.0), along(from.1, to.1))
     });
-    sleep(STEP);
+    sleep(SETTLE);
     // Let go even when a step failed, so the button is never left down.
     let released = mouse(MOUSEEVENTF_LEFTUP);
     moved.and(released)

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.533941
-+ Revised: 	2026/12/10 08:01:58.042437
++ Revised: 	2026/12/10 08:43:32.674020
 -->
 
 # claudemeter development guide
@@ -60,6 +60,7 @@ Other folders: `assets/icon` (the icon's SVG source and its renders), `assets/th
 cargo run                                   # the app (a build from source: it never updates itself)
 cargo test --workspace                      # every unit and integration test
 cargo clippy --workspace --all-targets -- -D warnings
+cargo clippy -p claudemeter-ui-tests --test rendered --test desktop_real -- -D warnings   # --all-targets skips test = false targets
 cargo fmt --all                             # width 120, see rustfmt.toml
 ```
 
@@ -75,6 +76,7 @@ Debug builds also read these, so the updater and the UI can be tested end to end
 | `CLAUDEMETER_UPDATE_DIR=<folder>` | download updates here |
 | `CLAUDEMETER_UPDATE_REPLACE=<file>` | an update replaces this file instead of the running program, and the restart is reported, not done |
 | `CLAUDEMETER_UI_TEST=1` | the rendered UI test driver: stand-in usage and a fixed clock, no automatic update checks, no tray icon, the logon entry left alone |
+| `CLAUDEMETER_UI_TEST_TRAY=1` | with the driver: show the real tray icon, for the real-input tests that click it |
 
 The clean-code limits (functions 40 lines, 4 parameters, nesting, no boolean flag parameters, reasons on every `#[expect]`) are Clippy lints, set in `Cargo.toml` and `clippy.toml`.
 
@@ -95,9 +97,17 @@ cargo test -p claudemeter-ui-tests --test rendered -- hidden     # only cases wh
 | `CLAUDEMETER_SHOW_TEST_WINDOW=1` | show the window while the tests run |
 | `CLAUDEMETER_UPDATE_BASELINES=1` | rewrite the baselines instead of comparing |
 
-What runs: every tab (Usage, Credits, Resets, Activity, and Settings' General, Appearance, Updates and About) in light and dark at the default and the minimum size, and in Spanish, each checking the window's size, the scheme's background, text contrast of at least 4.5:1, the header's controls and nothing past the right edge, plus a baseline in `crates/tools/ui-tests/baselines/`; all of About at once; the gauges' figures centred on their arcs and the gauges evenly spread, measured on the capture; the About pictures; clicking the header's tabs and gear, Settings' tabs, and Refresh; hidden mode (the button, closing, the tray's events, `--minimized`, a second launch); and the updater (Settings before a check, the offer, install and restart, skip, cancel and quit mid-download, quit during a hanging check, wrong signature, wrong checksum).
+What runs: every tab (Usage, Credits, Resets, Activity, and Settings' General, Appearance, Updates and About) in light and dark at the default and the minimum size, and in Spanish (also at the minimum size, where the longer words clip first), each checking the window's size, the scheme's background, text contrast of at least 4.5:1, the header's controls and nothing past the right edge, plus a baseline in `crates/tools/ui-tests/baselines/`; all of About at once; the gauges' figures centred on their arcs and the gauges evenly spread, measured on the capture; the About pictures; clicking the header's tabs and gear, Settings' tabs, and Refresh; hidden mode (the button, closing, the tray's events, `--minimized`, a second launch); and the updater (Settings before a check, the offer, install and restart, skip, cancel and quit mid-download, quit during a hanging check, wrong signature, wrong checksum).
 
 A failed comparison writes `<name>-actual.png` and `<name>-diff.png` under `target/ui-test-output/`. To approve an intended change, rerun with `CLAUDEMETER_UPDATE_BASELINES=1` and open every rewritten baseline: only the intended part changed, no text is clipped or overlapping, nothing personal is on screen. Then regenerate the README screenshots from them: `CLAUDEMETER_UPDATE_BASELINES=1 cargo test -p claudemeter-ui-tests --lib` (a test fails while they differ).
+
+**Real input (opt-in).** What only the real mouse and keyboard can prove runs in its own binary, never by default: the system's title-bar drag and border resize (and that the window reopens there), the first click on a window without the focus, the gear's tooltip on hover, and the tray icon's left click and menu. It shows the window, moves the real pointer for about a minute (put back afterwards) and refuses to press anywhere but over the app's window or the taskbar. Run it before every release, with nobody at the computer:
+
+```sh
+cargo build -p claudemeter && cargo test -p claudemeter-ui-tests --test desktop_real
+```
+
+The tray case needs claudemeter's icon on the taskbar, not in the hidden icons; otherwise it fails as *unverified* and says so.
 
 The driver (`crates/app/claudemeter/src/driver.rs`) exists only in debug builds started with `CLAUDEMETER_UI_TEST=1`; it reads one JSON command per line, answers `@@{…}`, and refuses to report any state that names the person running the tests.
 
@@ -124,15 +134,15 @@ The names come from one function (`update::asset_name`); CI gets them from `clau
 ```powershell
 $env:CLAUDEMETER_RELEASE_TARGET = 'windows-x86_64'; cargo build --release -p claudemeter
 powershell -File packaging\windows\build-installer.ps1      # → dist\…-setup.exe
-powershell -File packaging\windows\test-installer.ps1       # install, reinstall, uninstall; checks each
+powershell -File packaging\windows\test-installer.ps1       # install, reinstall, over a running copy, uninstall; checks each
 ```
 
-The test script refuses to run beside a real installation, installs into a scratch folder under `target/`, and deletes nothing outside `target/`. It uses the real per-user installed-app record and shortcuts while it runs, and removes them.
+The test script refuses to run beside a real installation, installs into a scratch folder under `target/`, and deletes nothing outside `target/`. It uses the real per-user installed-app record and shortcuts while it runs, and removes them; your own start-at-logon entry is put back. It refuses to run while claudemeter runs. It also starts the installed program in the tray on a scratch home, to check that Setup closes a running copy and that Uninstall refuses until it quits.
 
 **Steps:**
 
-1. Update `CHANGELOG.md`, bump the version in `Cargo.toml`, commit, and push the tag `vX.Y.Z` to GitHub.
-2. The `release` workflow checks the tag against `Cargo.toml`, builds, builds and tests the installer, writes and checks the `.b3` files with a pinned `b3sum`, attests the build provenance, and opens a **draft** release with the version's changelog section (it fails on a missing section or a file count other than 4).
+1. Run every test group (`cargo test --workspace`, the rendered tests, the real-input tests and `test-installer.ps1`), update `CHANGELOG.md`, bump the version in `Cargo.toml`, commit, and push the tag `vX.Y.Z` to GitHub.
+2. The `release` workflow checks the tag against `Cargo.toml` and that `CHANGELOG.md` has its section, runs the `ci` checks (format, Clippy, tests), builds, builds and tests the installer, writes and checks the `.b3` files with a pinned `b3sum`, attests the build provenance, and opens a **draft** release with the version's changelog section (it fails on a missing section or a file count other than 4).
 3. Download the draft's files; `b3sum --check` each `.b3` and `gh attestation verify <file> --repo Ran-n/claudemeter` each program. Sign nothing that fails either check.
 4. From the tag's checkout, sign both programs (not the `.b3` files), then check them:
 
@@ -145,5 +155,7 @@ The test script refuses to run beside a real installation, installs into a scrat
 
    Another maintainer keeping the key in KeePassXC pipes it instead: `keepassxc-cli show -s -a Password <db> "<entry>" | claudemeter-sign sign - …`. Sign from Bash, not Windows PowerShell 5.1 (it re-encodes piped text).
 5. Upload the two `.minisig` files to the draft, attach the full set of 6 files to the GitLab and Codeberg releases (GitLab must have everything: the updater asks it on every check), then publish the GitHub draft. The updater only sees published releases, and offers nothing without its `.minisig`.
+
+**The elevated helper.** `claudemeter --replace-installed <program> <download> <blake3>` is what the app runs with administrator rights when its folder isn't writable (design decisions, D15). It exits 0 (done), 1 (failed) or 2 (swapped, but the all-users installed-app record wasn't updated). It isn't for people to run.
 
 **Release keys.** The two public keys are built into the app (`crates/model/update/src/signature/keys.rs`, signing key first) and published in the README, which a test compares. The signing key's secret lives only GPG-encrypted in `~/.release-keys/` and in the maintainer's password manager; the backup key's secret only in the password manager. Neither ever goes in the repo, CI or a forge. If the signing key is lost or stolen: sign the next release with the backup key, and in that release replace the built-in keys with the backup key and a new one; ship it at once.

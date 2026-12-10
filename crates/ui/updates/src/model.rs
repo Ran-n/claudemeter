@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.888665
-+ Revised: 	2026/12/10 08:01:57.633981
++ Revised: 	2026/12/10 08:43:32.315134
 */
 
 //! The updater's state in the window: the last status, the download, and what the banner shows.
@@ -16,7 +16,7 @@ use semver::Version;
 use session::Session;
 use update::{DownloadError, InstallError, Progress, ReleaseError, Status};
 
-use crate::UpdateServices;
+use crate::{UpdateServices, newer};
 
 /// Where an update stands.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -84,6 +84,8 @@ pub struct Updater {
     pub(crate) check_work: Option<Task<()>>,
     /// The download's forwarding task.
     pub(crate) work: Option<Task<()>>,
+    /// Polls for newer data; kept so it runs as long as the updater.
+    pub(crate) newer_watch: Option<Task<()>>,
     _subscriptions: Vec<Subscription>,
 }
 
@@ -107,9 +109,11 @@ impl Updater {
             timer: None,
             check_work: None,
             work: None,
+            newer_watch: None,
             _subscriptions: vec![cx.observe(&session, |_, _, cx| cx.notify())],
         };
         updater.schedule(cx);
+        updater.newer_watch = Some(newer::watch(cx));
         updater
     }
 

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:28.515683
-+ Revised: 	2026/12/09 17:10:28.515683
++ Revised: 	2026/12/10 08:43:31.427359
 */
 
 //! Whether the app under test was built from the sources as they are now.
@@ -10,12 +10,16 @@ use std::path::Path;
 
 use crate::app::app_binary;
 
-/// The newest change to the app's sources (everything under `crates/` but the tests' own crate).
+/// Sources under `crates/` that never go into the app: the tests' own crate, build output, and the
+/// test-only window code of `platform/desktop` (feature `test-window`, which the app doesn't enable).
+const NOT_IN_THE_APP: [&str; 5] = ["ui-tests", "target", "test_window.rs", "real_input.rs", "real_input"];
+
+/// The newest change to the app's sources.
 fn newest_source(folder: &Path) -> std::time::SystemTime {
     let mut newest = std::time::SystemTime::UNIX_EPOCH;
     for entry in std::fs::read_dir(folder).into_iter().flatten().flatten() {
         let path = entry.path();
-        if path.ends_with("ui-tests") || path.ends_with("target") {
+        if NOT_IN_THE_APP.iter().any(|name| path.ends_with(name)) {
             continue;
         }
         let time = if path.is_dir() {

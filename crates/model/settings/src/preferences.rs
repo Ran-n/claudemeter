@@ -1,14 +1,16 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.770853
-+ Revised: 	2026/12/10 08:01:53.197631
++ Revised: 	2026/12/10 08:43:30.538122
 */
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
 use crate::lenient::or_default;
-use crate::{MeterPreferences, Page, SettingsTab, SystemPreferences, UpdatePreferences, WindowPlacement};
+use crate::{
+    MeterPreferences, Page, SchemaVersion, SettingsTab, SystemPreferences, UpdatePreferences, WindowPlacement,
+};
 
 /// Languages the interface is translated into.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -51,6 +53,9 @@ pub enum ThemeMode {
 #[derive(Debug, Clone, PartialEq, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
+    /// The format version; a file that doesn't say is the current one.
+    #[serde(deserialize_with = "or_default")]
+    pub version: SchemaVersion,
     /// The language picked in Settings; `None` follows the system language.
     #[serde(deserialize_with = "or_default")]
     pub language: Option<Language>,

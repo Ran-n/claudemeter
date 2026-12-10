@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:44:20.156659
-+ Revised: 	2026/12/10 07:44:20.156659
++ Revised: 	2026/12/10 08:43:31.517462
 */
 
 //! Real-input UI tests (Windows, opt-in): the real mouse and keyboard, with the window shown, for
@@ -27,11 +27,18 @@ use ui_tests::{Home, TestApp};
 
 type Case = (&'static str, fn() -> Result<(), String>);
 
+/// How long a newly opened window gets before real input meets it.
+const SETTLE: std::time::Duration = std::time::Duration::from_secs(1);
+
 /// Starts a shown app on `home`, with `extra` environment.
 pub fn launch(home: &Home, extra: &[(&str, String)]) -> Result<TestApp, String> {
     let mut environment = vec![("CLAUDEMETER_SHOW_TEST_WINDOW", "1".to_owned())];
     environment.extend(extra.iter().cloned());
-    home.launch(&environment)
+    let app = home.launch(&environment)?;
+    // A new window is still being placed and activated for a moment; real input meeting it then
+    // lands on a window that is moving.
+    std::thread::sleep(SETTLE);
+    Ok(app)
 }
 
 fn main() -> ExitCode {
@@ -53,8 +60,16 @@ fn main() -> ExitCode {
     let mut failures = 0;
     for (name, case) in cases {
         let started = Instant::now();
-        match case() {
-            Ok(()) => println!("ok      {name} ({:.1} s)", started.elapsed().as_secs_f32()),
+        // The desktop is shared: another program's window or the taskbar can get in the way of
+        // one attempt. A second attempt is allowed, and said; a real break fails both.
+        let outcome = match case() {
+            Ok(()) => Ok(None),
+            Err(first) => case().map(|()| Some(first)),
+        };
+        let seconds = started.elapsed().as_secs_f32();
+        match outcome {
+            Ok(None) => println!("ok      {name} ({seconds:.1} s)"),
+            Ok(Some(first)) => println!("ok      {name} on the second try ({seconds:.1} s); the first: {first}"),
             Err(error) => {
                 println!("FAILED  {name}: {error}");
                 failures += 1;

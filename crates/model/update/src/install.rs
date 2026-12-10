@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.614743
-+ Revised: 	2026/12/10 08:01:53.991560
++ Revised: 	2026/12/10 08:43:30.819486
 */
 
 //! Putting a verified download in place of the running program, restarting it, and clearing
@@ -19,14 +19,22 @@ use thiserror::Error;
 use crate::debug;
 use crate::download::VerifiedFile;
 
+mod elevation;
+mod helper;
+
+pub use elevation::{
+    EXIT_DONE, EXIT_FAILED, EXIT_SWAPPED, REPLACE_FLAG, Route, elevated_outcome, helper_arguments, route,
+};
+pub use helper::{HelperExit, HelperPorts, ReplaceJob, parse_version_line, run_helper};
+
 /// Every temporary download file starts with this.
 pub const DOWNLOAD_PREFIX: &str = "claudemeter-update-";
 /// Older leftovers are deleted at start: the 30-minute download limit plus 10.
 pub const LEFTOVER_AGE: Duration = Duration::from_secs(40 * 60);
 
-/// Replaces the running program's file with a new one.
+/// Puts a verified download in place of the running program.
 pub trait Replacer: Send + Sync {
-    fn replace(&self, new_program: &Path) -> Result<(), String>;
+    fn replace(&self, file: &VerifiedFile) -> Result<(), InstallError>;
 }
 
 /// Starts a program detached from this one.
@@ -40,6 +48,9 @@ pub enum InstallError {
     Cancelled,
     #[error("{0}")]
     Replace(String),
+    /// The folder needs an administrator and the user said no to the prompt.
+    #[error("administrator permission wasn't given")]
+    NoPermission,
 }
 
 /// Steps 5–6: one last cancel check, then the swap. The download is deleted either way.
@@ -47,7 +58,7 @@ pub fn install(file: VerifiedFile, replacer: &dyn Replacer, cancel: &AtomicBool)
     if cancel.load(Ordering::SeqCst) {
         return Err(InstallError::Cancelled);
     }
-    let result = replacer.replace(file.path()).map_err(InstallError::Replace);
+    let result = replacer.replace(&file);
     match &result {
         Ok(()) => tracing::info!(target: "claudemeter::update", "update installed"),
         Err(error) => tracing::error!(target: "claudemeter::update", %error, "could not replace the program"),

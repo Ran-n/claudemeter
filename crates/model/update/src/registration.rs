@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.711861
-+ Revised: 	2026/12/09 17:10:25.711861
++ Revised: 	2026/12/10 08:43:30.987424
 */
 
 //! Keeping the system's installed-app record at the running version after an in-app update,
@@ -56,20 +56,22 @@ pub enum Registration {
     NotRegistered,
 }
 
-/// Brings the record to `version` when the running program is the installed one.
+/// Brings the record to the version `version` gives, when the running program is the installed one.
+/// The version is read only then, so a copy that isn't the installed one never runs its `--version`.
 pub fn sync_registration(
     record: &dyn InstallRecord,
     program_folder: &Path,
-    version: &Version,
+    version: &dyn Fn() -> Result<Version, String>,
 ) -> Result<Registration, String> {
     let Some(installed) = record.installed_folder()? else { return Ok(Registration::NotRegistered) };
     if !same_folder(&installed, program_folder) {
         return Ok(Registration::PortableElsewhere);
     }
+    let version = version()?;
     if record.version()?.as_deref() == Some(version.to_string().as_str()) {
         return Ok(Registration::AlreadyRight);
     }
-    record.write(&RecordValues::for_version(version))?;
+    record.write(&RecordValues::for_version(&version))?;
     tracing::info!(target: "claudemeter::update", %version, "installed-app record updated");
     Ok(Registration::Updated)
 }
@@ -120,7 +122,10 @@ mod tests {
     #[test]
     fn updates_a_stale_record() {
         let record = installed("0.1.0");
-        assert_eq!(sync_registration(&record, Path::new(RUNNING), &Version::new(0, 2, 0)), Ok(Registration::Updated));
+        assert_eq!(
+            sync_registration(&record, Path::new(RUNNING), &|| Ok(Version::new(0, 2, 0))),
+            Ok(Registration::Updated)
+        );
         assert_eq!(
             record.writes.borrow()[0],
             RecordValues {
@@ -136,7 +141,7 @@ mod tests {
     fn leaves_a_right_record() {
         let record = installed("0.2.0");
         assert_eq!(
-            sync_registration(&record, Path::new(RUNNING), &Version::new(0, 2, 0)),
+            sync_registration(&record, Path::new(RUNNING), &|| Ok(Version::new(0, 2, 0))),
             Ok(Registration::AlreadyRight)
         );
         assert!(record.writes.borrow().is_empty());
@@ -145,7 +150,7 @@ mod tests {
     #[test]
     fn a_portable_copy_elsewhere_never_writes() {
         let record = installed("0.1.0");
-        let result = sync_registration(&record, Path::new(r"D:\tools"), &Version::new(0, 2, 0));
+        let result = sync_registration(&record, Path::new(r"D:\tools"), &|| Ok(Version::new(0, 2, 0)));
         assert_eq!(result, Ok(Registration::PortableElsewhere));
         assert!(record.writes.borrow().is_empty());
     }
@@ -153,7 +158,7 @@ mod tests {
     #[test]
     fn nothing_registered() {
         assert_eq!(
-            sync_registration(&Fake::default(), Path::new(RUNNING), &Version::new(0, 2, 0)),
+            sync_registration(&Fake::default(), Path::new(RUNNING), &|| Ok(Version::new(0, 2, 0))),
             Ok(Registration::NotRegistered)
         );
     }

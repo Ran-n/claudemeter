@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/10 08:01:58.120827
++ Revised: 	2026/12/10 08:43:32.766416
 -->
 
 # claudemeter user guide
@@ -62,7 +62,7 @@ The window is wide and low. The tabs along the top are **Usage**, **Credits**, *
 **Activity** shows **This week by where you used Claude:** each surface's share of the weekly
 limit (Claude Code, chats, …). Turning it off in **Settings › General** hides the tab too.
 
-Under every usage tab, **Updated *time*** and **Refresh** say when the figures came in and ask
+Under every usage tab, **Updated *time*** and **Refresh now** say when the figures came in and ask
 again now. A tab with nothing to show says so.
 
 The gauge and bars are green, turn amber from 75 % and red from 90 % (or sooner when the service flags a limit).
@@ -102,7 +102,11 @@ Everything you change, including the window's place and size, is remembered.
 
 claudemeter looks for a new version on GitHub and GitLab. When one is out, a bar at the top offers
 **Update and restart**, **Skip this version** and ×. It downloads the update, checks its
-signature and checksum, replaces itself and restarts. **Settings › Updates** shows the version,
+signature and checksum, replaces itself and restarts. If claudemeter sits in a folder you can't
+write to (for example a copy someone put in `C:\Program Files`), Windows asks for an
+administrator's permission once for that update; saying no leaves the old version in place. If
+claudemeter finds settings saved by a newer version of itself, it looks for an update at once.
+**Settings › Updates** shows the version,
 the last check and **Check now**. A copy built from source doesn't update itself.
 
 ---
@@ -111,17 +115,23 @@ the last check and **Check now**. A copy built from source doesn't update itself
 
 | What you see | What to do |
 |---|---|
-| *Claude Code isn't signed in on this computer* | Install Claude Code, run `claude` and sign in, then press **Refresh** |
+| *Claude Code isn't signed in on this computer* | Install Claude Code, run `claude` and sign in, then press **Refresh now** |
+| *claudemeter couldn't read Claude Code's sign-in file* | The file exists but can't be read or makes no sense: run `claude` and sign in again |
 | *Claude Code's sign-in has expired* | Open Claude Code and send a message; it renews its sign-in and claudemeter picks it up on its next refresh |
 | *The usage service asked to slow down* | Nothing: claudemeter waits longer before the next try. Choose a longer interval if it happens often |
 | *The usage service couldn't be reached* | Check your internet connection; claudemeter keeps trying at the chosen interval |
 | *…answered in a way this version doesn't understand* | Anthropic changed the service. Check **Settings › Updates** for a new version |
 | *Couldn't save the settings* | The settings folder isn't writable; check `%APPDATA%\Breren\claudemeter\config` |
+| *The settings file was damaged* | The defaults are in use; the old file is kept beside it as `settings.json.damaged` |
+| *The settings file couldn't be read* | Another program (often a backup or antivirus tool) held it at start. claudemeter leaves it alone and saves nothing until it restarts: quit and start it again |
+| *claudemeter is already running, but didn't answer* | Quit the running copy from its tray icon, or end it in Task Manager, then start it again |
+| The uninstaller says claudemeter is running | Quit it from its tray icon (**Quit**), then click OK |
 | The window doesn't open when you start it again | It is already running: look for its icon in the tray (it may be in the hidden icons) |
 
 **Collecting a log for a report:** quit claudemeter, start it from a terminal with
 `set LOG_LEVEL=debug` then `claudemeter`, reproduce the problem, and attach the newest file from
-`%APPDATA%\Breren\claudemeter\data\logs`. The log never holds your sign-in token.
+`%APPDATA%\Breren\claudemeter\data\logs` (one file a day; the last 14 are kept). The log never
+holds your sign-in token, your name or your e-mail address.
 
 ---
 

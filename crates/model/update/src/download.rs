@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.558026
-+ Revised: 	2026/12/10 08:01:53.752918
++ Revised: 	2026/12/10 08:43:30.728161
 */
 
 //! The verified download: the signed statement is checked before one byte of the program is
@@ -83,11 +83,17 @@ pub enum DownloadError {
 /// is dropped without being installed.
 pub struct VerifiedFile {
     pub(crate) file: NamedTempFile,
+    /// The BLAKE3 hash the signed statement gave, lowercase hex; the helper checks its copy against it.
+    pub(crate) blake3: String,
 }
 
 impl VerifiedFile {
     pub fn path(&self) -> &Path {
         self.file.path()
+    }
+
+    pub fn blake3(&self) -> &str {
+        &self.blake3
     }
 }
 
@@ -121,7 +127,7 @@ pub fn download(
             return Err(DownloadError::ChecksumMismatch);
         }
         accept_file(&signature, &key, &digests.blake2b)?;
-        Ok(VerifiedFile { file })
+        Ok(VerifiedFile { file, blake3: digests.blake3_hex() })
     });
     match &result {
         Ok(_) => tracing::info!(target: LOG, %version, "download verified"),

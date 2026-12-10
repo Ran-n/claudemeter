@@ -1,17 +1,27 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:27.041526
-+ Revised: 	2026/12/10 08:01:55.024110
++ Revised: 	2026/12/10 08:43:31.239272
 */
 
 //! The installer's entry under `HKEY_CURRENT_USER\…\Uninstall`. Other systems have no such record.
 
 use std::path::PathBuf;
 
-/// One per-user uninstall entry, by its key path under `HKEY_CURRENT_USER`.
+/// Which registry hive an installer's entry lives in: per-user installs use `HKEY_CURRENT_USER`,
+/// all-users installs `HKEY_LOCAL_MACHINE`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Hive {
+    CurrentUser,
+    AllUsers,
+}
+
+/// One uninstall entry, by its key path under the hive.
 pub struct UninstallEntry {
     #[cfg_attr(not(windows), expect(dead_code, reason = "only Windows has an installed-app record"))]
     key: String,
+    #[cfg_attr(not(windows), expect(dead_code, reason = "only Windows has an installed-app record"))]
+    hive: Hive,
 }
 
 /// What an update writes into the record.
@@ -28,7 +38,12 @@ impl UninstallEntry {
     /// `Software\Microsoft\Windows\CurrentVersion\Uninstall\<app>`). Creating it is not done here:
     /// the installer writes it, and [`UninstallEntry::write`] only updates an existing one.
     pub fn new(key: &str) -> Self {
-        Self { key: key.to_owned() }
+        Self { key: key.to_owned(), hive: Hive::CurrentUser }
+    }
+
+    /// The entry at `key` under `HKEY_LOCAL_MACHINE`, where an all-users install records itself.
+    pub fn all_users(key: &str) -> Self {
+        Self { key: key.to_owned(), hive: Hive::AllUsers }
     }
 }
 
@@ -37,13 +52,17 @@ mod windows {
     use std::io;
 
     use winreg::RegKey;
-    use winreg::enums::{HKEY_CURRENT_USER, KEY_READ, KEY_WRITE};
+    use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE, KEY_READ, KEY_WRITE};
 
     use super::*;
 
     impl UninstallEntry {
         fn open(&self, access: u32) -> io::Result<Option<RegKey>> {
-            match RegKey::predef(HKEY_CURRENT_USER).open_subkey_with_flags(&self.key, access) {
+            let hive = match self.hive {
+                Hive::CurrentUser => HKEY_CURRENT_USER,
+                Hive::AllUsers => HKEY_LOCAL_MACHINE,
+            };
+            match RegKey::predef(hive).open_subkey_with_flags(&self.key, access) {
                 Ok(key) => Ok(Some(key)),
                 Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
                 Err(error) => Err(error),

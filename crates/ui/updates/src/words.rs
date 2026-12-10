@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.029669
-+ Revised: 	2026/12/10 08:01:57.775527
++ Revised: 	2026/12/10 08:43:32.408366
 */
 
 //! Every updater sentence, translated, built from typed reasons (never raw error text).
@@ -116,6 +116,7 @@ pub(crate) fn problem_line(language: Language, problem: &Problem, program: &str)
             let why = match error {
                 InstallError::Replace(_) => tr(language, Text::ReasonReplace).to_owned(),
                 InstallError::Cancelled => tr(language, Text::ReasonCancelled).to_owned(),
+                InstallError::NoPermission => tr(language, Text::ReasonNoPermission).to_owned(),
             };
             tr_with(language, Text::UpdateReplaceFailed, &[program, &why, page])
         }

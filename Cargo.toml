@@ -1,7 +1,7 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:39.674866
-#+ Revised: 	2026/12/10 08:01:52.231285
+#+ Revised: 	2026/12/10 08:43:29.670656
 # ------------------------------------------------------------------------------
 
 [workspace]
@@ -70,6 +70,7 @@ windows-sys = { version = "0.59", features = [
     "Win32_System_LibraryLoader",
     "Win32_System_Threading",
     "Win32_UI_HiDpi",
+    "Win32_UI_Shell",
     "Win32_UI_Input_KeyboardAndMouse",
     "Win32_UI_WindowsAndMessaging",
 ] }

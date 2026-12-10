@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.633296
-+ Revised: 	2026/12/10 08:01:53.037663
++ Revised: 	2026/12/10 08:43:30.361130
 */
 
 //! The settings file: pretty-printed JSON in the user's config folder.
@@ -9,16 +9,32 @@
 use std::io::Write;
 use std::path::{Path, PathBuf};
 
-use crate::{Settings, SettingsError, SettingsStore};
+use crate::{CURRENT_VERSION, NEWER_DATA, NewerData, SchemaVersion, Settings, SettingsError, SettingsStore};
 
 /// Settings kept as pretty-printed JSON, replaced atomically on every save.
 pub struct JsonSettingsFile {
     path: PathBuf,
+    /// Raised when a loaded file was written by a newer version.
+    newer: &'static NewerData,
 }
 
 impl JsonSettingsFile {
     pub fn new(path: PathBuf) -> Self {
-        Self { path }
+        Self::with_newer_flag(path, &NEWER_DATA)
+    }
+
+    /// Like [`JsonSettingsFile::new`], with the flag to raise given (tests keep their own).
+    pub fn with_newer_flag(path: PathBuf, newer: &'static NewerData) -> Self {
+        Self { path, newer }
+    }
+
+    /// Raises the newer-data flag when the file's version is newer than this build knows.
+    fn note_version(&self, settings: &Settings) {
+        if settings.version.is_newer() {
+            self.newer.raise();
+            tracing::info!(target: "claudemeter::settings", version = settings.version.0, current = CURRENT_VERSION,
+                "settings file was written by a newer version");
+        }
     }
 
     /// The file's name alone for logs: the folder above it holds the user's name.
@@ -58,10 +74,12 @@ impl SettingsStore for JsonSettingsFile {
             }
             Err(error) => return Err(SettingsError::Io(error.to_string())),
         };
-        serde_json::from_str(&text).map_err(|error| {
+        let settings: Settings = serde_json::from_str(&text).map_err(|error| {
             tracing::warn!(target: "claudemeter::settings", %error, "settings file is damaged");
             SettingsError::Damaged(error.to_string())
-        })
+        })?;
+        self.note_version(&settings);
+        Ok(settings)
     }
 
     fn save(&self, settings: &Settings) -> Result<(), SettingsError> {
@@ -69,7 +87,9 @@ impl SettingsStore for JsonSettingsFile {
         if let Some(folder) = self.path.parent() {
             std::fs::create_dir_all(folder).map_err(io)?;
         }
-        let text = serde_json::to_string_pretty(settings).map_err(|error| SettingsError::Io(error.to_string()))?;
+        // Always the format this build writes, even when a newer file was loaded (its unknown fields are not kept).
+        let stored = Settings { version: SchemaVersion::default(), ..settings.clone() };
+        let text = serde_json::to_string_pretty(&stored).map_err(|error| SettingsError::Io(error.to_string()))?;
         let partial = self.path.with_extension("json.partial");
         if let Err(error) = self.write_partial(&partial, &text) {
             discard_partial(&partial);
@@ -120,5 +140,41 @@ mod tests {
         let path = folder.path().join("settings.json");
         std::fs::write(&path, "{not json").unwrap();
         assert!(matches!(JsonSettingsFile::new(path).load(), Err(SettingsError::Damaged(_))));
+    }
+
+    /// Writes `json` to a fresh folder and loads it with its own flag; returns the flag's state.
+    fn load_with_flag(json: &str) -> (Settings, bool) {
+        // A flag per call (leaked: a test's few bytes), so parallel tests never share one.
+        let flag: &'static NewerData = Box::leak(Box::new(NewerData::new()));
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("settings.json");
+        std::fs::write(&path, json).unwrap();
+        let settings = JsonSettingsFile::with_newer_flag(path, flag).load().unwrap();
+        (settings, flag.is_raised())
+    }
+
+    #[test]
+    fn a_newer_file_raises_the_flag_and_loads_leniently() {
+        let (settings, raised) = load_with_flag(r#"{"version":2,"theme":"dark","future_field":{"x":1}}"#);
+        assert!(raised);
+        assert_eq!(settings.theme, crate::ThemeMode::Dark);
+    }
+
+    #[test]
+    fn the_current_file_does_not_raise_the_flag() {
+        assert!(!load_with_flag(r#"{"version":1,"theme":"dark"}"#).1);
+        assert!(!load_with_flag("{}").1);
+    }
+
+    #[test]
+    fn a_saved_file_is_written_in_the_current_format() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("settings.json");
+        std::fs::write(&path, r#"{"version":5}"#).unwrap();
+        let file = JsonSettingsFile::new(path.clone());
+        let settings = file.load().unwrap();
+        file.save(&settings).unwrap();
+        let text = std::fs::read_to_string(&path).unwrap();
+        assert!(text.contains("\"version\": 1"), "{text}");
     }
 }

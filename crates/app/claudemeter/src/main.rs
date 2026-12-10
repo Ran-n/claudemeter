@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.384016
-+ Revised: 	2026/12/10 08:01:52.963658
++ Revised: 	2026/12/10 08:43:30.174987
 */
 
 //! claudemeter: the composition root. Builds every concrete piece and hands it to the GUI.
@@ -37,6 +37,8 @@ fn main() -> ExitCode {
         }
     };
     match command {
+        // Before any window, log or lock: the administrator's copy only swaps and records, then exits.
+        Command::ReplaceInstalled(job) => ExitCode::from(updating::replace_installed(job)),
         Command::Help => {
             println!("{}", cli::HELP);
             ExitCode::SUCCESS

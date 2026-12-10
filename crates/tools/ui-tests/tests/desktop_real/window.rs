@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:44:20.220425
-+ Revised: 	2026/12/10 07:44:20.220425
++ Revised: 	2026/12/10 08:43:31.709657
 */
 
 //! The window under the real mouse: the system's move and resize loops, the first click on a
@@ -26,6 +26,8 @@ const SHIFT: (i32, i32) = (90, 60);
 const SLACK: i32 = 3;
 /// Changed pixels that make a tooltip, beyond the hovered button's own highlight.
 const TOOLTIP_PIXELS: usize = 150;
+/// Steps the pointer takes onto the gear.
+const HOVER_STEPS: i32 = 6;
 
 pub fn cases() -> Vec<Case> {
     vec![
@@ -142,9 +144,17 @@ fn hover_shows_a_tooltip() -> Result<(), String> {
     let controls = header_controls(&before, &colors)?;
     let gear = controls[controls.len() - 2];
     let at = client_to_screen(app.window()?, gear.center()).map_err(|error| error.to_string())?;
+    // GPUI shows tooltips only in the active window, and the window may have started behind the
+    // previous case's: a click on empty space below the panel brings it forward, as a person would.
+    let empty = client_to_screen(app.window()?, (before.width as i32 / 2, before.height as i32 - 50))
+        .map_err(|error| error.to_string())?;
     let during = {
         let _cursor = Cursor::keep().map_err(|error| error.to_string())?;
-        move_to(at.0, at.1).map_err(|error| error.to_string())?;
+        click(empty.0, empty.1, &of_process(app.pid())).map_err(|error| error.to_string())?;
+        // Onto the gear in small steps from below it, as a hand moves.
+        for step in (0..=HOVER_STEPS).rev() {
+            move_to(at.0, at.1 + step * 4).map_err(|error| error.to_string())?;
+        }
         sleep(Duration::from_millis(1500));
         let capture = desktop::test_window::capture(app.window()?).map_err(|error| error.to_string())?;
         move_to(at.0, at.1 + gear.height as i32 * 4).map_err(|error| error.to_string())?;

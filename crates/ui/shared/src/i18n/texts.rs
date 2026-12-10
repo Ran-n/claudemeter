@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/10 08:01:57.141916
++ Revised: 	2026/12/10 08:43:32.063821
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -26,6 +26,11 @@ texts! {
     SettingsNotSaved => "Couldn't save the settings.", "No se han podido guardar los ajustes.";
     SettingsDamaged => "The settings file was damaged, so the defaults are in use.",
         "El archivo de ajustes estaba dañado, así que se usan los valores por defecto.";
+    StartFailed => "claudemeter couldn't start: {}", "claudemeter no ha podido arrancar: {}";
+    NotAnswering => "claudemeter is already running, but didn't answer. Quit it from its tray icon or Task Manager, then start it again.",
+        "claudemeter ya está en marcha, pero no ha respondido. Ciérralo desde su icono de la bandeja o el Administrador de tareas y vuelve a abrirlo.";
+    SettingsUnreadable => "The settings file couldn't be read, so the defaults are in use and your changes won't be saved until claudemeter restarts.",
+        "No se ha podido leer el archivo de ajustes, así que se usan los valores por defecto y tus cambios no se guardarán hasta que claudemeter se reinicie.";
 
     // Tray
     TrayOpen => "Open {}", "Abrir {}";
@@ -173,6 +178,7 @@ texts! {
     ReasonDisk => "it couldn't be saved", "no se ha podido guardar";
     ReasonReplace => "the old program couldn't be replaced", "no se ha podido sustituir el programa anterior";
     ReasonCancelled => "the update was cancelled", "se canceló la actualización";
+    ReasonNoPermission => "administrator permission wasn't given", "no se ha dado permiso de administrador";
 
     // Durations
     DurationDaysHours => "{} d {} h", "{} d {} h";

@@ -1197,6 +1197,7 @@ dependencies = [
  "base64 0.22.1",
  "blake2",
  "blake3",
+ "claudemeter-desktop",
  "claudemeter-network",
  "claudemeter-test-forge",
  "ed25519-dalek",

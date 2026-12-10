@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.782860
-+ Revised: 	2026/12/10 08:01:56.594112
++ Revised: 	2026/12/10 08:43:31.895796
 */
 
 //! The running app's state, shared by every screen.
@@ -106,7 +106,7 @@ impl Session {
 }
 
 /// The language of the system, or English when the system doesn't say.
-fn system_language() -> Language {
+pub fn system_language() -> Language {
     sys_locale::get_locale().map(|locale| Language::for_locale(&locale)).unwrap_or(Language::English)
 }
 

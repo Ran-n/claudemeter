@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.745534
-+ Revised: 	2026/12/10 08:01:57.495631
++ Revised: 	2026/12/10 08:43:32.158189
 */
 
 //! The schedule and the check itself.
@@ -24,13 +24,13 @@ fn all_sources_failed(reason: &ReleaseError) -> Status {
 
 /// A check starts only when none is running and the phase is idle: a download owns the updater's
 /// work until it ends, and a check started then would be refused by the user's own button anyway.
-fn may_start_check(slot: CheckSlot, build: Build, phase: &Phase) -> bool {
+pub(crate) fn may_start_check(slot: CheckSlot, build: Build, phase: &Phase) -> bool {
     slot == CheckSlot::Free && build != Build::Source && *phase == Phase::Idle
 }
 
 /// Whether a check is already running.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum CheckSlot {
+pub(crate) enum CheckSlot {
     Free,
     Taken,
 }
@@ -40,6 +40,8 @@ enum CheckSlot {
 pub enum CheckOrigin {
     User,
     Timer,
+    /// Newer data was met: checks at once, ignoring the skipped and the hidden version.
+    NewerData,
 }
 
 /// The "Check for updates automatically" switch.
@@ -89,7 +91,14 @@ impl Updater {
         if !may_start_check(slot, self.services.build, &self.phase) {
             return;
         }
-        let skipped = self.session.read(cx).settings().updates.skipped().and_then(|text| Version::parse(text).ok());
+        // Newer data ignores a skipped version, and un-hides a dismissed offer, so it is shown.
+        let skipped = match origin {
+            CheckOrigin::NewerData => None,
+            _ => self.session.read(cx).settings().updates.skipped().and_then(|text| Version::parse(text).ok()),
+        };
+        if origin == CheckOrigin::NewerData {
+            self.dismissed = None;
+        }
         let http = match (self.services.http_for)(Purpose::Check) {
             Ok(http) => http,
             Err(error) => return self.finish_check(all_sources_failed(&ReleaseError::Http(error)), origin, cx),
@@ -166,44 +175,4 @@ impl Updater {
 }
 
 #[cfg(test)]
-mod tests {
-    use semver::Version;
-    use update::Target;
-
-    use super::*;
-
-    #[test]
-    fn a_check_starts_when_idle() {
-        assert!(may_start_check(CheckSlot::Free, Build::Release(Target::WindowsX86_64), &Phase::Idle));
-    }
-
-    #[test]
-    fn a_check_waits_for_a_download() {
-        let phase = Phase::Downloading { version: Version::new(1, 2, 0), progress: None };
-        assert!(!may_start_check(CheckSlot::Free, Build::Release(Target::WindowsX86_64), &phase));
-    }
-
-    #[test]
-    fn a_check_waits_for_an_installed_update_to_restart() {
-        let phase = Phase::Installed { version: Version::new(1, 2, 0) };
-        assert!(!may_start_check(CheckSlot::Free, Build::Release(Target::WindowsX86_64), &phase));
-    }
-
-    #[test]
-    fn a_second_check_waits_for_the_first() {
-        assert!(!may_start_check(CheckSlot::Taken, Build::Release(Target::WindowsX86_64), &Phase::Idle));
-    }
-
-    #[test]
-    fn a_source_build_never_checks() {
-        assert!(!may_start_check(CheckSlot::Free, Build::Source, &Phase::Idle));
-    }
-
-    #[test]
-    fn a_check_that_cannot_start_names_every_source() {
-        let status = all_sources_failed(&ReleaseError::Crashed);
-        let Status::Failed(reasons) = status else { panic!("not a failure") };
-        let names: Vec<&str> = reasons.iter().map(|(name, _)| name.as_str()).collect();
-        assert_eq!(names, ["GitHub", "GitLab"]);
-    }
-}
+mod tests;
