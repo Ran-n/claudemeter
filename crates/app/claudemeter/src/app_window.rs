@@ -1,14 +1,14 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.954707
-+ Revised: 	2026/12/10 11:29:36.906327
++ Revised: 	2026/12/10 11:48:37.430190
 */
 
 //! The window's life: opened, hidden to the tray and brought back. Hiding closes the window and
 //! showing opens it again where it was: GPUI can't hide a window on every system, and nothing is
 //! rendered meanwhile. The session and its work go on.
 
-use gpui_kit::{AnyWindowHandle, App, AppContext, Context, Entity, Subscription, WeakEntity};
+use gpui_kit::{AnyWindowHandle, App, AppContext, Context, Entity, Subscription, WeakEntity, Window};
 use session::{HideRequested, Session};
 use settings::Language;
 use tray::{OnEvent, Tray, TrayEvent};
@@ -135,7 +135,7 @@ impl AppWindow {
                     window_geometry::show_cloaked(window, cx);
                 }
                 let closing = session.clone();
-                window.on_window_should_close(cx, move |_, cx| should_close(&closing, owner.clone(), cx));
+                window.on_window_should_close(cx, move |window, cx| should_close(&closing, owner.clone(), window, cx));
                 cx.new(|cx| Workspace::new(session, updater, window, cx))
             },
         );
@@ -206,8 +206,10 @@ impl AppWindow {
 }
 
 /// Whether a close request may close the window; with the tray setting on it hides it instead.
-fn should_close(session: &Entity<Session>, owner: WeakEntity<AppWindow>, cx: &mut App) -> bool {
+fn should_close(session: &Entity<Session>, owner: WeakEntity<AppWindow>, window: &mut Window, cx: &mut App) -> bool {
     if !session.read(cx).closes_to_tray() {
+        // The window goes with this close, and its place with it unless taken down now.
+        workspace::save_placement(session, window, cx);
         return true;
     }
     tracing::info!(target: LOG, "window closed: still running in the tray");

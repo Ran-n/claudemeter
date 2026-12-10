@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.782860
-+ Revised: 	2026/12/10 10:04:31.902890
++ Revised: 	2026/12/10 11:48:37.865173
 */
 
 //! The running app's state, shared by every screen.
@@ -15,6 +15,7 @@ mod hiding;
 mod meter;
 mod notice;
 mod preferences;
+mod save_order;
 mod services;
 
 use gpui_kit::{Context, Task};
@@ -36,9 +37,10 @@ pub struct Session {
     hiding: hiding::HidingState,
     /// The next automatic refresh; replaced whenever the schedule changes.
     refresh_timer: Option<Task<()>>,
-    /// The pending settings save. A newer change replaces it, which drops one that hasn't started,
-    /// so the newest settings are always the ones written last.
+    /// The pending settings save. A newer change replaces it, which drops one that hasn't started;
+    /// one already running is numbered, so it can't overwrite a newer one.
     settings_save: Option<Task<()>>,
+    save_order: save_order::SaveOrder,
     background: Vec<Task<()>>,
 }
 
@@ -54,6 +56,7 @@ impl Session {
             hiding: hiding::HidingState::default(),
             refresh_timer: None,
             settings_save: None,
+            save_order: save_order::SaveOrder::default(),
             background: Vec::new(),
         };
         session.sync_logon(cx);
