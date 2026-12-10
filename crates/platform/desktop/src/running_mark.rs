@@ -1,11 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:48:25.432297
-+ Revised: 	2026/12/10 08:01:58.833839
++ Revised: 	2026/12/10 16:14:21.588863
 */
 
-//! A named mutex that marks the app as running, for the installer: Setup and Uninstall check for
-//! it (`CheckForMutexes` in `packaging/windows/claudemeter.iss`) and ask the user to quit first.
+//! A named mutex that marks the app as running, for the installer: Uninstall checks for it
+//! (`CheckForMutexes` in `packaging/windows/claudemeter.iss`) and asks the user to quit first;
+//! Setup closes a running copy itself (`CloseApplications=force`).
 //! It isn't the single-instance lock (that is `platform/single-instance`); it only says "running".
 
 /// The mutex's name; must equal `RunningMutex` in `packaging/windows/claudemeter.iss`.
