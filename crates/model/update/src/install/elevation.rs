@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.743531
-+ Revised: 	2026/12/10 12:19:37.650110
++ Revised: 	2026/12/10 14:32:47.480757
 */
 
 //! Choosing how the program is replaced: directly, or through the administrator's copy of this
@@ -53,6 +53,18 @@ pub fn helper_arguments(download: &Path) -> Vec<String> {
 
 /// Runs the helper for a verified download. The download's signature is written beside it first,
 /// so the helper can check it; both files are removed or consumed afterwards. `run` starts the
+/// Writes `bytes` into a file created fresh at `path`: whatever stands there (a leftover, or a
+/// link) is removed first, never written through.
+fn write_fresh(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    match std::fs::remove_file(path) {
+        Ok(()) => {}
+        Err(error) if error.kind() == io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error),
+    }
+    let mut file = std::fs::OpenOptions::new().write(true).create_new(true).open(path)?;
+    io::Write::write_all(&mut file, bytes)
+}
+
 /// program with the arguments, elevated, and returns its exit code.
 pub fn run_elevated_replace(
     program: &Path,
@@ -60,7 +72,7 @@ pub fn run_elevated_replace(
     run: &dyn Fn(&Path, &[String]) -> io::Result<u32>,
 ) -> Result<(), InstallError> {
     let signature = sibling(file.path(), SIGNATURE_SUFFIX);
-    std::fs::write(&signature, file.signature()).map_err(|error| {
+    write_fresh(&signature, file.signature().as_bytes()).map_err(|error| {
         InstallError::Replace(format!("the signature couldn't be saved beside the download: {error}"))
     })?;
     let result = run(program, &helper_arguments(file.path()));

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.745534
-+ Revised: 	2026/12/10 08:43:32.158189
++ Revised: 	2026/12/10 14:32:47.588018
 */
 
 //! The schedule and the check itself.
@@ -106,7 +106,7 @@ impl Updater {
         let sources = forge_sources(http, &self.services.sources);
         let (build, current) = (self.services.build, self.services.current.clone());
         let spawned = worker::spawn("claudemeter-update", move |sender| {
-            let _ = sender.send(check(build, &current, skipped.as_ref(), &sources));
+            worker::tell(&sender, check(build, &current, skipped.as_ref(), &sources));
         });
         let receiver = match spawned {
             Ok((_, receiver)) => receiver,

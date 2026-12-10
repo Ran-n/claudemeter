@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.581684
-+ Revised: 	2026/12/10 12:43:17.829133
++ Revised: 	2026/12/10 14:32:47.533548
 */
 
 //! Reads the service's JSON field by field, so a missing, null or renamed field costs only that
@@ -26,7 +26,8 @@ use credits::{credits, money};
 const LOG: &str = "claudemeter::usage";
 
 /// Usage JSON into a report. An error is JSON that isn't an object, or one with no field for the
-/// limits at all (a changed answer must not look like an account without limits).
+/// limits at all (a changed answer must not look like an account without limits). A limit field
+/// that is there but null is the service saying "none now", and counts as an answer.
 pub fn parse_usage(bytes: &[u8]) -> Result<UsageReport, UsageError> {
     let root = object(bytes)?;
     let limits = match root.get("limits").and_then(Value::as_array) {

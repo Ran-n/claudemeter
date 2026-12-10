@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.796531
-+ Revised: 	2026/12/10 13:48:34.176536
++ Revised: 	2026/12/10 14:32:47.617808
 */
 
 //! "Update and restart": the verified download and the swap on their own thread, then the restart.
@@ -53,18 +53,18 @@ impl Updater {
         let job = (*offer).clone();
         let spawned = worker::spawn("claudemeter-update-download", move |sender| {
             let report = sender.clone();
-            let mut progress = move |step| drop(report.send(Event::Progress(step)));
+            let mut progress = move |step| worker::tell(&report, Event::Progress(step));
             let keys = services.keys.clone();
             let folder = services.download_folder.clone();
             let job = DownloadJob { http: &*http, offer: &job, keys: &keys, folder: &folder };
             let result = download(job, Watch { limits: Limits::default(), cancel: &cancel }, &mut progress)
                 .map_err(Failure::Download)
                 .and_then(|file| {
-                    drop(sender.send(Event::Installing));
+                    worker::tell(&sender, Event::Installing);
                     install(file, &*services.replacer, &cancel).map_err(Failure::Install)
                 })
                 .inspect(|()| installed.store(true, Ordering::SeqCst));
-            let _ = sender.send(Event::Done(result));
+            worker::tell(&sender, Event::Done(result));
         });
         let (handle, receiver) = match spawned {
             Ok(started) => started,

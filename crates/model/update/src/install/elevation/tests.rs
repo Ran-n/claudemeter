@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:07.061937
-+ Revised: 	2026/12/10 12:19:37.687085
++ Revised: 	2026/12/10 14:32:47.506806
 */
 
 use std::cell::RefCell;
@@ -124,4 +124,16 @@ fn the_signature_is_beside_the_download_during_the_run_and_gone_after() {
     assert!(!sibling(&download, ".minisig").exists(), "the signature copy is removed");
     assert!(!sibling(&download, ".reason").exists(), "the note is read and removed");
     assert!(matches!(result, Err(InstallError::Administrator { reason: Some(HelperReason::Checksum), .. })));
+}
+
+#[test]
+fn a_file_planted_at_the_signature_name_is_never_written_through() {
+    let folder = tempfile::tempdir().unwrap();
+    let outside = folder.path().join("elsewhere.txt");
+    std::fs::write(&outside, b"keep").unwrap();
+    let signature = folder.path().join("claudemeter-update-x.minisig");
+    std::fs::hard_link(&outside, &signature).unwrap();
+    write_fresh(&signature, b"signature").unwrap();
+    assert_eq!(std::fs::read(&outside).unwrap(), b"keep");
+    assert_eq!(std::fs::read(&signature).unwrap(), b"signature");
 }
