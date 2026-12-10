@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/10 18:03:53.698925
++ Revised: 	2026/12/10 21:19:24.092258
 -->
 
 # claudemeter user guide
@@ -111,7 +111,9 @@ claudemeter looks for a new version on GitHub and GitLab. When one is out, a bar
 **Update and restart**, **Skip this version** and ×. It downloads the update, checks its
 signature and checksum, replaces itself and restarts. If claudemeter sits in a folder you can't
 write to (for example a copy someone put in `C:\Program Files`), Windows asks for an
-administrator's permission once for that update; saying no leaves the old version in place. If
+administrator's permission once for that update; saying no leaves the old version in place (where
+Windows is set to approve administrators without asking, no prompt shows; the log says
+*replacing the program with administrator rights*). If
 claudemeter finds settings saved by a newer version of itself, it looks for an update at once.
 **Settings › Updates** shows the version,
 the last check and **Check now**. A copy built from source doesn't update itself.

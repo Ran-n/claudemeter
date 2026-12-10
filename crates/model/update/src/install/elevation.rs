@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.743531
-+ Revised: 	2026/12/10 14:56:24.797630
++ Revised: 	2026/12/10 21:19:24.059272
 */
 
 //! Choosing how the program is replaced: directly, or through the administrator's copy of this
@@ -91,7 +91,10 @@ pub fn run_elevated_replace(
 pub fn elevated_outcome(result: io::Result<u32>, note: Option<Note>) -> Result<(), InstallError> {
     let (reason, detail) = note.map_or((None, String::new()), |note| (note.reason, note.detail));
     match result {
-        Ok(EXIT_DONE) => Ok(()),
+        Ok(EXIT_DONE) => {
+            tracing::info!(target: "claudemeter::update", "the administrator step replaced the program");
+            Ok(())
+        }
         Ok(EXIT_SWAPPED) => {
             tracing::warn!(target: "claudemeter::update", %detail, "the program was replaced, but the all-users record wasn't updated");
             Ok(())

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:06.644140
-+ Revised: 	2026/12/10 09:39:39.570033
++ Revised: 	2026/12/10 21:19:24.027057
 */
 
 //! Putting a verified file in place of the program: directly when this user may write beside it,
@@ -38,9 +38,17 @@ pub struct Replacement<'a> {
 
 /// Replaces `program` with the verified file, by the route the probe chooses.
 pub fn replace_program_file(program: &Path, file: &dyn Staged, ports: Replacement) -> Result<(), InstallError> {
+    // Which route is logged: a system that approves administrators without asking shows no
+    // prompt, and the log is then the only sign the administrator step ran.
     match route(ports.probe).map_err(|error| InstallError::Replace(error.to_string()))? {
-        Route::Direct => direct(program, file, ports.schedule),
-        Route::Elevated => run_elevated_replace(program, file, ports.run),
+        Route::Direct => {
+            tracing::info!(target: "claudemeter::update", "replacing the program directly: its folder is writable");
+            direct(program, file, ports.schedule)
+        }
+        Route::Elevated => {
+            tracing::info!(target: "claudemeter::update", "replacing the program with administrator rights: its folder isn't writable");
+            run_elevated_replace(program, file, ports.run)
+        }
     }
 }
 
