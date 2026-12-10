@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.861412
-+ Revised: 	2026/12/10 08:43:31.983515
++ Revised: 	2026/12/10 09:39:35.389450
 */
 
 /// A problem with the app itself the user needs to see, kept until dismissed or replaced.
@@ -15,4 +15,6 @@ pub enum Notice {
     /// The settings file couldn't be read at start-up (locked, no permission); defaults are in
     /// use and it is left as it is, never saved over.
     SettingsUnreadable,
+    /// The log file couldn't be opened; the app runs on without one.
+    LogsUnavailable,
 }

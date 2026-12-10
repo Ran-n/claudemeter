@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.039885
-+ Revised: 	2026/12/10 08:43:33.479367
++ Revised: 	2026/12/10 09:39:37.078386
 */
 
 //! The watch for newer data. A loader raises `settings::NEWER_DATA` when it meets data from a newer
@@ -63,6 +63,7 @@ mod tests {
     use update::Target;
 
     use super::*;
+    use crate::Stage;
 
     const RELEASE: Build = Build::Release(Target::WindowsX86_64);
 
@@ -79,7 +80,8 @@ mod tests {
     #[test]
     fn a_raised_flag_waits_for_a_running_check_or_download() {
         assert!(!newer_check_due(NewerFlag::Raised, RELEASE, CheckSlot::Taken, &Phase::Idle));
-        let downloading = Phase::Downloading { version: semver::Version::new(1, 2, 0), progress: None };
+        let downloading =
+            Phase::Downloading { version: semver::Version::new(1, 2, 0), progress: None, stage: Stage::Fetching };
         assert!(!newer_check_due(NewerFlag::Raised, RELEASE, CheckSlot::Free, &downloading));
     }
 

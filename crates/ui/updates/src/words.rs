@@ -1,19 +1,21 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.029669
-+ Revised: 	2026/12/10 08:43:32.408366
++ Revised: 	2026/12/10 09:39:37.548329
 */
 
-//! Every updater sentence, translated, built from typed reasons (never raw error text).
+//! Every updater sentence about the status, translated, built from typed reasons (never raw error
+//! text). The problem sentences are in `words::problems`.
 
 use chrono::{DateTime, FixedOffset};
 use network::HttpError;
-use semver::Version;
 use settings::Language;
 use ui::{Text, format_clock, tr, tr_with};
-use update::{Build, DownloadError, InstallError, ReleaseError, Status, Target};
+use update::{Build, ReleaseError, Status, Target};
 
-use crate::Problem;
+pub(crate) use problems::problem_line;
+
+mod problems;
 
 /// "Version 1.2.3 · Windows x86-64 release" or "… · Built from source".
 pub fn build_label(language: Language, build: Build) -> String {
@@ -30,6 +32,7 @@ fn target_name(target: Target) -> &'static str {
     }
 }
 
+/// The translated sentence for a failed network request, shared by the status and the problems.
 fn http_reason(language: Language, error: &HttpError) -> String {
     match error {
         HttpError::Timeout => tr(language, Text::ReasonTimeout).to_owned(),
@@ -47,23 +50,6 @@ fn release_reason(language: Language, error: &ReleaseError) -> String {
         ReleaseError::Http(error) => http_reason(language, error),
         ReleaseError::Crashed => tr(language, Text::ReasonCrashed).to_owned(),
         ReleaseError::Unparsable | ReleaseError::MissingField(_) | ReleaseError::BadTag(_) => {
-            tr(language, Text::ReasonUnreadable).to_owned()
-        }
-    }
-}
-
-fn download_reason(language: Language, error: &DownloadError) -> String {
-    match error {
-        DownloadError::Http(error) => http_reason(language, error),
-        DownloadError::BadChecksumFile => tr(language, Text::ReasonUnreadable).to_owned(),
-        DownloadError::TooLarge => tr(language, Text::ReasonTooLarge).to_owned(),
-        DownloadError::Stalled => tr(language, Text::ReasonStalled).to_owned(),
-        DownloadError::TookTooLong => tr(language, Text::ReasonTookTooLong).to_owned(),
-        DownloadError::Truncated => tr(language, Text::ReasonTruncated).to_owned(),
-        DownloadError::Cancelled => tr(language, Text::ReasonCancelled).to_owned(),
-        // The system's own words for the failure are logged, not shown: they are English.
-        DownloadError::Disk(_) => tr(language, Text::ReasonDisk).to_owned(),
-        DownloadError::ChecksumMismatch | DownloadError::Signature(_) => {
             tr(language, Text::ReasonUnreadable).to_owned()
         }
     }
@@ -99,30 +85,6 @@ pub(crate) fn checked_when(language: Language, checked: Option<DateTime<FixedOff
     }
 }
 
-pub(crate) fn problem_line(language: Language, problem: &Problem, program: &str) -> String {
-    let version = |version: &Version| version.to_string();
-    match problem {
-        Problem::CheckFailed(list) => tr_with(language, Text::UpdateCheckFailed, &[&reasons(language, list)]),
-        Problem::Download { version: v, error: DownloadError::ChecksumMismatch, .. } => {
-            tr_with(language, Text::UpdateChecksumRefused, &[&version(v)])
-        }
-        Problem::Download { version: v, error: DownloadError::Signature(_), .. } => {
-            tr_with(language, Text::UpdateSignatureRefused, &[&version(v)])
-        }
-        Problem::Download { version: v, page, error } => {
-            tr_with(language, Text::UpdateDownloadFailed, &[&version(v), &download_reason(language, error), page])
-        }
-        Problem::Install { page, error, .. } => {
-            let why = match error {
-                InstallError::Replace(_) => tr(language, Text::ReasonReplace).to_owned(),
-                InstallError::Cancelled => tr(language, Text::ReasonCancelled).to_owned(),
-                InstallError::NoPermission => tr(language, Text::ReasonNoPermission).to_owned(),
-            };
-            tr_with(language, Text::UpdateReplaceFailed, &[program, &why, page])
-        }
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -141,51 +103,12 @@ mod tests {
     }
 
     #[test]
-    fn refusals_name_the_version_and_never_a_url() {
-        let problem = Problem::Download {
-            version: Version::new(1, 2, 0),
-            page: "https://github.com/Ran-n/claudemeter/releases/tag/v1.2.0".to_owned(),
-            error: DownloadError::ChecksumMismatch,
-        };
-        assert_eq!(
-            problem_line(Language::English, &problem, "x"),
-            "The download of claudemeter 1.2.0 didn't match its checksum, so it wasn't installed."
-        );
-    }
-
-    #[test]
     fn a_check_time_reads_at_the_clock_or_never() {
         let at = DateTime::parse_from_rfc3339("2026-12-10T14:02:00+01:00").unwrap();
         assert_eq!(checked_when(Language::English, Some(at)), "at 14:02");
         assert_eq!(checked_when(Language::Spanish, Some(at)), "a las 14:02");
         assert_eq!(checked_when(Language::English, None), "never");
         assert_eq!(checked_when(Language::Spanish, None), "nunca");
-    }
-
-    #[test]
-    fn a_disk_failure_shows_a_sentence_not_the_system_text() {
-        let problem = Problem::Download {
-            version: Version::new(1, 2, 0),
-            page: "https://example.invalid/v1.2.0".to_owned(),
-            error: DownloadError::Disk("Access is denied. (os error 5)".to_owned()),
-        };
-        let english = problem_line(Language::English, &problem, "x");
-        assert!(!english.contains("os error"), "{english}");
-        assert!(english.contains("it couldn't be saved"), "{english}");
-        assert!(problem_line(Language::Spanish, &problem, "x").contains("no se ha podido guardar"));
-    }
-
-    #[test]
-    fn a_failed_swap_shows_a_sentence_not_the_system_text() {
-        let problem = Problem::Install {
-            version: Version::new(1, 2, 0),
-            page: "https://example.invalid/v1.2.0".to_owned(),
-            error: InstallError::Replace("The process cannot access the file".to_owned()),
-        };
-        let english = problem_line(Language::English, &problem, "C:/app/claudemeter.exe");
-        assert!(!english.contains("cannot access"), "{english}");
-        assert!(english.contains("the old program couldn't be replaced"), "{english}");
-        assert!(problem_line(Language::Spanish, &problem, "x").contains("no se ha podido sustituir"));
     }
 
     #[test]

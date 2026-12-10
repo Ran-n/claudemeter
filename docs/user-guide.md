@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/10 08:43:32.766416
++ Revised: 	2026/12/10 09:39:38.387466
 -->
 
 # claudemeter user guide
@@ -125,6 +125,8 @@ the last check and **Check now**. A copy built from source doesn't update itself
 | *The settings file was damaged* | The defaults are in use; the old file is kept beside it as `settings.json.damaged` |
 | *The settings file couldn't be read* | Another program (often a backup or antivirus tool) held it at start. claudemeter leaves it alone and saves nothing until it restarts: quit and start it again |
 | *claudemeter is already running, but didn't answer* | Quit the running copy from its tray icon, or end it in Task Manager, then start it again |
+| *claudemeter couldn't open its log file* | Your user folder may be full or read-only; claudemeter works, but keeps no log until that's fixed |
+| *claudemeter couldn't start* (a dialog) | The log in `%APPDATA%\Breren\claudemeter\data\logs` says why; attach it to a report |
 | The uninstaller says claudemeter is running | Quit it from its tray icon (**Quit**), then click OK |
 | The window doesn't open when you start it again | It is already running: look for its icon in the tray (it may be in the hidden icons) |
 

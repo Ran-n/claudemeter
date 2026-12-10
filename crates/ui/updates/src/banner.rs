@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.703535
-+ Revised: 	2026/12/10 08:01:57.432532
++ Revised: 	2026/12/10 09:39:35.808963
 */
 
 //! The bar over the content for an offer, a download, an installed update or an update problem.
@@ -14,7 +14,7 @@ use ui::{Text, format_decimal, tr, tr_with};
 use update::{Progress, Status};
 
 use crate::words::problem_line;
-use crate::{Phase, Updater};
+use crate::{Phase, Stage, Updater};
 
 /// The banner, or `None` when there is nothing to say.
 pub fn render(updater: &Entity<Updater>, language: Language, cx: &App) -> Option<AnyElement> {
@@ -52,7 +52,12 @@ struct Content {
 fn content(updater: &Entity<Updater>, language: Language, cx: &App) -> Option<Content> {
     let state = updater.read(cx);
     let content = match (&state.phase, &state.problem, &state.status) {
-        (Phase::Downloading { version, progress }, ..) => Content {
+        (Phase::Downloading { version, stage: Stage::Installing, .. }, ..) => Content {
+            message: tr_with(language, Text::UpdateInstalling, &[&version.to_string()]),
+            buttons: Vec::new(),
+            is_problem: false,
+        },
+        (Phase::Downloading { version, progress, stage: Stage::Fetching }, ..) => Content {
             message: downloading(language, version, *progress),
             buttons: vec![cancel(updater, language)],
             is_problem: false,

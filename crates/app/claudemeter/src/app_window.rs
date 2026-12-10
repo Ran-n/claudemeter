@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.954707
-+ Revised: 	2026/12/10 08:01:52.455634
++ Revised: 	2026/12/10 09:39:31.749645
 */
 
 //! The window's life: opened, hidden to the tray and brought back. Hiding closes the window and
@@ -16,8 +16,8 @@ use updates_ui::Updater;
 use workspace::Workspace;
 
 use crate::cli::StartMode;
-use crate::gui::Visibility;
-use crate::{app_tray, driver, gui};
+use crate::window_geometry::{self, Visibility};
+use crate::{app_tray, driver};
 
 const LOG: &str = "claudemeter::window";
 
@@ -126,9 +126,9 @@ impl AppWindow {
         let visibility =
             if self.is_driven && !driver::shows_window() { Visibility::Cloaked } else { Visibility::Shown };
         let (session, updater, owner) = (self.session.clone(), self.updater.clone(), cx.weak_entity());
-        let opened = gpui_kit::open_window(gui::window_options(placement, visibility), cx, |window, cx| {
+        let opened = gpui_kit::open_window(window_geometry::window_options(placement, visibility), cx, |window, cx| {
             if visibility == Visibility::Cloaked {
-                gui::show_cloaked(window, cx);
+                window_geometry::show_cloaked(window, cx);
             }
             let closing = session.clone();
             window.on_window_should_close(cx, move |_, cx| should_close(&closing, owner.clone(), cx));

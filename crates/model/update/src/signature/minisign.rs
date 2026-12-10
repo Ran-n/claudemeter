@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.997191
-+ Revised: 	2026/12/09 17:10:25.997191
++ Revised: 	2026/12/10 09:39:33.720747
 */
 
 //! minisign's signature format, prehashed mode only, so anyone can check a download with
@@ -101,6 +101,35 @@ pub fn sign(key: &SecretKey, blake2b: &[u8; 64], trusted_comment: &str) -> Resul
     ))
 }
 
+/// The fields of a release statement, read back from a trusted comment.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Statement {
+    pub version: Version,
+    pub file: String,
+    /// BLAKE3 hash, lowercase hex.
+    pub blake3: String,
+}
+
+/// Reads a trusted comment as a statement. Strict: the text must be exactly what [`statement`]
+/// writes for the fields it found, so a lenient parse can't accept a near-miss.
+pub fn read_statement(comment: &str) -> Option<Statement> {
+    let rest = comment.strip_prefix("claudemeter-release-v2 version:")?;
+    let (version, rest) = rest.split_once(" file:")?;
+    let (file, blake3) = rest.split_once(" blake3:")?;
+    let found = Statement { version: Version::parse(version).ok()?, file: file.to_owned(), blake3: blake3.to_owned() };
+    (statement(&found.version, &found.file, &found.blake3) == comment).then_some(found)
+}
+
+/// The trusted key whose ID matches and whose global signature holds for the comment.
+fn signing_key<'a>(signature: &MinisignSignature, keys: &'a [PublicKey]) -> Result<&'a PublicKey, SignatureError> {
+    let mut message = signature.file_signature.to_vec();
+    message.extend_from_slice(signature.trusted_comment.as_bytes());
+    let global = Signature::from_bytes(&signature.global_signature);
+    keys.iter()
+        .find(|key| key.id() == signature.key_id && key.verifying().verify_strict(&message, &global).is_ok())
+        .ok_or(SignatureError::NotSigned)
+}
+
 /// Before a download: the global signature holds for a trusted key whose ID matches, and the
 /// trusted comment is exactly the expected statement. Returns the key that signed it.
 pub fn accept_statement(
@@ -108,17 +137,22 @@ pub fn accept_statement(
     keys: &[PublicKey],
     expected_comment: &str,
 ) -> Result<PublicKey, SignatureError> {
-    let mut message = signature.file_signature.to_vec();
-    message.extend_from_slice(signature.trusted_comment.as_bytes());
-    let global = Signature::from_bytes(&signature.global_signature);
-    let key = keys
-        .iter()
-        .find(|key| key.id() == signature.key_id && key.verifying().verify_strict(&message, &global).is_ok())
-        .ok_or(SignatureError::NotSigned)?;
+    let key = *signing_key(signature, keys)?;
     if signature.trusted_comment != expected_comment {
         return Err(SignatureError::WrongStatement);
     }
-    Ok(*key)
+    Ok(key)
+}
+
+/// For the administrator's copy, which has no expected statement: a trusted key must have signed
+/// the comment, and the comment must read as a statement. Returns the key and the statement.
+pub fn accept_signed(
+    signature: &MinisignSignature,
+    keys: &[PublicKey],
+) -> Result<(PublicKey, Statement), SignatureError> {
+    let key = *signing_key(signature, keys)?;
+    let found = read_statement(&signature.trusted_comment).ok_or(SignatureError::WrongStatement)?;
+    Ok((key, found))
 }
 
 /// After a download: the file signature holds for the BLAKE2b-512 hash of the bytes received.

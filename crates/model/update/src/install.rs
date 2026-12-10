@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.614743
-+ Revised: 	2026/12/10 08:43:30.819486
++ Revised: 	2026/12/10 09:39:32.976334
 */
 
 //! Putting a verified download in place of the running program, restarting it, and clearing
@@ -21,11 +21,38 @@ use crate::download::VerifiedFile;
 
 mod elevation;
 mod helper;
+mod reason;
+mod replacing;
 
 pub use elevation::{
     EXIT_DONE, EXIT_FAILED, EXIT_SWAPPED, REPLACE_FLAG, Route, elevated_outcome, helper_arguments, route,
+    run_elevated_replace,
 };
-pub use helper::{HelperExit, HelperPorts, ReplaceJob, parse_version_line, run_helper};
+pub use helper::{HelperExit, HelperPorts, Scene, Trust, run_helper};
+pub use reason::HelperReason;
+pub use replacing::{Replacement, copy_has_hash, replace_program_file};
+
+/// A verified download, as the replacement needs it: where it is, its BLAKE3 hash, and the
+/// `.minisig` text the administrator's copy checks.
+pub trait Staged {
+    fn path(&self) -> &Path;
+    fn blake3(&self) -> &str;
+    fn signature(&self) -> &str;
+}
+
+impl Staged for VerifiedFile {
+    fn path(&self) -> &Path {
+        VerifiedFile::path(self)
+    }
+
+    fn blake3(&self) -> &str {
+        VerifiedFile::blake3(self)
+    }
+
+    fn signature(&self) -> &str {
+        VerifiedFile::signature(self)
+    }
+}
 
 /// Every temporary download file starts with this.
 pub const DOWNLOAD_PREFIX: &str = "claudemeter-update-";
@@ -34,7 +61,7 @@ pub const LEFTOVER_AGE: Duration = Duration::from_secs(40 * 60);
 
 /// Puts a verified download in place of the running program.
 pub trait Replacer: Send + Sync {
-    fn replace(&self, file: &VerifiedFile) -> Result<(), InstallError>;
+    fn replace(&self, file: &dyn Staged) -> Result<(), InstallError>;
 }
 
 /// Starts a program detached from this one.
@@ -51,6 +78,9 @@ pub enum InstallError {
     /// The folder needs an administrator and the user said no to the prompt.
     #[error("administrator permission wasn't given")]
     NoPermission,
+    /// The administrator's copy stopped with exit code 1; its note gives the code and the detail.
+    #[error("the administrator step couldn't replace the program: {detail}")]
+    Administrator { reason: Option<HelperReason>, detail: String },
 }
 
 /// Steps 5–6: one last cancel check, then the swap. The download is deleted either way.

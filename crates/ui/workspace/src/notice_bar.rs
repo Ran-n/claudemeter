@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.322717
-+ Revised: 	2026/12/10 08:43:32.505151
++ Revised: 	2026/12/10 09:39:37.877462
 */
 
 use gpui_kit::component::button::{Button, ButtonVariants};
@@ -48,5 +48,6 @@ pub fn message(notice: &Notice, language: Language) -> String {
         Notice::SettingsNotSaved => tr(language, Text::SettingsNotSaved).to_owned(),
         Notice::SettingsDamaged => tr(language, Text::SettingsDamaged).to_owned(),
         Notice::SettingsUnreadable => tr(language, Text::SettingsUnreadable).to_owned(),
+        Notice::LogsUnavailable => tr(language, Text::LogsUnavailable).to_owned(),
     }
 }

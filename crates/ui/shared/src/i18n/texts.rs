@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/10 08:43:32.063821
++ Revised: 	2026/12/10 09:39:35.587967
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -26,9 +26,14 @@ texts! {
     SettingsNotSaved => "Couldn't save the settings.", "No se han podido guardar los ajustes.";
     SettingsDamaged => "The settings file was damaged, so the defaults are in use.",
         "El archivo de ajustes estaba dañado, así que se usan los valores por defecto.";
-    StartFailed => "claudemeter couldn't start: {}", "claudemeter no ha podido arrancar: {}";
+    StartFailed => "claudemeter couldn't start. Its log has the details: %APPDATA%\\Breren\\claudemeter\\data\\logs",
+        "claudemeter no ha podido arrancar. Su registro tiene los detalles: %APPDATA%\\Breren\\claudemeter\\data\\logs";
+    NoHomeFolder => "claudemeter couldn't find your user folders, so it can't start. Sign in to Windows with your own account and try again.",
+        "claudemeter no ha encontrado tus carpetas de usuario, así que no puede arrancar. Inicia sesión en Windows con tu propia cuenta y vuelve a intentarlo.";
     NotAnswering => "claudemeter is already running, but didn't answer. Quit it from its tray icon or Task Manager, then start it again.",
         "claudemeter ya está en marcha, pero no ha respondido. Ciérralo desde su icono de la bandeja o el Administrador de tareas y vuelve a abrirlo.";
+    LogsUnavailable => "claudemeter couldn't open its log file, so this run keeps no log. Check that your user folder isn't full or read-only.",
+        "claudemeter no ha podido abrir su archivo de registro, así que esta vez no guarda registro. Revisa que tu carpeta de usuario no esté llena ni sea de solo lectura.";
     SettingsUnreadable => "The settings file couldn't be read, so the defaults are in use and your changes won't be saved until claudemeter restarts.",
         "No se ha podido leer el archivo de ajustes, así que se usan los valores por defecto y tus cambios no se guardarán hasta que claudemeter se reinicie.";
 
@@ -154,6 +159,7 @@ texts! {
     UpdateDownloadingSize => "Downloading claudemeter {}… {} MiB", "Descargando claudemeter {}… {} MiB";
     UpdateInstalledWaiting => "claudemeter {} is installed. It starts when you close claudemeter.",
         "claudemeter {} está instalada. Se abrirá cuando cierres claudemeter.";
+    UpdateInstalling => "Installing claudemeter {}…", "Instalando claudemeter {}…";
     UpdateRestartNow => "Restart now", "Reiniciar ahora";
     UpdateChecksumRefused => "The download of claudemeter {} didn't match its checksum, so it wasn't installed.",
         "La descarga de claudemeter {} no coincidía con su suma de comprobación, así que no se ha instalado.";
@@ -179,6 +185,10 @@ texts! {
     ReasonReplace => "the old program couldn't be replaced", "no se ha podido sustituir el programa anterior";
     ReasonCancelled => "the update was cancelled", "se canceló la actualización";
     ReasonNoPermission => "administrator permission wasn't given", "no se ha dado permiso de administrador";
+    ReasonHelperUnsigned => "its signature isn't from a release key", "su firma no es de una clave de publicación";
+    ReasonHelperWrongStatement => "its signature is for another file or version", "su firma es de otro archivo o versión";
+    ReasonHelperNotNewer => "it isn't newer than this copy", "no es más reciente que esta copia";
+    ReasonHelperChecksum => "the copy beside the program doesn't match the download", "la copia junto al programa no coincide con la descarga";
 
     // Durations
     DurationDaysHours => "{} d {} h", "{} d {} h";

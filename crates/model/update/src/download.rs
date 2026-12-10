@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.558026
-+ Revised: 	2026/12/10 08:43:30.728161
++ Revised: 	2026/12/10 09:39:32.867042
 */
 
 //! The verified download: the signed statement is checked before one byte of the program is
@@ -83,8 +83,10 @@ pub enum DownloadError {
 /// is dropped without being installed.
 pub struct VerifiedFile {
     pub(crate) file: NamedTempFile,
-    /// The BLAKE3 hash the signed statement gave, lowercase hex; the helper checks its copy against it.
+    /// The BLAKE3 hash the signed statement gave, lowercase hex; the copy in place is checked against it.
     pub(crate) blake3: String,
+    /// The `.minisig` text as downloaded; the administrator's copy re-checks it beside the download.
+    pub(crate) signature: String,
 }
 
 impl VerifiedFile {
@@ -94,6 +96,10 @@ impl VerifiedFile {
 
     pub fn blake3(&self) -> &str {
         &self.blake3
+    }
+
+    pub fn signature(&self) -> &str {
+        &self.signature
     }
 }
 
@@ -119,15 +125,15 @@ pub fn download(
     watch: Watch<'_>,
     progress: &mut dyn FnMut(Progress),
 ) -> Result<VerifiedFile, DownloadError> {
-    let (expected_blake3, signature, key) = verify_statement(job.http, job.offer, job.keys)?;
+    let checked = verify_statement(job.http, job.offer, job.keys)?;
     let version = &job.offer.release.version;
     tracing::info!(target: LOG, %version, "download started");
     let result = stream(job, watch, progress).and_then(|(file, digests)| {
-        if digests.blake3_hex() != expected_blake3 {
+        if digests.blake3_hex() != checked.hash {
             return Err(DownloadError::ChecksumMismatch);
         }
-        accept_file(&signature, &key, &digests.blake2b)?;
-        Ok(VerifiedFile { file, blake3: digests.blake3_hex() })
+        accept_file(&checked.signature, &checked.key, &digests.blake2b)?;
+        Ok(VerifiedFile { file, blake3: digests.blake3_hex(), signature: checked.text.clone() })
     });
     match &result {
         Ok(_) => tracing::info!(target: LOG, %version, "download verified"),
@@ -140,22 +146,27 @@ pub fn download(
     result
 }
 
+/// What step 1 established: the hash the statement signs, the parsed signature and its key, and
+/// the raw `.minisig` text.
+struct Checked {
+    hash: String,
+    signature: MinisignSignature,
+    key: PublicKey,
+    text: String,
+}
+
 /// Step 1: the `.b3` and `.minisig`, and the signed statement for this version, name and hash.
-fn verify_statement(
-    http: &dyn HttpClient,
-    offer: &Offer,
-    keys: &[PublicKey],
-) -> Result<(String, MinisignSignature, PublicKey), DownloadError> {
+fn verify_statement(http: &dyn HttpClient, offer: &Offer, keys: &[PublicKey]) -> Result<Checked, DownloadError> {
     let checksum = http.fetch(&offer.checksum.url, "text/plain", SMALL_FILE_LIMIT)?;
     let hash =
         std::str::from_utf8(&checksum).ok().and_then(parse_checksum_line).ok_or(DownloadError::BadChecksumFile)?;
-    let text = http.fetch(&offer.signature.url, "text/plain", SMALL_FILE_LIMIT)?;
-    let signature = parse(&String::from_utf8_lossy(&text))?;
+    let text = String::from_utf8_lossy(&http.fetch(&offer.signature.url, "text/plain", SMALL_FILE_LIMIT)?).into_owned();
+    let signature = parse(&text)?;
     let expected = statement(&offer.release.version, &offer.binary.name, &hash);
     let key = accept_statement(&signature, keys, &expected).inspect_err(|error| {
         tracing::error!(target: LOG, version = %offer.release.version, %error, "release signature refused");
     })?;
-    Ok((hash, signature, key))
+    Ok(Checked { hash, signature, key, text })
 }
 
 #[cfg(test)]

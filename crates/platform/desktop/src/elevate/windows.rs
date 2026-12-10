@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.665022
-+ Revised: 	2026/12/10 08:24:32.623729
++ Revised: 	2026/12/10 09:39:34.308769
 */
 
 //! The Win32 side of an elevated run: `ShellExecuteExW` with the `runas` verb, a wait, and the exit code.
@@ -11,15 +11,15 @@ use std::io;
 use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
 
-use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, WAIT_OBJECT_0, WAIT_TIMEOUT};
-use windows_sys::Win32::System::Threading::{GetExitCodeProcess, WaitForSingleObject};
+use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, WAIT_OBJECT_0};
+use windows_sys::Win32::System::Threading::{GetExitCodeProcess, INFINITE, WaitForSingleObject};
 use windows_sys::Win32::UI::Shell::{SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW, ShellExecuteExW};
 use windows_sys::Win32::UI::WindowsAndMessaging::SW_SHOWNORMAL;
 
-/// How long the administrator's run may take; the prompt itself is the user's to answer.
-const WAIT_MILLIS: u32 = 10 * 60 * 1000;
-
-/// Starts the program elevated, waits for it, closes its handle, and returns its exit code.
+/// Starts the program elevated, waits until it ends, closes its handle, and returns its exit code.
+/// The wait has no time limit on purpose: the helper may be at the UAC prompt or half-way through
+/// the copy, and there is no point at which it is safe to stop waiting for it while it may still
+/// replace the program. Only the app's exit abandons the wait; the helper then finishes by itself.
 pub fn run(program: &Path, parameters: &str) -> io::Result<u32> {
     let verb = wide(OsStr::new("runas"));
     let file = wide(program.as_os_str());
@@ -64,10 +64,7 @@ fn start(verb: &[u16], file: &[u16], parameters: &[u16]) -> io::Result<HANDLE> {
 fn wait_for_exit(process: HANDLE) -> io::Result<u32> {
     // SAFETY: `process` is the handle ShellExecuteExW returned, and nothing has closed it yet.
     #[expect(unsafe_code, reason = "waits for the handle of the process started above")]
-    let waited = unsafe { WaitForSingleObject(process, WAIT_MILLIS) };
-    if waited == WAIT_TIMEOUT {
-        return Err(io::Error::new(io::ErrorKind::TimedOut, "the administrator step took longer than 10 minutes"));
-    }
+    let waited = unsafe { WaitForSingleObject(process, INFINITE) };
     if waited != WAIT_OBJECT_0 {
         return Err(io::Error::last_os_error());
     }

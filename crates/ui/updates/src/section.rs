@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.941098
-+ Revised: 	2026/12/10 08:01:57.699983
++ Revised: 	2026/12/10 09:39:37.363033
 */
 
 //! Settings › Updates: the version, the status line, and the controls (none on a source build).
@@ -16,6 +16,7 @@ use settings::Language;
 use ui::{Text, tr, tr_with};
 use update::Status;
 
+use crate::stages::cancel_applies;
 use crate::words::{build_label, checked_when, status_line};
 use crate::{AutoCheck, CheckOrigin, Phase, Updater};
 
@@ -67,10 +68,10 @@ fn controls(updater: &Entity<Updater>, language: Language, skipped: Option<&str>
     let check = check_now(updater, language).disabled(state.is_checking() || is_downloading);
     let mut controls = vec![check.into_any_element()];
     controls.extend(skipped.map(|skipped| stop_skipping(updater, language, skipped)));
-    match (&state.phase, state.status()) {
-        (Phase::Downloading { .. }, _) => controls.push(crate::banner::cancel(updater, language)),
-        (Phase::Idle, Some(Status::Available(_))) => controls.push(install(updater, language)),
-        _ => {}
+    if cancel_applies(state.phase()) {
+        controls.push(crate::banner::cancel(updater, language));
+    } else if matches!((state.phase(), state.status()), (Phase::Idle, Some(Status::Available(_)))) {
+        controls.push(install(updater, language));
     }
     controls
 }

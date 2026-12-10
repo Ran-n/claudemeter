@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.888665
-+ Revised: 	2026/12/10 08:43:32.315134
++ Revised: 	2026/12/10 09:39:36.856795
 */
 
 //! The updater's state in the window: the last status, the download, and what the banner shows.
@@ -25,11 +25,20 @@ pub enum Phase {
     Downloading {
         version: Version,
         progress: Option<Progress>,
+        stage: Stage,
     },
     /// Installed; it starts when the app closes.
     Installed {
         version: Version,
     },
+}
+
+/// Inside a download: fetching and checking the bytes (Cancel works), or the install step, which
+/// has begun: the program is being replaced, and Cancel no longer applies.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Stage {
+    Fetching,
+    Installing,
 }
 
 /// A failure to show in the banner until dismissed.

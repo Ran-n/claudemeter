@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.157580
-+ Revised: 	2026/12/10 08:01:52.680741
++ Revised: 	2026/12/10 09:39:32.178593
 */
 
 //! What the driver reports: the app's state, the theme's colour tokens and the window's size.
@@ -10,7 +10,7 @@ use gpui_kit::component::ActiveTheme;
 use gpui_kit::{App, Hsla};
 use serde_json::{Value, json};
 use update::Status;
-use updates_ui::Phase;
+use updates_ui::{Phase, Stage};
 
 use super::Driver;
 use super::privacy::{find_personal, personal_words};
@@ -73,7 +73,8 @@ fn update_state(updater: &updates_ui::Updater) -> Value {
     };
     let phase = match updater.phase() {
         Phase::Idle => "idle".to_owned(),
-        Phase::Downloading { version, .. } => format!("downloading {version}"),
+        Phase::Downloading { version, stage: Stage::Fetching, .. } => format!("downloading {version}"),
+        Phase::Downloading { version, stage: Stage::Installing, .. } => format!("installing {version}"),
         Phase::Installed { version } => format!("installed {version}"),
     };
     json!({

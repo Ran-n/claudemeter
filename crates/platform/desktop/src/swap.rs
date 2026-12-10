@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.201825
-+ Revised: 	2026/12/10 08:43:33.383219
++ Revised: 	2026/12/10 09:39:35.007302
 */
 
 //! Putting a new program file in place of an existing one. The new file is copied whole beside the
@@ -24,6 +24,11 @@ pub trait SwapOps {
     fn copy(&self, from: &Path, to: &Path) -> io::Result<()>;
     fn rename(&self, from: &Path, to: &Path) -> io::Result<()>;
     fn remove(&self, path: &Path) -> io::Result<()>;
+    /// Has the system delete `path` at the next restart, for a file in use now (the old program
+    /// an elevated update moved aside). Nothing is run to do it. Fakes need not do anything.
+    fn delete_at_restart(&self, _path: &Path) -> io::Result<()> {
+        Ok(())
+    }
 }
 
 /// The real file system.
@@ -41,6 +46,28 @@ impl SwapOps for StdOps {
     fn remove(&self, path: &Path) -> io::Result<()> {
         std::fs::remove_file(path)
     }
+
+    fn delete_at_restart(&self, path: &Path) -> io::Result<()> {
+        delete_at_restart(path)
+    }
+}
+
+/// `MoveFileExW` with no destination and `MOVEFILE_DELAY_UNTIL_REBOOT`: the system deletes the file
+/// as it starts next. Needs administrator rights, which the elevated helper has.
+#[cfg(windows)]
+fn delete_at_restart(path: &Path) -> io::Result<()> {
+    use std::os::windows::ffi::OsStrExt;
+    use windows_sys::Win32::Storage::FileSystem::{MOVEFILE_DELAY_UNTIL_REBOOT, MoveFileExW};
+    let wide: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
+    #[expect(unsafe_code, reason = "one reviewed Win32 call; see SAFETY")]
+    // SAFETY: a null-terminated path that outlives the call, and no destination (null): delete.
+    let scheduled = unsafe { MoveFileExW(wide.as_ptr(), std::ptr::null(), MOVEFILE_DELAY_UNTIL_REBOOT) };
+    if scheduled == 0 { Err(io::Error::last_os_error()) } else { Ok(()) }
+}
+
+#[cfg(not(windows))]
+fn delete_at_restart(_path: &Path) -> io::Result<()> {
+    Ok(())
 }
 
 /// `path` with `suffix` added to its file name, in the same folder.

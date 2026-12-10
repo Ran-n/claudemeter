@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.279377
-+ Revised: 	2026/12/10 08:19:51.279377
++ Revised: 	2026/12/10 09:39:35.198745
 */
 
 use super::*;
@@ -18,6 +18,28 @@ impl SwapOps for FailPlacement {
     fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
         if to == self.program && from.to_string_lossy().ends_with(STAGED) {
             return Err(io::Error::new(io::ErrorKind::StorageFull, "disk full"));
+        }
+        StdOps.rename(from, to)
+    }
+    fn remove(&self, path: &Path) -> io::Result<()> {
+        StdOps.remove(path)
+    }
+}
+
+/// Fails the final move and the move back, so the old program stays only at its aside name.
+struct FailPlacementAndRestore {
+    program: PathBuf,
+}
+
+impl SwapOps for FailPlacementAndRestore {
+    fn copy(&self, from: &Path, to: &Path) -> io::Result<()> {
+        StdOps.copy(from, to)
+    }
+    fn rename(&self, from: &Path, to: &Path) -> io::Result<()> {
+        let placing = to == self.program && from.to_string_lossy().ends_with(STAGED);
+        let restoring = to == self.program && from.to_string_lossy().ends_with(ASIDE);
+        if placing || restoring {
+            return Err(io::Error::other("the disk went away"));
         }
         StdOps.rename(from, to)
     }
@@ -58,6 +80,19 @@ fn a_failed_final_move_puts_the_old_program_back() {
     assert_eq!(std::fs::read(&program).unwrap(), b"the old version");
     assert!(!sibling(&program, STAGED).exists());
     assert!(!folder.path().join("claudemeter.exe.old").exists());
+}
+
+#[test]
+fn a_failed_restore_says_where_the_old_program_is() {
+    let (folder, program, new_file) = folder_with_program(b"the old version");
+    let ops = FailPlacementAndRestore { program: program.clone() };
+    let error = swap_in(&program, &new_file, &ops, &accept).unwrap_err();
+    let text = error.to_string();
+    assert!(text.contains("couldn't be put back"), "{text}");
+    assert!(text.contains("rename claudemeter.exe.old back to its name"), "{text}");
+    assert!(!program.exists(), "the program's name is empty until it is renamed back");
+    assert_eq!(std::fs::read(folder.path().join("claudemeter.exe.old")).unwrap(), b"the old version");
+    assert!(!sibling(&program, STAGED).exists());
 }
 
 #[test]

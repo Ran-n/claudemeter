@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.935149
-+ Revised: 	2026/12/10 08:43:29.779972
++ Revised: 	2026/12/10 09:39:31.494591
 -->
 
 <div align="center">
@@ -136,7 +136,7 @@ The [user guide](docs/user-guide.md) explains every figure and setting, and what
 
 - **No account of its own, no telemetry.** claudemeter talks only to Anthropic's usage service (`api.anthropic.com`), and to GitHub and GitLab to check for updates.
 - **Read-only use of your sign-in.** It reads Claude Code's sign-in file to ask for your usage and never writes it, never renews it and never sends it anywhere else. The token never appears in its logs.
-- **What it keeps.** Your settings and a log in `%APPDATA%\Breren\claudemeter`, and update downloads (deleted once installed) in `%LOCALAPPDATA%\Breren\claudemeter`. Your usage figures stay in memory and are gone when it quits.
+- **What it keeps.** Your settings in `%APPDATA%\Breren\claudemeter\config\settings.json`, a log (one file a day, the last 14) in `%APPDATA%\Breren\claudemeter\data\logs`, and update downloads (deleted once installed) in `%LOCALAPPDATA%\Breren\claudemeter\cache\updates`. Your usage figures stay in memory and are gone when it quits.
 - **What Anthropic sees.** The same requests Claude Code makes for `/usage`, from your computer and under Claude Code's own client name (the service lists limit resets only to Claude Code). claudemeter only reads: it never uses a reset or changes anything on your account.
 
 ---

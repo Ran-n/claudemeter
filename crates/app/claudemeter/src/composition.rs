@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.031823
-+ Revised: 	2026/12/10 08:43:29.997970
++ Revised: 	2026/12/10 09:39:32.000239
 */
 
 //! The only place that knows every concrete type: the settings file, Claude Code's sign-in file,
@@ -79,7 +79,9 @@ fn load_settings(file: &dyn SettingsStore, paths: &AppPaths) -> (Settings, Optio
             };
             let aside = paths.settings.with_extension("json.damaged");
             if let Err(error) = std::fs::rename(&paths.settings, &aside) {
+                // Still in place: saving would overwrite it, so it is left alone like an unreadable one.
                 tracing::error!(target: "claudemeter", %error, "damaged settings file could not be kept aside");
+                return (Settings::default(), Some(Notice::SettingsUnreadable));
             }
             (Settings::default(), Some(Notice::SettingsDamaged))
         }
@@ -143,5 +145,22 @@ mod tests {
         drop(lock);
         wiring.services.settings.save(&Settings::default()).unwrap();
         assert_eq!(std::fs::read_to_string(&paths.settings).unwrap(), r#"{"theme":"dark"}"#);
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn a_damaged_file_that_cannot_be_moved_aside_is_never_saved_over() {
+        use std::os::windows::fs::OpenOptionsExt;
+        /// `FILE_SHARE_READ`: others may read it, but not rename or delete it.
+        const SHARE_READ: u32 = 1;
+        let (_folder, paths) = paths();
+        std::fs::create_dir_all(paths.settings.parent().unwrap()).unwrap();
+        std::fs::write(&paths.settings, "{ broken").unwrap();
+        let lock = std::fs::OpenOptions::new().read(true).share_mode(SHARE_READ).open(&paths.settings).unwrap();
+        let wiring = wire(&paths).unwrap();
+        assert_eq!(wiring.notice, Some(Notice::SettingsUnreadable));
+        drop(lock);
+        wiring.services.settings.save(&Settings::default()).unwrap();
+        assert_eq!(std::fs::read_to_string(&paths.settings).unwrap(), "{ broken");
     }
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:42:17.328429
-+ Revised: 	2026/12/10 08:43:31.145134
++ Revised: 	2026/12/10 09:39:34.725844
 */
 
 //! Pressing and moving: the mouse, one key, and the pointer put back afterwards.
@@ -89,7 +89,8 @@ pub fn click(x: i32, y: i32, is_target: &dyn Fn(u32, &str) -> bool) -> io::Resul
     check_target(x, y, is_target)?;
     mouse(MOUSEEVENTF_LEFTDOWN)?;
     sleep(STEP);
-    mouse(MOUSEEVENTF_LEFTUP)
+    // Let go even if this fails once, so the button is never left down.
+    mouse(MOUSEEVENTF_LEFTUP).or_else(|_| mouse(MOUSEEVENTF_LEFTUP))
 }
 
 /// A right click at screen point (x, y), if `is_target` accepts the window there.

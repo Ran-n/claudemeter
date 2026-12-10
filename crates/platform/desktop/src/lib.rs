@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.996973
-+ Revised: 	2026/12/10 08:43:31.066784
++ Revised: 	2026/12/10 09:39:34.594552
 */
 
 //! What the app needs from Windows: the logon entry, the installed-app record, replacing the
@@ -33,7 +33,7 @@ pub use launch::launch_detached;
 pub use leftovers::remove_leftovers;
 pub use probe::probe_beside;
 pub use record::{Hive, RecordFields, UninstallEntry};
-pub use replace::replace_running_program;
+pub use replace::{replace_program, schedule_removal};
 pub use running_mark::{RUNNING_MUTEX, RunningMark};
 pub use swap::{ASIDE, STAGED, StdOps, SwapOps, sibling, swap_in};
 pub use window::{Stacking, set_stacking, show_hidden};

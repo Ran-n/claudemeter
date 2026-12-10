@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.796531
-+ Revised: 	2026/12/10 08:01:57.569177
++ Revised: 	2026/12/10 09:39:36.428716
 */
 
 //! "Update and restart": the verified download and the swap on their own thread, then the restart.
@@ -13,13 +13,16 @@ use std::sync::mpsc;
 use gpui_kit::{AsyncApp, Context, WeakEntity};
 use update::{DownloadError, DownloadJob, InstallError, Limits, Offer, Progress, Status, Watch, download, install};
 
-use crate::{Phase, Problem, Purpose, Updater, worker};
+use crate::stages::{DownloadSlot, cancel_applies, may_start_download};
+use crate::{Phase, Problem, Purpose, Stage, Updater, worker};
 
 const LOG: &str = "claudemeter::update";
 
 /// What the download thread reports.
 enum Event {
     Progress(Progress),
+    /// The bytes are verified and the install step begins; Cancel no longer applies.
+    Installing,
     Done(Result<(), Failure>),
 }
 
@@ -31,7 +34,10 @@ enum Failure {
 impl Updater {
     pub fn update_and_restart(&mut self, cx: &mut Context<Self>) {
         let Some(Status::Available(offer)) = self.status.clone() else { return };
-        if self.phase != Phase::Idle {
+        // A start while a download or an install is under way, or while a cancelled thread is still
+        // stopping, is refused: one thread at a time, so `download_thread` is never overwritten.
+        let slot = if self.download_thread.is_some() { DownloadSlot::Taken } else { DownloadSlot::Free };
+        if !may_start_download(&self.phase, slot) {
             return;
         }
         let http = match (self.services.http_for)(Purpose::Download) {
@@ -51,7 +57,10 @@ impl Updater {
             let job = DownloadJob { http: &*http, offer: &job, keys: &keys, folder: &folder };
             let result = download(job, Watch { limits: Limits::default(), cancel: &cancel }, &mut progress)
                 .map_err(Failure::Download)
-                .and_then(|file| install(file, &*services.replacer, &cancel).map_err(Failure::Install));
+                .and_then(|file| {
+                    drop(sender.send(Event::Installing));
+                    install(file, &*services.replacer, &cancel).map_err(Failure::Install)
+                });
             let _ = sender.send(Event::Done(result));
         });
         let (handle, receiver) = match spawned {
@@ -65,7 +74,8 @@ impl Updater {
     /// Shows the download and hands each event from its thread to [`Updater::on_event`].
     fn follow_download(&mut self, offer: Box<Offer>, receiver: mpsc::Receiver<Event>, cx: &mut Context<Self>) {
         self.problem = None;
-        self.phase = Phase::Downloading { version: offer.release.version.clone(), progress: None };
+        self.phase =
+            Phase::Downloading { version: offer.release.version.clone(), progress: None, stage: Stage::Fetching };
         cx.notify();
         self.work = Some(cx.spawn(async move |this, cx| forward_events(this, offer, receiver, cx).await));
     }
@@ -81,6 +91,12 @@ impl Updater {
                     *progress = Some(step);
                 }
             }
+            Event::Installing => {
+                if let Phase::Downloading { progress, stage, .. } = &mut self.phase {
+                    *stage = Stage::Installing;
+                    *progress = None;
+                }
+            }
             Event::Done(Ok(())) => {
                 self.download_thread = None;
                 self.phase = Phase::Installed { version: offer.release.version.clone() };
@@ -89,6 +105,8 @@ impl Updater {
             Event::Done(Err(failure)) => {
                 self.download_thread = None;
                 self.phase = Phase::Idle;
+                // The automatic check that came due during the download runs now that it is idle.
+                self.schedule(cx);
                 self.fail(offer, failure, cx);
             }
         }
@@ -110,13 +128,12 @@ impl Updater {
         cx.notify();
     }
 
-    /// Stops the download; its thread deletes the file. The automatic check that came due during
-    /// the download is armed again, so it runs now that the phase is idle.
+    /// Asks the download to stop; its thread deletes the file and reports the stop, and only then
+    /// does the phase go idle. Ignored once the install step has begun (the program is being
+    /// replaced, and the button is not offered).
     pub fn cancel_download(&mut self, cx: &mut Context<Self>) {
-        self.cancel.store(true, Ordering::SeqCst);
-        if matches!(self.phase, Phase::Downloading { .. }) {
-            self.phase = Phase::Idle;
-            self.schedule(cx);
+        if cancel_applies(&self.phase) {
+            self.cancel.store(true, Ordering::SeqCst);
         }
         cx.notify();
     }
