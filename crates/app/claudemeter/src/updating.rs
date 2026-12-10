@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.520616
-+ Revised: 	2026/12/10 09:39:32.741858
++ Revised: 	2026/12/10 13:48:33.961847
 */
 
 //! The updater's concrete pieces: HTTPS straight out, the program swap (in replacer.rs), the
@@ -119,10 +119,17 @@ pub fn start_up_chores(services: &UpdateServices) {
 }
 
 /// Starts the installed update once this copy has closed; hidden again when it was hidden.
-pub fn relaunch(program: &Path, start: StartMode) {
+/// Whether it started; a failure is logged here, and is the caller's to tell the user.
+pub fn relaunch(program: &Path, start: StartMode) -> bool {
     match desktop::launch_detached(program, &start.arguments()) {
-        Ok(()) => tracing::info!(target: "claudemeter::update", "started the updated program"),
-        Err(error) => tracing::error!(target: "claudemeter::update", %error, "the updated program couldn't be started"),
+        Ok(()) => {
+            tracing::info!(target: "claudemeter::update", "started the updated program");
+            true
+        }
+        Err(error) => {
+            tracing::error!(target: "claudemeter::update", %error, "the updated program couldn't be started");
+            false
+        }
     }
 }
 
@@ -132,6 +139,6 @@ mod tests {
 
     #[test]
     fn a_relaunch_of_a_missing_program_is_reported_not_panicked() {
-        relaunch(Path::new("does/not/exist.exe"), StartMode::Window);
+        assert!(!relaunch(Path::new("does/not/exist.exe"), StartMode::Window));
     }
 }

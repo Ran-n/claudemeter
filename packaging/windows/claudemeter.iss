@@ -1,7 +1,7 @@
 ; ------------------------------------------------------------------------------
 ;+ Authors: 	Ran# <ran.hash@proton.me>
 ;+ Created: 	2026/12/09 17:10:31.784538
-;+ Revised: 	2026/12/10 08:01:58.281031
+;+ Revised: 	2026/12/10 13:48:34.212284
 ; ------------------------------------------------------------------------------
 
 ; claudemeter installer: per user, no elevation, into %LOCALAPPDATA%\Programs\claudemeter, so the
@@ -20,6 +20,8 @@
 #endif
 ; Must equal RUNNING_MUTEX in crates/platform/desktop/src/running_mark.rs.
 #define RunningMutex "claudemeter-running"
+; Must equal RUN_KEY in crates/platform/desktop/src/autostart/windows.rs.
+#define RunKey "Software\Microsoft\Windows\CurrentVersion\Run"
 #ifndef OutputDir
   #define OutputDir "..\..\dist"
 #endif
@@ -75,11 +77,12 @@ Name: "{autodesktop}\claudemeter"; Filename: "{app}\claudemeter.exe"; Tasks: des
 [Run]
 Filename: "{app}\claudemeter.exe"; Description: "{cm:LaunchProgram,claudemeter}"; Flags: nowait postinstall skipifsilent
 
-[Registry]
-; The app's own start-at-logon entry, when it was switched on: nothing is written at install.
-Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueName: "claudemeter"; ValueType: none; Flags: dontcreatekey uninsdeletevalue
+[UninstallDelete]
+; An update moves the old program aside and deletes it at the next restart; it may still be here.
+Type: files; Name: "{app}\claudemeter.exe.old"
 
-; Uninstalling removes only what was installed, and the start-at-logon entry: settings and logs stay in the user's data folder.
+; Uninstalling removes only what was installed, and this copy's start-at-logon entry (see [Code]):
+; settings and logs stay in the user's data folder.
 
 [CustomMessages]
 english.StillRunning=claudemeter is running. Quit it from its tray icon (Quit), then click OK to go on, or Cancel to stop.
@@ -98,5 +101,21 @@ begin
       Result := False;
       Exit;
     end;
+  end;
+end;
+
+// The app's start-at-logon entry shares its name with a portable copy's: it is removed only when
+// it starts this installed program.
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Command: String;
+begin
+  if CurUninstallStep <> usUninstall then
+    Exit;
+  if RegQueryStringValue(HKEY_CURRENT_USER, '{#RunKey}', 'claudemeter', Command)
+    and (Pos(Lowercase(ExpandConstant('{app}\claudemeter.exe')), Lowercase(Command)) > 0) then
+  begin
+    if not RegDeleteValue(HKEY_CURRENT_USER, '{#RunKey}', 'claudemeter') then
+      Log('The start-at-logon entry could not be removed.');
   end;
 end;

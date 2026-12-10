@@ -1,12 +1,12 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:06.552735
-+ Revised: 	2026/12/10 10:04:25.079967
++ Revised: 	2026/12/10 13:48:33.998805
 */
 
-//! Which files the administrator's copy will read: an ordinary file directly inside the update
-//! folder, named with the download prefix, and not a link or reparse point. These checks only keep
-//! the helper to its own folder; the signature and the hash are what make a file trusted.
+//! Which files the administrator's copy will read: an ordinary file named with the download prefix,
+//! not a link or reparse point, in a folder that isn't one either. These checks keep the helper
+//! from being led elsewhere through a link; the signature and the hash are what make a file trusted.
 
 use std::fs::Metadata;
 use std::io;

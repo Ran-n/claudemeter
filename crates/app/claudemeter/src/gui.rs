@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:41.473873
-+ Revised: 	2026/12/10 12:34:53.498505
++ Revised: 	2026/12/10 13:48:33.919111
 */
 
 //! Starts the app's entities, opens the window, and closes everything cleanly on every way out.
@@ -147,7 +147,13 @@ impl Quitting {
             Some(program) if driver::is_active() => {
                 println!("@@{}", serde_json::json!({ "relaunch": program }));
             }
-            Some(program) => updating::relaunch(&program, if is_hidden { StartMode::Tray } else { StartMode::Window }),
+            Some(program) => {
+                let start = if is_hidden { StartMode::Tray } else { StartMode::Window };
+                // This copy is closing: without a word the app would just be gone.
+                if !updating::relaunch(&program, start) {
+                    tell_user(Text::RelaunchFailed);
+                }
+            }
             None => {}
         }
     }

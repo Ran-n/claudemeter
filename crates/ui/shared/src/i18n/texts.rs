@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/10 13:03:26.656390
++ Revised: 	2026/12/10 13:48:34.104371
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -30,6 +30,8 @@ texts! {
         "claudemeter no ha podido arrancar. Su registro tiene los detalles: %APPDATA%\\Breren\\claudemeter\\data\\logs";
     NoHomeFolder => "claudemeter couldn't find your user folders, so it can't start. Sign in to Windows with your own account and try again.",
         "claudemeter no ha encontrado tus carpetas de usuario, así que no puede arrancar. Inicia sesión en Windows con tu propia cuenta y vuelve a intentarlo.";
+    RelaunchFailed => "claudemeter was updated, but the new version couldn't be started. Start claudemeter again.",
+        "claudemeter se ha actualizado, pero la versión nueva no ha podido arrancar. Vuelve a abrir claudemeter.";
     NotAnswering => "claudemeter is already running, but didn't answer. Quit it from its tray icon or Task Manager, then start it again.",
         "claudemeter ya está en marcha, pero no ha respondido. Ciérralo desde su icono de la bandeja o el Administrador de tareas y vuelve a abrirlo.";
     LogsUnavailable => "claudemeter couldn't open its log file, so this run keeps no log. Check that your user folder isn't full or read-only.",
@@ -140,7 +142,7 @@ texts! {
     UpdateSourceBuild => "This copy was built from source. Update it with git pull and a new build.",
         "Esta copia se compiló desde el código fuente. Actualízala con git pull y una compilación nueva.";
     UpdateCheckAutomatically => "Check for updates automatically", "Buscar actualizaciones automáticamente";
-    UpdateCheckNow => "Check now", "Comprobar ahora";
+    UpdateCheckNow => "Check now", "Buscar ahora";
     UpdateChecking => "Checking for updates…", "Buscando actualizaciones…";
     UpdateNotChecked => "Not checked yet.", "Aún no se ha comprobado.";
     UpdateUpToDate => "claudemeter is up to date (checked {}).", "claudemeter está al día (comprobado {}).";
@@ -159,10 +161,8 @@ texts! {
     UpdateCancel => "Cancel", "Cancelar";
     UpdateDownloadingPercent => "Downloading claudemeter {}… {}%", "Descargando claudemeter {}… {} %";
     UpdateDownloadingSize => "Downloading claudemeter {}… {} MiB", "Descargando claudemeter {}… {} MiB";
-    UpdateInstalledWaiting => "claudemeter {} is installed. It starts when you close claudemeter.",
-        "claudemeter {} está instalada. Se abrirá cuando cierres claudemeter.";
+    UpdateInstalledRestarting => "claudemeter {} is installed. Restarting…", "claudemeter {} está instalada. Reiniciando…";
     UpdateInstalling => "Installing claudemeter {}…", "Instalando claudemeter {}…";
-    UpdateRestartNow => "Restart now", "Reiniciar ahora";
     UpdateChecksumRefused => "The download of claudemeter {} didn't match its checksum, so it wasn't installed.",
         "La descarga de claudemeter {} no coincidía con su suma de comprobación, así que no se ha instalado.";
     UpdateSignatureRefused => "The download of claudemeter {} isn't signed with claudemeter's release key, so it wasn't installed.",

@@ -1,7 +1,7 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.888284
-+ Revised: 	2026/12/10 08:01:58.369710
++ Revised: 	2026/12/10 13:48:34.259793
 #>
 
 # Installs, reinstalls (also over a running copy) and uninstalls the Windows installer silently,
@@ -142,8 +142,8 @@ try {
     Stop-Installed $running
     Write-Output 'uninstall refused while running: ok'
 
-    # The entry the app writes when start at logon is switched on.
-    Set-ItemProperty -Path $runKey -Name 'claudemeter' -Value 'installer test'
+    # The entry the app writes when start at logon is switched on, for this installed copy.
+    Set-ItemProperty -Path $runKey -Name 'claudemeter' -Value "`"$installDir\claudemeter.exe`" --minimized"
     $code = Invoke-Uninstall
     Assert-That ($code -eq 0) "the uninstaller exited with $code"
     # The uninstaller finishes by deleting itself from a copy that runs on after it exits.
@@ -155,6 +155,16 @@ try {
     Assert-That (-not $left) 'the start-at-logon entry was left'
     foreach ($shortcut in $shortcuts.Values) { Assert-That (-not (Test-Path $shortcut)) "$shortcut was left" }
     Write-Output 'uninstall: ok'
+
+    # A portable copy's entry has the same name: uninstalling the installed copy leaves it.
+    Invoke-Setup ($common + "/LOG=`"$scratch\portable-entry.log`"")
+    Set-ItemProperty -Path $runKey -Name 'claudemeter' -Value '"D:\elsewhere\claudemeter.exe" --minimized'
+    $code = Invoke-Uninstall
+    Assert-That ($code -eq 0) "the uninstaller exited with $code"
+    $kept = (Get-ItemProperty $runKey).'claudemeter'
+    Assert-That ($kept -eq '"D:\elsewhere\claudemeter.exe" --minimized') "a portable copy's start-at-logon entry was changed: $kept"
+    Remove-ItemProperty -Path $runKey -Name 'claudemeter'
+    Write-Output 'uninstall leaves a portable copy''s logon entry: ok'
 }
 finally {
     Stop-Installed $running

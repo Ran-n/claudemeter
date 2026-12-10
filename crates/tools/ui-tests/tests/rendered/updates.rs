@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.200658
-+ Revised: 	2026/12/10 08:01:55.968370
++ Revised: 	2026/12/10 13:48:34.071819
 */
 
 //! The updater as a person meets it: the banner, its buttons, refusals, cancel and quit.
@@ -48,7 +48,7 @@ fn find_banner(app: &mut TestApp, bar: Bar) -> Result<(ui_tests::Image, Colors, 
     Ok((image, colors, bar))
 }
 
-/// The banner's primary button (Update and restart / Restart now).
+/// The banner's primary button (Update and restart).
 fn primary_button(image: &ui_tests::Image, colors: &Colors, bar: Rect) -> Result<Rect, String> {
     blobs(image, colors.primary, 2, 600)
         .into_iter()

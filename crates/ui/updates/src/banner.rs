@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.703535
-+ Revised: 	2026/12/10 09:39:35.808963
++ Revised: 	2026/12/10 13:48:34.141003
 */
 
 //! The bar over the content for an offer, a download, an installed update or an update problem.
@@ -63,8 +63,8 @@ fn content(updater: &Entity<Updater>, language: Language, cx: &App) -> Option<Co
             is_problem: false,
         },
         (Phase::Installed { version }, ..) => Content {
-            message: tr_with(language, Text::UpdateInstalledWaiting, &[&version.to_string()]),
-            buttons: vec![restart(updater, language)],
+            message: tr_with(language, Text::UpdateInstalledRestarting, &[&version.to_string()]),
+            buttons: Vec::new(),
             is_problem: false,
         },
         (Phase::Idle, Some(problem), _) => Content {
@@ -152,13 +152,5 @@ pub(crate) fn cancel(updater: &Entity<Updater>, language: Language) -> AnyElemen
     button("update-cancel", tr(language, Text::UpdateCancel))
         .ghost()
         .on_click(move |_, _, cx| updater.update(cx, |u, cx| u.cancel_download(cx)))
-        .into_any_element()
-}
-
-fn restart(updater: &Entity<Updater>, language: Language) -> AnyElement {
-    let updater = updater.clone();
-    button("update-restart", tr(language, Text::UpdateRestartNow))
-        .primary()
-        .on_click(move |_, _, cx| updater.update(cx, |u, cx| u.restart_now(cx)))
         .into_any_element()
 }

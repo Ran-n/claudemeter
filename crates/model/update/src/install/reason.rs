@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:06.466993
-+ Revised: 	2026/12/10 09:39:39.473614
++ Revised: 	2026/12/10 13:48:34.036015
 */
 
 //! The administrator's note: one line in `<download>.reason`, written by the helper when it stops
@@ -73,7 +73,15 @@ pub struct Note {
 /// Writes the note beside the download. It never overwrites: an existing note is an error, so an
 /// unrelated file in the folder can't be replaced through this path.
 pub fn write_note(download: &Path, reason: HelperReason, detail: &str) -> std::io::Result<()> {
-    let mut file = OpenOptions::new().write(true).create_new(true).open(sibling(download, NOTE_SUFFIX))?;
+    let path = sibling(download, NOTE_SUFFIX);
+    // A note left by an interrupted run is taken away first; the new one is still created fresh,
+    // never written through whatever stands at that name.
+    match std::fs::remove_file(&path) {
+        Ok(()) => {}
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {}
+        Err(error) => return Err(error),
+    }
+    let mut file = OpenOptions::new().write(true).create_new(true).open(&path)?;
     // One line: control characters in the detail become spaces; the separator is written by us.
     let detail: String = detail.chars().map(|c| if c.is_control() { ' ' } else { c }).collect();
     writeln!(file, "{}\t{detail}", reason.code())
@@ -130,16 +138,28 @@ mod tests {
     }
 
     #[test]
-    fn a_note_is_written_once_and_taken_once() {
+    fn a_note_is_written_and_taken_once() {
         let folder = tempfile::tempdir().unwrap();
         let download = folder.path().join("claudemeter-update-x");
         std::fs::write(&download, b"x").unwrap();
+        // A note an interrupted run left behind is replaced, not a reason for the new one to fail.
+        write_note(&download, HelperReason::Record, "left from before").unwrap();
         write_note(&download, HelperReason::Checksum, "the copy\tdidn't\nmatch").unwrap();
-        assert!(write_note(&download, HelperReason::Checksum, "again").is_err(), "never overwrites");
         let note = take_note(&download).unwrap().unwrap();
         assert_eq!(note.reason, Some(HelperReason::Checksum));
         assert_eq!(note.detail, "the copy didn't match");
         assert!(!sibling(&download, NOTE_SUFFIX).exists());
         assert_eq!(take_note(&download).unwrap(), None);
+    }
+
+    #[test]
+    fn a_file_planted_at_the_note_name_is_never_written_through() {
+        let folder = tempfile::tempdir().unwrap();
+        let download = folder.path().join("claudemeter-update-x");
+        let outside = folder.path().join("elsewhere.txt");
+        std::fs::write(&outside, b"keep").unwrap();
+        std::fs::hard_link(&outside, sibling(&download, NOTE_SUFFIX)).unwrap();
+        write_note(&download, HelperReason::Checksum, "detail").unwrap();
+        assert_eq!(std::fs::read(&outside).unwrap(), b"keep");
     }
 }

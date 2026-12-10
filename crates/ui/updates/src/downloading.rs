@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.796531
-+ Revised: 	2026/12/10 11:29:38.289052
++ Revised: 	2026/12/10 13:48:34.176536
 */
 
 //! "Update and restart": the verified download and the swap on their own thread, then the restart.
@@ -157,7 +157,7 @@ impl Updater {
     }
 
     /// Closes the way every quit does; the quit handler starts the installed program.
-    pub fn restart_now(&mut self, cx: &mut Context<Self>) {
+    fn restart_now(&mut self, cx: &mut Context<Self>) {
         if matches!(self.phase, Phase::Installed { .. }) {
             tracing::info!(target: LOG, "restarting into the update");
             cx.quit();
