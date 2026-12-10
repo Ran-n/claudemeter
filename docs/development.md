@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.533941
-+ Revised: 	2026/12/10 10:04:39.084120
++ Revised: 	2026/12/10 16:06:02.260405
 -->
 
 # claudemeter development guide
@@ -66,6 +66,8 @@ cargo fmt --all                             # width 120, see rustfmt.toml
 
 The command line (`--help`, `--version`, `--minimized` and its errors) is in English only: it's for scripts and developers, while everything a user meets in the window, the tray and the start-up dialogs is translated.
 
+A debug build opens a terminal beside its window, for the log; a release build (what the releases ship) opens none (`windows_subsystem` in `crates/app/claudemeter/src/main.rs`).
+
 `CLAUDEMETER_HOME=<folder>` keeps the app's settings, logs and cache under that folder instead of your own. `LOG_LEVEL=debug` logs more.
 
 Debug builds also read these, so the updater and the UI can be tested end to end; release builds ignore them:
@@ -117,7 +119,7 @@ The driver (`crates/app/claudemeter/src/driver.rs`) exists only in debug builds 
 
 ## App icon
 
-`assets/icon/claudemeter.svg` is the source. After changing it, run `python packaging/icon/render.py` (needs Inkscape on PATH and Pillow) to redraw `claudemeter-256.png`, `claudemeter-512.png` and `claudemeter.ico`, then rerun the rendered UI tests (About shows the icon; its gold hub is the test's marker). The build embeds the `.ico` as icon resource 1 (`crates/app/claudemeter/build.rs`), which GPUI uses for the window and taskbar; the tray uses the 256 px PNG.
+`assets/icon/claudemeter.svg` is the source. After changing it, run `python packaging/icon/render.py` (needs Inkscape on PATH and Pillow) to redraw `claudemeter-256.png`, `claudemeter-512.png` and `claudemeter.ico`, then rerun the rendered UI tests (About shows the icon; its gold hub is the test's marker). The build embeds the `.ico` as icon resource 1 (`crates/app/claudemeter/build.rs`), which GPUI uses for the window and taskbar; the tray uses the 256 px PNG. The same resource gives the program its details in Explorer (version, *Breren* as company): `resources/windows/claudemeter.rc` is a template whose `@VERSION@`-style fields `build.rs` fills from the manifest, and the installer test checks them. It has no file header: the resource compiler reads `#` lines as directives.
 
 ---
 
@@ -139,7 +141,7 @@ powershell -File packaging\windows\build-installer.ps1      # → dist\…-setup
 powershell -File packaging\windows\test-installer.ps1       # install, reinstall, over a running copy, uninstall; checks each
 ```
 
-The test script refuses to run beside a real installation, installs into a scratch folder under `target/`, and deletes nothing outside `target/`. It uses the real per-user installed-app record and shortcuts while it runs, and removes them; your own start-at-logon entry is put back. It refuses to run while claudemeter runs. It also starts the installed program in the tray on a scratch home, to check that Setup closes a running copy and that Uninstall refuses until it quits.
+The test script refuses to run beside a real installation, installs into a scratch folder under `target/`, and deletes nothing outside `target/`. It uses the real per-user installed-app record and shortcuts while it runs, and removes them; your own start-at-logon entry is put back. It refuses to run while claudemeter runs, so don't run it beside the rendered or real-input tests: their copies hold the same running mark (`claudemeter-running`), and the uninstaller then refuses (exit code 1). It also starts the installed program in the tray on a scratch home, to check that Setup closes a running copy and that Uninstall refuses until it quits.
 
 **Steps:**
 
@@ -156,7 +158,7 @@ The test script refuses to run beside a real installation, installs into a scrat
    ```
 
    Another maintainer keeping the key in KeePassXC pipes it instead: `keepassxc-cli show -s -a Password <db> "<entry>" | claudemeter-sign sign - …`. Sign from Bash, not Windows PowerShell 5.1 (it re-encodes piped text).
-5. Upload the two `.minisig` files to the draft, attach the full set of 6 files to the GitLab and Codeberg releases (GitLab must have everything: the updater asks it on every check), then publish the GitHub draft. The updater only sees published releases, and offers nothing without its `.minisig`.
+5. Upload the two `.minisig` files to the draft, attach the full set of 6 files to the GitLab and Codeberg releases (GitLab must have everything: the updater asks it on every check), then publish the GitHub draft. The updater only sees published releases, and offers nothing without its `.minisig`. Codeberg caps release files per account (1.5 GiB, `GET /api/v1/user/quota`); when an upload is refused with *quota exceeded*, free space only from this repo's older releases (oldest first, never its latest), and if that isn't enough leave the Codeberg release with its notes and a line pointing to the GitHub release. 0.1.0 is like that: Codeberg has only its portable program.
 
 **The elevated helper.** `claudemeter --replace-installed <download>` is what the app runs with administrator rights when its folder isn't writable. It takes nothing on trust: it replaces only its own program, and only with a download whose `.minisig` a built-in release key signed for a newer version of this build's portable file (design decisions, D15). It exits 0 (done), 1 (refused or failed) or 2 (swapped, but the all-users installed-app record wasn't updated), writing the reason to `<download>.reason` for 2, and for 1 once the download itself passed its file checks. It isn't for people to run.
 
