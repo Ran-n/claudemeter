@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.954707
-+ Revised: 	2026/12/10 09:39:31.749645
++ Revised: 	2026/12/10 10:53:28.746919
 */
 
 //! The window's life: opened, hidden to the tray and brought back. Hiding closes the window and
@@ -123,17 +123,22 @@ impl AppWindow {
 
     fn open(&self, cx: &mut Context<Self>) -> Result<AnyWindowHandle, String> {
         let placement = self.session.read(cx).settings().window;
+        let screens = window_geometry::screens(cx);
         let visibility =
             if self.is_driven && !driver::shows_window() { Visibility::Cloaked } else { Visibility::Shown };
         let (session, updater, owner) = (self.session.clone(), self.updater.clone(), cx.weak_entity());
-        let opened = gpui_kit::open_window(window_geometry::window_options(placement, visibility), cx, |window, cx| {
-            if visibility == Visibility::Cloaked {
-                window_geometry::show_cloaked(window, cx);
-            }
-            let closing = session.clone();
-            window.on_window_should_close(cx, move |_, cx| should_close(&closing, owner.clone(), cx));
-            cx.new(|cx| Workspace::new(session, updater, window, cx))
-        });
+        let opened = gpui_kit::open_window(
+            window_geometry::window_options(placement, visibility, &screens),
+            cx,
+            |window, cx| {
+                if visibility == Visibility::Cloaked {
+                    window_geometry::show_cloaked(window, cx);
+                }
+                let closing = session.clone();
+                window.on_window_should_close(cx, move |_, cx| should_close(&closing, owner.clone(), cx));
+                cx.new(|cx| Workspace::new(session, updater, window, cx))
+            },
+        );
         opened.map(|(window, _)| window).map_err(|error| error.to_string())
     }
 

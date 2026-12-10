@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.796531
-+ Revised: 	2026/12/10 10:33:40.391423
++ Revised: 	2026/12/10 10:53:31.377562
 */
 
 //! "Update and restart": the verified download and the swap on their own thread, then the restart.
@@ -131,6 +131,21 @@ impl Updater {
         cx.notify();
     }
 
+    /// The download thread ended without its last word. After a finished install that is a
+    /// success; otherwise a failure, so the bar and Check now work again.
+    fn on_thread_gone(&mut self, offer: &Offer, cx: &mut Context<Self>) {
+        if !matches!(self.phase, Phase::Downloading { .. }) {
+            return;
+        }
+        tracing::error!(target: LOG, "the download thread stopped unexpectedly");
+        let result = if self.installed.load(Ordering::SeqCst) {
+            Ok(())
+        } else {
+            Err(Failure::Download(DownloadError::Disk("the download stopped unexpectedly".to_owned())))
+        };
+        self.on_events(offer, vec![Event::Done(result)], cx);
+    }
+
     /// Asks the download to stop; its thread deletes the file and reports the stop, and only then
     /// does the phase go idle. Ignored once the install step has begun (the program is being
     /// replaced, and the button is not offered).
@@ -161,5 +176,9 @@ async fn forward_events(
         if updater.update(cx, |updater, cx| updater.on_events(&offer, batch, cx)).is_err() {
             return;
         }
+    }
+    // The thread ended without saying how (it panicked): the updater mustn't stay "downloading".
+    if updater.update(cx, |updater, cx| updater.on_thread_gone(&offer, cx)).is_err() {
+        tracing::debug!(target: LOG, "the window closed before the download thread's end was handled");
     }
 }

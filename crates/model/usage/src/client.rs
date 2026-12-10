@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.360282
-+ Revised: 	2026/12/10 10:04:25.307533
++ Revised: 	2026/12/10 10:53:29.164713
 */
 
 //! The usage service as Claude Code's `/usage` asks it, with Claude Code's own sign-in.
@@ -94,12 +94,15 @@ pub fn claude_code_user_agent(version: &str) -> String {
     format!("claude-cli/{version} (external, cli)")
 }
 
-/// The user-facing reason for a failed request: a refused sign-in, a rate limit, or the service
-/// being unreachable.
+/// The user-facing reason for a failed request: a refused sign-in, a rate limit, a request the
+/// service no longer accepts, or the service being unreachable.
 fn usage_error_from_http(error: HttpError) -> UsageError {
     match error {
         HttpError::Status(401 | 403) => UsageError::SignInExpired,
         HttpError::Status(429) => UsageError::RateLimited,
+        // Another refusal (404, 400, …) means the service changed what it accepts: an update is
+        // the fix, not the connection. A 5xx is the service being down, like no connection.
+        HttpError::Status(code @ 400..=499) => UsageError::Unreadable(format!("the service answered {code}")),
         other => UsageError::Unreachable(other),
     }
 }

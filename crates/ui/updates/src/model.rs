@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.888665
-+ Revised: 	2026/12/10 10:33:40.658907
++ Revised: 	2026/12/10 10:53:34.084471
 */
 
 //! The updater's state in the window: the last status, the download, and what the banner shows.
@@ -186,7 +186,9 @@ impl Updater {
         self.cancel.store(true, Ordering::SeqCst);
         self.generation += 1;
         let relaunch = matches!(self.phase, Phase::Installed { .. }).then(|| self.services.program.clone());
-        let relaunch_if_installed = matches!(self.phase, Phase::Downloading { stage: Stage::Installing, .. })
+        // Any download, not only one the UI already knows is installing: the thread may have begun
+        // the install a moment before its "installing" event reached the UI.
+        let relaunch_if_installed = matches!(self.phase, Phase::Downloading { .. })
             .then(|| (self.installed.clone(), self.services.program.clone()));
         QuitPlan {
             download: self.download_thread.take(),

@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/10 10:04:39.438333
++ Revised: 	2026/12/10 10:53:34.704476
 -->
 
 # claudemeter user guide
@@ -92,7 +92,7 @@ Settings has its own tabs: **General** (usage and system), **Appearance** (theme
 | **Language** | System, English or Español |
 | **Keep running in the tray when I close the window** | Closing the window hides it instead of quitting |
 | **Start at logon (in the tray)** | Starts claudemeter hidden in the tray when you log on to Windows |
-| **Check for updates automatically** | Looks for a new version a minute after the window first opens, then once a day (an hour after a failed check) |
+| **Check for updates automatically** | Looks for a new version a minute after claudemeter starts (also when it starts in the tray), then once a day; after a failed check, an hour later |
 
 Everything you change, including the window's place and size, is remembered.
 

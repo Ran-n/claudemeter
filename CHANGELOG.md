@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/10 10:33:35.564864
++ Revised: 	2026/12/10 10:53:28.605436
 -->
 
 # Changelog
@@ -31,7 +31,8 @@ All notable changes to claudemeter are recorded here. The format follows
 - Added an installing step to the update bar, after which an update can no longer be cancelled; quitting while it runs still restarts into the new version
 - Added an update check at once when claudemeter finds settings saved by a newer version
 - Added a message when the settings file can't be read at start, which leaves the file untouched instead of saving defaults over it
-- Added keeping every damaged settings file under its own dated name
+- Added keeping every damaged settings file under its own dated name, and keeping the other settings when one group holds a value this version can't read
+- Added moving the window back onto the main screen when the screen it was saved on is gone
 - Added a dialog for problems before the window opens, such as a running copy that doesn't answer
 - Added the uninstaller asking you to quit claudemeter first while it runs
 - Added daily log files, the last 14 kept, holding no sign-in token, name or e-mail address

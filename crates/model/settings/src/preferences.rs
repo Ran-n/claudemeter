@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.770853
-+ Revised: 	2026/12/10 08:43:30.538122
++ Revised: 	2026/12/10 10:53:29.037168
 */
 
 use serde::{Deserialize, Serialize};
@@ -71,11 +71,15 @@ pub struct Settings {
     /// Where and how big the window was; `None` until it has been moved or resized.
     #[serde(deserialize_with = "or_default")]
     pub window: Option<WindowPlacement>,
-    /// Refresh interval, always-on-top and the breakdown.
+    /// Refresh interval, always-on-top and the breakdown. Each group is lenient as a whole: a value
+    /// in it this version can't read costs that group its settings, never the others.
+    #[serde(deserialize_with = "or_default")]
     pub meter: MeterPreferences,
     /// Automatic checks and the version the user skipped.
+    #[serde(deserialize_with = "or_default")]
     pub updates: UpdatePreferences,
     /// The tray and start at logon.
+    #[serde(deserialize_with = "or_default")]
     pub system: SystemPreferences,
 }
 
@@ -122,6 +126,16 @@ mod tests {
         assert_eq!(settings.theme, ThemeMode::Dark);
         assert_eq!(settings.meter, MeterPreferences::default());
         assert_eq!(settings.language, None);
+    }
+
+    #[test]
+    fn a_wrong_typed_value_costs_only_its_own_group() {
+        let json = r#"{"theme":"dark","updates":{"last_check":"2026-12-10T10:00:00Z"},
+            "meter":{"refresh_minutes":15,"always_on_top":true}}"#;
+        let settings: Settings = serde_json::from_str(json).unwrap();
+        assert_eq!(settings.updates, UpdatePreferences::default());
+        assert_eq!(settings.theme, ThemeMode::Dark);
+        assert_eq!(settings.meter.refresh_minutes, 15);
     }
 
     #[test]

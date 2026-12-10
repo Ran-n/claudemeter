@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.315492
-+ Revised: 	2026/12/10 10:04:25.486987
++ Revised: 	2026/12/10 10:53:29.520311
 */
 
 use std::sync::Mutex;
@@ -119,6 +119,14 @@ fn failures_are_named_for_the_user() {
     assert_eq!(client(vec![token("t")], down).usage(), Err(UsageError::Unreachable(HttpError::Timeout)));
     let garbage = FakeHttp::new(vec![Ok(b"<html>".to_vec())]);
     assert!(matches!(client(vec![token("t")], garbage).usage(), Err(UsageError::Unreadable(_))));
+}
+
+#[test]
+fn a_refused_request_means_an_update_is_needed_and_a_server_error_means_it_is_down() {
+    let moved = FakeHttp::new(vec![Err(HttpError::Status(404))]);
+    assert!(matches!(client(vec![token("t")], moved).usage(), Err(UsageError::Unreadable(_))));
+    let down = FakeHttp::new(vec![Err(HttpError::Status(503))]);
+    assert_eq!(client(vec![token("t")], down).usage(), Err(UsageError::Unreachable(HttpError::Status(503))));
 }
 
 #[test]
