@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.888665
-+ Revised: 	2026/12/10 10:04:38.297027
++ Revised: 	2026/12/10 10:33:40.658907
 */
 
 //! The updater's state in the window: the last status, the download, and what the banner shows.
@@ -66,6 +66,8 @@ pub struct QuitPlan {
     pub relaunch: Option<std::path::PathBuf>,
     /// How long to wait for the download thread: longer once it is installing, which can't stop.
     pub wait: Duration,
+    /// The program to start if the install under way finishes during the wait.
+    pub relaunch_if_installed: Option<(Arc<AtomicBool>, std::path::PathBuf)>,
 }
 
 /// How long quitting waits for a cancelled download to stop.
@@ -92,6 +94,9 @@ pub struct Updater {
     /// Bumped whenever the schedule changes, so stale timers do nothing.
     pub(crate) generation: u64,
     pub(crate) cancel: Arc<AtomicBool>,
+    /// Raised by the download thread once the new program is in place, read at quit: an install
+    /// that finishes while quitting waits for it still restarts into the new version.
+    pub(crate) installed: Arc<AtomicBool>,
     pub(crate) download_thread: Option<JoinHandle<()>>,
     pub(crate) timer: Option<Task<()>>,
     /// The check's forwarding task; its own slot, so a download never orphans it (or the reverse).
@@ -119,6 +124,7 @@ impl Updater {
             earliest,
             generation: 0,
             cancel: Arc::new(AtomicBool::new(false)),
+            installed: Arc::new(AtomicBool::new(false)),
             download_thread: None,
             timer: None,
             check_work: None,
@@ -180,7 +186,14 @@ impl Updater {
         self.cancel.store(true, Ordering::SeqCst);
         self.generation += 1;
         let relaunch = matches!(self.phase, Phase::Installed { .. }).then(|| self.services.program.clone());
-        QuitPlan { download: self.download_thread.take(), relaunch, wait: quit_wait(&self.phase) }
+        let relaunch_if_installed = matches!(self.phase, Phase::Downloading { stage: Stage::Installing, .. })
+            .then(|| (self.installed.clone(), self.services.program.clone()));
+        QuitPlan {
+            download: self.download_thread.take(),
+            relaunch,
+            wait: quit_wait(&self.phase),
+            relaunch_if_installed,
+        }
     }
 }
 
@@ -195,6 +208,12 @@ impl QuitPlan {
         }
         if !handle.is_finished() {
             tracing::warn!(target: "claudemeter::update", "the download didn't stop within {} s of quitting", self.wait.as_secs());
+        }
+        if let Some((installed, program)) = self.relaunch_if_installed.take()
+            && installed.load(Ordering::SeqCst)
+        {
+            tracing::info!(target: "claudemeter::update", "the update finished installing while quitting; restarting into it");
+            self.relaunch = Some(program);
         }
     }
 }
@@ -217,6 +236,27 @@ mod tests {
 
     fn downloading(stage: Stage) -> Phase {
         Phase::Downloading { version: semver::Version::new(9, 0, 0), progress: None, stage }
+    }
+
+    /// A quit plan whose install flag is `flag`, with a thread that has already ended.
+    fn plan_for(flag: Arc<AtomicBool>) -> QuitPlan {
+        let thread = std::thread::spawn(|| {});
+        QuitPlan {
+            download: Some(thread),
+            relaunch: None,
+            wait: QUIT_WAIT,
+            relaunch_if_installed: Some((flag, std::path::PathBuf::from("claudemeter.exe"))),
+        }
+    }
+
+    #[test]
+    fn an_install_that_finishes_while_quitting_still_restarts() {
+        let mut plan = plan_for(Arc::new(AtomicBool::new(true)));
+        plan.wait_for_download();
+        assert_eq!(plan.relaunch, Some(std::path::PathBuf::from("claudemeter.exe")));
+        let mut unfinished = plan_for(Arc::new(AtomicBool::new(false)));
+        unfinished.wait_for_download();
+        assert_eq!(unfinished.relaunch, None);
     }
 
     #[test]

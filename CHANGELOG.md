@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.582316
-+ Revised: 	2026/12/10 10:04:23.794200
++ Revised: 	2026/12/10 10:33:35.564864
 -->
 
 # Changelog
@@ -28,7 +28,7 @@ All notable changes to claudemeter are recorded here. The format follows
 - Added light, dark and system themes in the app's own palettes, and English and Spanish
 - Added the in-app updater: it checks GitHub and GitLab, verifies the signature and checksum before installing, and restarts into the new version
 - Added updating a copy in a folder you can't write to, after one administrator prompt; the administrator's step installs only a newer claudemeter signed with its release key
-- Added an installing step to the update bar, after which an update can no longer be cancelled
+- Added an installing step to the update bar, after which an update can no longer be cancelled; quitting while it runs still restarts into the new version
 - Added an update check at once when claudemeter finds settings saved by a newer version
 - Added a message when the settings file can't be read at start, which leaves the file untouched instead of saving defaults over it
 - Added keeping every damaged settings file under its own dated name

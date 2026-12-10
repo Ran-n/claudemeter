@@ -1,10 +1,11 @@
 # ------------------------------------------------------------------------------
 #+ Authors: 	Ran# <ran.hash@proton.me>
 #+ Created: 	2026/12/09 17:10:23.629035
-#+ Revised: 	2026/12/09 17:10:23.629035
+#+ Revised: 	2026/12/10 10:33:36.518011
 # ------------------------------------------------------------------------------
 
 # The clean-code limits: functions 40 lines, 4 parameters, nesting 3 inside a body, no bool flags.
+# Clippy counts the impl and fn blocks as levels too, so a nesting threshold of 4 is 3 inside a body.
 too-many-lines-threshold = 40
 too-many-arguments-threshold = 4
 excessive-nesting-threshold = 4

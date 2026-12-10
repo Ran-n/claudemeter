@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.796531
-+ Revised: 	2026/12/10 09:39:36.428716
++ Revised: 	2026/12/10 10:33:40.391423
 */
 
 //! "Update and restart": the verified download and the swap on their own thread, then the restart.
@@ -47,6 +47,8 @@ impl Updater {
         // Each download gets a fresh cancel flag.
         let cancel = Arc::new(AtomicBool::new(false));
         self.cancel = cancel.clone();
+        let installed = Arc::new(AtomicBool::new(false));
+        self.installed = installed.clone();
         let services = self.services.clone();
         let job = (*offer).clone();
         let spawned = worker::spawn("claudemeter-update-download", move |sender| {
@@ -60,7 +62,8 @@ impl Updater {
                 .and_then(|file| {
                     drop(sender.send(Event::Installing));
                     install(file, &*services.replacer, &cancel).map_err(Failure::Install)
-                });
+                })
+                .inspect(|()| installed.store(true, Ordering::SeqCst));
             let _ = sender.send(Event::Done(result));
         });
         let (handle, receiver) = match spawned {

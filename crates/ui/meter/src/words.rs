@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.538208
-+ Revised: 	2026/12/10 10:04:31.409658
++ Revised: 	2026/12/10 10:33:39.596627
 */
 
 //! What each limit, plan and problem is called on screen.
@@ -75,7 +75,12 @@ pub fn credits_state(language: Language, credits: &Credits) -> String {
         Some("out_of_credits") => {
             tr_with(language, Text::CreditsOffReason, &[tr(language, Text::CreditsReasonOutOfCredits)])
         }
-        Some(other) => tr_with(language, Text::CreditsOffReason, &[&other.replace('_', " ")]),
+        // A reason this version has no words for: the service's code would be English in every
+        // language, so it says only "off" and leaves the code to the log.
+        Some(other) => {
+            tracing::info!(target: "claudemeter::meter", reason = other, "credits are off for a reason with no words yet");
+            tr(language, Text::CreditsOff).to_owned()
+        }
         None => tr(language, Text::CreditsOff).to_owned(),
     }
 }
@@ -159,7 +164,9 @@ mod tests {
         };
         assert_eq!(credits_state(EN, &credits), "Off (no credits left)");
         credits.disabled_reason = Some("spend_cap".to_owned());
-        assert_eq!(credits_state(EN, &credits), "Off (spend cap)");
+        // A reason with no words yet says only "off", in every language.
+        assert_eq!(credits_state(EN, &credits), tr(EN, Text::CreditsOff));
+        assert_eq!(credits_state(Language::Spanish, &credits), tr(Language::Spanish, Text::CreditsOff));
         credits.is_enabled = true;
         assert_eq!(credits_state(EN, &credits), "On: used when you reach a plan limit");
     }

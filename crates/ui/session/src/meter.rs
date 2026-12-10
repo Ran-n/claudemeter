@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.823169
-+ Revised: 	2026/12/10 10:04:32.082059
++ Revised: 	2026/12/10 10:33:40.039002
 */
 
 //! The latest usage and the timer that asks for the next. A refresh runs off the UI thread and
@@ -39,6 +39,16 @@ pub struct MeterState {
     pub refusals_in_a_row: u32,
 }
 
+/// The account (plan, linked API organisation and its balance: up to three requests) is asked on
+/// every this-many refreshes, and on any refresh while it is missing or its last read failed: it
+/// changes rarely, and the service is undocumented, so it isn't asked more than needed.
+const ACCOUNT_EVERY: u64 = 6;
+
+/// Whether this refresh also reads the account.
+fn needs_account(meter: &MeterState) -> bool {
+    meter.account.is_none() || meter.account_problem.is_some() || meter.refreshes.is_multiple_of(ACCOUNT_EVERY)
+}
+
 /// One refresh's results, carried back to the UI thread.
 struct Fetched {
     report: Result<UsageReport, UsageError>,
@@ -60,11 +70,12 @@ impl Session {
         self.refresh_timer = None;
         cx.notify();
         let source = self.services.usage.clone();
+        let wants_account = needs_account(&self.meter);
         let task = cx.spawn(async move |this, cx| {
             let fetched = cx
                 .background_spawn(async move {
                     let report = source.usage();
-                    let account = report.is_ok().then(|| source.account());
+                    let account = (report.is_ok() && wants_account).then(|| source.account());
                     Fetched { report, account }
                 })
                 .await;
@@ -166,6 +177,25 @@ mod tests {
     use super::*;
 
     const BASE: Duration = Duration::from_secs(3600);
+
+    fn with_account(refreshes: u64) -> MeterState {
+        let account = usage::Account { name: None, email: None, organization: None, plan: None, api_org: None };
+        MeterState { account: Some(account), refreshes, ..MeterState::default() }
+    }
+
+    #[test]
+    fn the_account_is_read_first_then_every_sixth_refresh() {
+        assert!(needs_account(&MeterState::default()));
+        assert!(!needs_account(&with_account(1)));
+        assert!(!needs_account(&with_account(5)));
+        assert!(needs_account(&with_account(ACCOUNT_EVERY)));
+    }
+
+    #[test]
+    fn a_failed_account_read_is_tried_again_on_the_next_refresh() {
+        let failed = MeterState { account_problem: Some(UsageError::RateLimited), ..with_account(1) };
+        assert!(needs_account(&failed));
+    }
 
     fn at(minute: u32) -> DateTime<Utc> {
         Utc.with_ymd_and_hms(2026, 12, 10, 12, minute, 0).unwrap()

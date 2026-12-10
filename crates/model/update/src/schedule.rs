@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.836397
-+ Revised: 	2026/12/09 17:10:25.836397
++ Revised: 	2026/12/10 10:33:37.908102
 */
 
 //! When the next automatic check is due.
@@ -28,8 +28,10 @@ pub fn next_check_at(last_success: Option<i64>, failed_at: Option<i64>, now: i64
         Some(at) => at.saturating_add(seconds(CHECK_INTERVAL)),
     };
     let due = match failed_at {
+        // A failure since the last success always waits a full retry interval: the daily check it
+        // replaced is already due, and taking that would retry at once, again and again.
         Some(at) if last_success.is_none_or(|success| at >= success) => {
-            after_success.min(at.min(now).saturating_add(seconds(RETRY_INTERVAL)))
+            at.min(now).saturating_add(seconds(RETRY_INTERVAL))
         }
         _ => after_success,
     };
@@ -59,7 +61,13 @@ mod tests {
     #[test]
     fn an_hour_after_a_failure() {
         assert_eq!(next_check_at(Some(NOW - 2 * HOUR), Some(NOW), NOW, NOW), NOW + HOUR);
-        assert_eq!(next_check_at(None, Some(NOW), NOW, NOW), NOW);
+        assert_eq!(next_check_at(None, Some(NOW), NOW, NOW), NOW + HOUR);
+    }
+
+    #[test]
+    fn a_failed_overdue_daily_check_waits_an_hour_not_zero() {
+        assert_eq!(next_check_at(Some(NOW - 2 * DAY), Some(NOW), NOW, EARLIEST), NOW + HOUR);
+        assert_eq!(next_check_at(None, Some(NOW + 5), NOW + 10, EARLIEST), NOW + 5 + HOUR);
     }
 
     #[test]
