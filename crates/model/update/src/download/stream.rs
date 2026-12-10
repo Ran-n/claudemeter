@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.383892
-+ Revised: 	2026/12/10 12:43:17.596187
++ Revised: 	2026/12/10 13:17:22.004263
 */
 
 //! Steps 2–4 of a download: request the program, stream it into a temporary file while hashing,
@@ -18,6 +18,8 @@ use super::{DownloadError, DownloadJob, LOG, Progress, Watch};
 use crate::install::DOWNLOAD_PREFIX;
 use crate::signature::hashes::{Digests, Hasher};
 
+/// The body in pieces; an empty piece marks its end, so a reader that stops without one (a panic)
+/// is told apart from a finished body.
 type Chunks = mpsc::Receiver<std::io::Result<Vec<u8>>>;
 
 /// Chunks the reader may get ahead of the writer before it waits: a few, so a slow disk
@@ -79,13 +81,19 @@ fn copy(
                     tracing::warn!(target: LOG, %error, "the download's connection broke off");
                     DownloadError::Truncated
                 })?;
+                if chunk.is_empty() {
+                    return Ok(());
+                }
                 if meter.add(chunk.len() as u64) > limits.max_bytes {
                     return Err(DownloadError::TooLarge);
                 }
                 write(&chunk)?;
             }
             Err(mpsc::RecvTimeoutError::Timeout) => meter.idle_check(limits.stall)?,
-            Err(mpsc::RecvTimeoutError::Disconnected) => return Ok(()),
+            Err(mpsc::RecvTimeoutError::Disconnected) => {
+                tracing::error!(target: LOG, "the download's reader stopped before the end");
+                return Err(DownloadError::Interrupted);
+            }
         }
     }
 }
@@ -98,13 +106,13 @@ fn read_in_background(mut reader: Box<dyn Read + Send>, chunk: usize) -> std::io
         let mut buffer = vec![0u8; chunk];
         loop {
             let piece = match reader.read(&mut buffer) {
-                Ok(0) => return,
+                // At the end the piece is empty: the end mark.
                 Ok(read) => Ok(buffer[..read].to_vec()),
                 Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
                 Err(error) => Err(error),
             };
-            let failed = piece.is_err();
-            if sender.send(piece).is_err() || failed {
+            let is_last = piece.as_ref().is_ok_and(Vec::is_empty) || piece.is_err();
+            if sender.send(piece).is_err() || is_last {
                 return;
             }
         }
@@ -150,5 +158,39 @@ impl<'a> Meter<'a> {
         } else {
             Ok(())
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::AtomicBool;
+
+    use super::*;
+    use crate::download::Limits;
+
+    fn copied(pieces: Vec<std::io::Result<Vec<u8>>>) -> Result<Vec<u8>, DownloadError> {
+        let (sender, chunks) = mpsc::sync_channel(pieces.len().max(1));
+        for piece in pieces {
+            sender.send(piece).unwrap();
+        }
+        drop(sender);
+        let (cancel, mut progress) = (AtomicBool::new(false), |_: Progress| {});
+        let mut meter = Meter::new(None, &mut progress);
+        let mut body = Vec::new();
+        copy(&chunks, &mut meter, Watch { limits: Limits::default(), cancel: &cancel }, |chunk| {
+            body.extend_from_slice(chunk);
+            Ok(())
+        })?;
+        Ok(body)
+    }
+
+    #[test]
+    fn a_body_ends_at_its_end_mark() {
+        assert_eq!(copied(vec![Ok(b"ab".to_vec()), Ok(b"c".to_vec()), Ok(Vec::new())]), Ok(b"abc".to_vec()));
+    }
+
+    #[test]
+    fn a_reader_gone_without_the_end_mark_is_an_interrupted_download() {
+        assert_eq!(copied(vec![Ok(b"ab".to_vec())]), Err(DownloadError::Interrupted));
     }
 }

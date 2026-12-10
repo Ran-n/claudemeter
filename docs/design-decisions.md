@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.478081
-+ Revised: 	2026/12/10 13:03:26.722534
++ Revised: 	2026/12/10 13:17:22.102853
 -->
 
 # claudemeter design decisions
@@ -38,7 +38,7 @@ The user's general rule routes third-party data fetches through Tor. This app is
 
 ## D5. Refresh schedule
 
-Every 5 minutes by default; the user can pick 1, 5, 15, 30 or 60 (all within 1–60). After a *429* the next wait doubles for each refusal in a row, up to an hour, and **Refresh now** waits it out too: the button is greyed out, and the tray's opens the window, which says why. The account (plan, linked API organisation and its prepaid balance: up to three requests) is asked with the first refresh, then with every sixth (every 30 minutes by default), and again on the next refresh while it is missing or its last read failed, up to two reads in a row (after that only the regular reads ask, so a part that always fails costs nothing more): it changes rarely, and the service is undocumented, so it isn't asked more than needed. When only the linked organisation or its balance couldn't be read, the last values stay for them until the next account read; with no last values to keep, they're asked again on the next refresh, under the same two-in-a-row limit. A failed refresh keeps the last figures on screen with their time and a line saying what to do. The countdowns are redrawn every 30 seconds by the usage tabs themselves, which exists only while the window is open, so nothing redraws while hidden.
+Every 5 minutes by default; the user can pick 1, 5, 15, 30 or 60 (all within 1–60). After a *429* the next wait doubles for each refusal in a row, up to an hour, and **Refresh now** waits it out too: the button is greyed out, and the tray's opens the window, which says why. The account (plan, linked API organisation and its prepaid balance: up to three requests) is asked with the first refresh, then with every sixth (every 30 minutes by default), and again on the next refresh while it is missing or its last read failed, up to two reads in a row (after that only the regular reads ask, so a part that always fails costs nothing more; an account read refused with *429* goes straight to the regular reads): it changes rarely, and the service is undocumented, so it isn't asked more than needed. When only the linked organisation or its balance couldn't be read, the last values stay for them until the next account read; with no last values to keep, they're asked again on the next refresh, under the same two-in-a-row limit. A failed refresh keeps the last figures on screen with their time and a line saying what to do. The countdowns are redrawn every 30 seconds by the usage tabs themselves, which exists only while the window is open, so nothing redraws while hidden.
 
 ## D6. Windows only
 

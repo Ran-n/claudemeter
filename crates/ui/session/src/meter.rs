@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:29.823169
-+ Revised: 	2026/12/10 13:03:26.596362
++ Revised: 	2026/12/10 13:17:22.071025
 */
 
 //! The latest usage and the timer that asks for the next. A refresh runs off the UI thread and
@@ -130,7 +130,15 @@ impl Session {
                 self.meter.problem = Some(error);
             }
         }
-        match fetched.account {
+        self.take_account(fetched.account);
+        self.schedule_refresh(cx);
+        cx.notify();
+    }
+
+    /// Keeps a fresh account read, filled from the last one where it missed a part; a failed one
+    /// leaves the last shown.
+    fn take_account(&mut self, account: Option<Result<Account, UsageError>>) {
+        match account {
             Some(Ok(account)) => {
                 if account.is_partial {
                     tracing::info!(target: LOG, "part of the account not read; the last values stay for it");
@@ -143,13 +151,16 @@ impl Session {
             }
             Some(Err(error)) => {
                 tracing::warn!(target: LOG, %error, "account not read; the last one stays shown");
+                // A service asking to slow down gets no quick retry: only the regular reads ask.
+                self.meter.account_misses_in_a_row = if error == UsageError::RateLimited {
+                    ACCOUNT_RETRIES
+                } else {
+                    self.meter.account_misses_in_a_row + 1
+                };
                 self.meter.account_problem = Some(error);
-                self.meter.account_misses_in_a_row += 1;
             }
             None => {}
         }
-        self.schedule_refresh(cx);
-        cx.notify();
     }
 
     /// Sets the next automatic refresh from the chosen interval and the back-off.

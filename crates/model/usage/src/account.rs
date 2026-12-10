@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:26.267777
-+ Revised: 	2026/12/10 12:52:41.353402
++ Revised: 	2026/12/10 13:17:22.040571
 */
 
 //! Who is signed in and on which plan.
@@ -81,7 +81,9 @@ impl Account {
             }
             other => return Account { api_org: other, ..self },
         };
-        Account { api_org, is_partial: false, ..self }
+        // Filled only if the last read had the parts: a balance still unknown is asked again.
+        let is_partial = api_org.as_ref().is_some_and(|org| org.uuid.is_some() && org.balance.is_none());
+        Account { api_org, is_partial, ..self }
     }
 }
 
@@ -135,5 +137,8 @@ mod tests {
         assert_eq!((unfilled.api_org, unfilled.is_partial), (Some(org("b", None)), true));
         let first = Account { is_partial: true, ..Account::default() }.with_missing_parts_from(None);
         assert!(first.is_partial);
+        let last_without_balance = Account { api_org: Some(org("a", None)), ..Account::default() };
+        let again = Account { api_org: Some(org("a", None)), is_partial: true, ..Account::default() };
+        assert!(again.with_missing_parts_from(Some(last_without_balance)).is_partial);
     }
 }
