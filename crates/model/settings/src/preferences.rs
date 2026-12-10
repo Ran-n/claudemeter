@@ -1,13 +1,13 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:24.770853
-+ Revised: 	2026/12/10 10:53:29.037168
++ Revised: 	2026/12/10 11:29:37.851745
 */
 
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::lenient::or_default;
+use crate::lenient::{each_field_or_default, or_default};
 use crate::{
     MeterPreferences, Page, SchemaVersion, SettingsTab, SystemPreferences, UpdatePreferences, WindowPlacement,
 };
@@ -71,15 +71,15 @@ pub struct Settings {
     /// Where and how big the window was; `None` until it has been moved or resized.
     #[serde(deserialize_with = "or_default")]
     pub window: Option<WindowPlacement>,
-    /// Refresh interval, always-on-top and the breakdown. Each group is lenient as a whole: a value
-    /// in it this version can't read costs that group its settings, never the others.
-    #[serde(deserialize_with = "or_default")]
+    /// Refresh interval, always-on-top and the breakdown. Each group is read field by field: a value
+    /// this version can't read costs only that one setting.
+    #[serde(deserialize_with = "each_field_or_default")]
     pub meter: MeterPreferences,
     /// Automatic checks and the version the user skipped.
-    #[serde(deserialize_with = "or_default")]
+    #[serde(deserialize_with = "each_field_or_default")]
     pub updates: UpdatePreferences,
     /// The tray and start at logon.
-    #[serde(deserialize_with = "or_default")]
+    #[serde(deserialize_with = "each_field_or_default")]
     pub system: SystemPreferences,
 }
 
@@ -129,11 +129,15 @@ mod tests {
     }
 
     #[test]
-    fn a_wrong_typed_value_costs_only_its_own_group() {
-        let json = r#"{"theme":"dark","updates":{"last_check":"2026-12-10T10:00:00Z"},
+    fn a_wrong_typed_value_costs_only_its_own_setting() {
+        let json = r#"{"theme":"dark","updates":{"last_check":"2026-12-10T10:00:00Z","check_automatically":false},
+            "system":{"close_to_tray":true,"start_at_logon":"yes"},
             "meter":{"refresh_minutes":15,"always_on_top":true}}"#;
         let settings: Settings = serde_json::from_str(json).unwrap();
-        assert_eq!(settings.updates, UpdatePreferences::default());
+        assert_eq!(settings.updates.last_check, None);
+        assert!(!settings.updates.check_automatically, "the readable choice is kept");
+        assert!(settings.system.close_to_tray, "the readable choice is kept");
+        assert!(!settings.system.start_at_logon);
         assert_eq!(settings.theme, ThemeMode::Dark);
         assert_eq!(settings.meter.refresh_minutes, 15);
     }

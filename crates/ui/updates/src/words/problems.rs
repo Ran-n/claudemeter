@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:07.896686
-+ Revised: 	2026/12/10 09:24:07.896686
++ Revised: 	2026/12/10 11:29:38.356631
 */
 
 //! The sentences for an update's problems (a failed check, download or install), translated from
@@ -24,6 +24,7 @@ fn download_reason(language: Language, error: &DownloadError) -> String {
         DownloadError::TookTooLong => tr(language, Text::ReasonTookTooLong).to_owned(),
         DownloadError::Truncated => tr(language, Text::ReasonTruncated).to_owned(),
         DownloadError::Cancelled => tr(language, Text::ReasonCancelled).to_owned(),
+        DownloadError::Interrupted => tr(language, Text::ReasonInterrupted).to_owned(),
         // The system's own words for the failure are logged, not shown: they are English.
         DownloadError::Disk(_) => tr(language, Text::ReasonDisk).to_owned(),
         DownloadError::ChecksumMismatch | DownloadError::Signature(_) => {
@@ -100,6 +101,20 @@ mod tests {
         assert!(!english.contains("os error"), "{english}");
         assert!(english.contains("it couldn't be saved"), "{english}");
         assert!(problem_line(Language::Spanish, &problem, "x").contains("no se ha podido guardar"));
+    }
+
+    #[test]
+    fn a_download_that_died_says_so_not_that_the_disk_failed() {
+        let problem = Problem::Download {
+            version: Version::new(1, 2, 0),
+            page: "https://example.invalid/v1.2.0".to_owned(),
+            error: DownloadError::Interrupted,
+        };
+        let english = problem_line(Language::English, &problem, "x");
+        assert!(english.contains("the download stopped unexpectedly"), "{english}");
+        assert!(!english.contains("saved"), "{english}");
+        let spanish = problem_line(Language::Spanish, &problem, "x");
+        assert!(spanish.contains("la descarga se detuvo de forma inesperada"), "{spanish}");
     }
 
     #[test]

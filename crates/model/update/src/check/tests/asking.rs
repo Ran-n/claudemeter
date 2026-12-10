@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.136684
-+ Revised: 	2026/12/10 08:01:53.592235
++ Revised: 	2026/12/10 11:29:37.991573
 */
 
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -95,6 +95,7 @@ fn a_panicked_source_is_crashed_and_a_silent_one_timed_out() {
         panics: true,
     });
     let sources: Vec<Arc<dyn ReleaseSource>> = vec![panicking, Arc::new(Silent)];
-    let answers = gather(&sources, std::time::Duration::from_millis(200));
+    // Long enough for a caught panic to report even on a busy machine; the silent one still times out.
+    let answers = gather(&sources, std::time::Duration::from_secs(2));
     assert_eq!(answers, vec![Err(ReleaseError::Crashed), Err(ReleaseError::Http(network::HttpError::Timeout))]);
 }

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:41.473873
-+ Revised: 	2026/12/10 09:39:32.356595
++ Revised: 	2026/12/10 11:29:37.423098
 */
 
 //! Starts the app's entities, opens the window, and closes everything cleanly on every way out.
@@ -131,6 +131,7 @@ struct Quitting {
 impl Quitting {
     fn run(&mut self, cx: &mut App) {
         let is_hidden = self.window.read(cx).is_hidden();
+        AppWindow::remember_place(&self.window, cx);
         self.window.update(cx, |window, _| window.stop());
         tracing::info!(target: "claudemeter", "quitting: tray stopped");
         let mut plan = self.updater.update(cx, |updater, _| updater.prepare_quit());

@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:25.558026
-+ Revised: 	2026/12/10 09:39:32.867042
++ Revised: 	2026/12/10 11:29:38.076857
 */
 
 //! The verified download: the signed statement is checked before one byte of the program is
@@ -75,6 +75,8 @@ pub enum DownloadError {
     Truncated,
     #[error("the download was cancelled")]
     Cancelled,
+    #[error("the download stopped unexpectedly")]
+    Interrupted,
     #[error("the download couldn't be saved: {0}")]
     Disk(String),
 }

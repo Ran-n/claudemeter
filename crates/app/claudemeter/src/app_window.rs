@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:23.954707
-+ Revised: 	2026/12/10 10:53:28.746919
++ Revised: 	2026/12/10 11:29:36.906327
 */
 
 //! The window's life: opened, hidden to the tray and brought back. Hiding closes the window and
@@ -140,6 +140,19 @@ impl AppWindow {
             },
         );
         opened.map(|(window, _)| window).map_err(|error| error.to_string())
+    }
+
+    /// Takes down where the window is now, so the save on quit has it: a move or resize is
+    /// otherwise saved only after it has settled for a moment.
+    pub fn remember_place(this: &Entity<Self>, cx: &mut App) {
+        let (window, session) = {
+            let me = this.read(cx);
+            (me.window, me.session.clone())
+        };
+        let Some(window) = window else { return };
+        if let Err(error) = window.update(cx, |_, window, cx| workspace::save_placement(&session, window, cx)) {
+            tracing::debug!(target: LOG, %error, "no window to take the place of");
+        }
     }
 
     /// Saves where the window is, then closes it; the app goes on in the tray.

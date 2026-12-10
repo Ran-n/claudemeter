@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.434990
-+ Revised: 	2026/12/10 10:04:37.811268
++ Revised: 	2026/12/10 11:29:38.205353
 */
 
 //! Every text with its English and Spanish wording, one entry each.
@@ -179,6 +179,7 @@ texts! {
     ReasonUnreadable => "the answer wasn't readable", "la respuesta no se podía leer";
     ReasonCrashed => "the check stopped unexpectedly", "la comprobación se detuvo inesperadamente";
     ReasonStalled => "the download stalled", "la descarga se quedó parada";
+    ReasonInterrupted => "the download stopped unexpectedly", "la descarga se detuvo de forma inesperada";
     ReasonTookTooLong => "the download took too long", "la descarga tardó demasiado";
     ReasonTruncated => "the download ended early", "la descarga terminó antes de tiempo";
     ReasonDisk => "it couldn't be saved", "no se ha podido guardar";

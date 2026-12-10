@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:30.796531
-+ Revised: 	2026/12/10 10:53:31.377562
++ Revised: 	2026/12/10 11:29:38.289052
 */
 
 //! "Update and restart": the verified download and the swap on their own thread, then the restart.
@@ -141,7 +141,7 @@ impl Updater {
         let result = if self.installed.load(Ordering::SeqCst) {
             Ok(())
         } else {
-            Err(Failure::Download(DownloadError::Disk("the download stopped unexpectedly".to_owned())))
+            Err(Failure::Download(DownloadError::Interrupted))
         };
         self.on_events(offer, vec![Event::Done(result)], cx);
     }
