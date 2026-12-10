@@ -1,7 +1,7 @@
 <!--
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.580906
-+ Revised: 	2026/12/10 12:52:41.537392
++ Revised: 	2026/12/10 14:56:24.974242
 -->
 
 # claudemeter user guide
@@ -131,8 +131,9 @@ the last check and **Check now**. A copy built from source doesn't update itself
 | The uninstaller says claudemeter is running | Quit it from its tray icon (**Quit**), then click OK |
 | The window doesn't open when you start it again | It is already running: look for its icon in the tray (it may be in the hidden icons) |
 
-**Collecting a log for a report:** quit claudemeter, start it from a terminal with
-`set LOG_LEVEL=debug` then `claudemeter`, reproduce the problem, and attach the newest file from
+**Collecting a log for a report:** quit claudemeter, then start it from PowerShell with
+`$env:LOG_LEVEL='debug'; & "$env:LOCALAPPDATA\Programs\claudemeter\claudemeter.exe"` (a portable
+copy: its own path instead), reproduce the problem, and attach the newest file from
 `%APPDATA%\Breren\claudemeter\data\logs` (one file a day; the last 14 are kept). The log never
 holds your sign-in token, your name or your e-mail address.
 

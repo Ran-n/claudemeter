@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.434651
-+ Revised: 	2026/12/10 09:39:34.423430
++ Revised: 	2026/12/10 14:56:24.890197
 */
 
 //! Removing what earlier updates left beside the program, at start-up. A file the system refuses
@@ -29,7 +29,7 @@ pub fn remove_leftovers_with(program: &Path, remove: &dyn Fn(&Path) -> io::Resul
             Err(error) if error.kind() == io::ErrorKind::NotFound => {}
             Err(error) if error.kind() == io::ErrorKind::PermissionDenied => {
                 tracing::info!(target: "claudemeter::update", file = %file_name(&path), %error,
-                    "an update leftover is kept: its folder needs administrator rights, and the next administrator update replaces it");
+                    "an update leftover is kept for now: the old copy may still be closing, or its folder needs administrator rights; it is tried again at the next start");
             }
             Err(error) => {
                 tracing::warn!(target: "claudemeter::update", file = %file_name(&path), %error,

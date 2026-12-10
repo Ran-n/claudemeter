@@ -1,7 +1,7 @@
 <#
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/09 17:10:31.888284
-+ Revised: 	2026/12/10 14:16:18.605144
++ Revised: 	2026/12/10 14:56:25.016731
 #>
 
 # Installs, reinstalls (also over a running copy) and uninstalls the Windows installer silently,
@@ -104,6 +104,10 @@ function Test-Installed {
     $printed = (& $exePath --version | Out-String).Trim()
     Assert-That ($printed -eq "claudemeter $($record.DisplayVersion)") "--version printed '$printed', the record says $($record.DisplayVersion)"
     Assert-That ($record.DisplayVersion -eq $version) "the record says $($record.DisplayVersion), the manifest $version"
+    # The program's own details, as Explorer shows them.
+    $details = (Get-Item $exePath).VersionInfo
+    Assert-That ($details.ProductVersion -eq $version) "the program's details say $($details.ProductVersion), the manifest $version"
+    Assert-That ($details.CompanyName -eq 'Breren') "the program's details name '$($details.CompanyName)' as the company"
 }
 
 # A real installation would be overwritten and then removed: never test beside one.

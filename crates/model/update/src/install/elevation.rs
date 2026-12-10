@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.743531
-+ Revised: 	2026/12/10 14:32:47.480757
++ Revised: 	2026/12/10 14:56:24.797630
 */
 
 //! Choosing how the program is replaced: directly, or through the administrator's copy of this
@@ -51,8 +51,6 @@ pub fn helper_arguments(download: &Path) -> Vec<String> {
     vec![REPLACE_FLAG.to_owned(), download.to_string_lossy().into_owned()]
 }
 
-/// Runs the helper for a verified download. The download's signature is written beside it first,
-/// so the helper can check it; both files are removed or consumed afterwards. `run` starts the
 /// Writes `bytes` into a file created fresh at `path`: whatever stands there (a leftover, or a
 /// link) is removed first, never written through.
 fn write_fresh(path: &Path, bytes: &[u8]) -> io::Result<()> {
@@ -65,6 +63,8 @@ fn write_fresh(path: &Path, bytes: &[u8]) -> io::Result<()> {
     io::Write::write_all(&mut file, bytes)
 }
 
+/// Runs the helper for a verified download. The download's signature is written beside it first,
+/// so the helper can check it; both files are removed or consumed afterwards. `run` starts the
 /// program with the arguments, elevated, and returns its exit code.
 pub fn run_elevated_replace(
     program: &Path,

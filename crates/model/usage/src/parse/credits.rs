@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 07:55:25.225819
-+ Revised: 	2026/12/10 14:32:47.560329
++ Revised: 	2026/12/10 14:56:24.848483
 */
 
 //! Extra-usage credits and money amounts: the `spend` fields, the older `extra_usage` fields and
@@ -61,8 +61,11 @@ fn read_money(value: &Value) -> Option<Money> {
 /// Digits after the decimal point, at most [`MAX_EXPONENT`]. A larger one would overflow the
 /// scale the amount is shown with, so the amount is refused.
 fn exponent(value: &Value) -> Option<u32> {
+    // A missing one is the caller's to report; a wrong one is reported here.
     let Some(exponent) = value.as_u64().and_then(|number| u32::try_from(number).ok()) else {
-        tracing::warn!(target: LOG, "a currency exponent that isn't a small whole number was refused");
+        if !value.is_null() {
+            tracing::warn!(target: LOG, "a currency exponent that isn't a small whole number was refused");
+        }
         return None;
     };
     if exponent > MAX_EXPONENT {
