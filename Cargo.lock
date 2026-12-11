@@ -982,7 +982,7 @@ dependencies = [
 
 [[package]]
 name = "claudemeter"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "chrono",
  "claudemeter-desktop",
@@ -1014,14 +1014,14 @@ dependencies = [
 
 [[package]]
 name = "claudemeter-asset-name"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "claudemeter-update",
 ]
 
 [[package]]
 name = "claudemeter-desktop"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "self-replace",
  "tempfile",
@@ -1032,7 +1032,7 @@ dependencies = [
 
 [[package]]
 name = "claudemeter-network"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "thiserror 2.0.21",
  "tracing",
@@ -1041,7 +1041,7 @@ dependencies = [
 
 [[package]]
 name = "claudemeter-settings"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -1052,7 +1052,7 @@ dependencies = [
 
 [[package]]
 name = "claudemeter-sign"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "claudemeter-update",
  "minisign-verify",
@@ -1063,7 +1063,7 @@ dependencies = [
 
 [[package]]
 name = "claudemeter-sign-in"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "chrono",
  "directories",
@@ -1075,7 +1075,7 @@ dependencies = [
 
 [[package]]
 name = "claudemeter-single-instance"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "tempfile",
  "tracing",
@@ -1083,11 +1083,11 @@ dependencies = [
 
 [[package]]
 name = "claudemeter-test-forge"
-version = "0.2.0"
+version = "0.2.1"
 
 [[package]]
 name = "claudemeter-tray"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "ksni",
  "png 0.17.16",
@@ -1097,7 +1097,7 @@ dependencies = [
 
 [[package]]
 name = "claudemeter-ui-meter"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "chrono",
  "claudemeter-network",
@@ -1111,7 +1111,7 @@ dependencies = [
 
 [[package]]
 name = "claudemeter-ui-session"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "chrono",
  "claudemeter-network",
@@ -1124,7 +1124,7 @@ dependencies = [
 
 [[package]]
 name = "claudemeter-ui-settings"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "claudemeter-settings",
  "claudemeter-ui-session",
@@ -1137,7 +1137,7 @@ dependencies = [
 
 [[package]]
 name = "claudemeter-ui-shared"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "chrono",
  "claudemeter-network",
@@ -1150,7 +1150,7 @@ dependencies = [
 
 [[package]]
 name = "claudemeter-ui-tests"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "base64 0.22.1",
  "chrono",
@@ -1164,7 +1164,7 @@ dependencies = [
 
 [[package]]
 name = "claudemeter-ui-updates"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "chrono",
  "claudemeter-network",
@@ -1179,7 +1179,7 @@ dependencies = [
 
 [[package]]
 name = "claudemeter-ui-workspace"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "claudemeter-desktop",
  "claudemeter-settings",
@@ -1195,7 +1195,7 @@ dependencies = [
 
 [[package]]
 name = "claudemeter-update"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "base64 0.22.1",
  "blake2",
@@ -1216,7 +1216,7 @@ dependencies = [
 
 [[package]]
 name = "claudemeter-usage"
-version = "0.2.0"
+version = "0.2.1"
 dependencies = [
  "chrono",
  "claudemeter-network",
