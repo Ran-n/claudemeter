@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 08:19:51.743531
-+ Revised: 	2026/12/10 21:19:24.059272
++ Revised: 	2026/12/11 07:48:00.169082
 */
 
 //! Choosing how the program is replaced: directly, or through the administrator's copy of this
@@ -22,8 +22,9 @@ pub const REPLACE_FLAG: &str = "--replace-installed";
 pub const EXIT_DONE: u32 = 0;
 /// The helper exits 1 when it could not replace the program; its note says why.
 pub const EXIT_FAILED: u32 = 1;
-/// The helper exits 2 when the program was replaced but the all-users record wasn't updated.
-pub const EXIT_SWAPPED: u32 = 2;
+/// The helper exits 3 when the program was replaced but the all-users record wasn't updated. Not
+/// 2: that is the usage error's code, which must never read as a swap.
+pub const EXIT_SWAPPED: u32 = 3;
 /// Where the app puts the download's signature so the administrator's copy can check it.
 const SIGNATURE_SUFFIX: &str = ".minisig";
 

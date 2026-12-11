@@ -15,6 +15,8 @@ All notable changes to claudemeter are recorded here. The format follows
 ### Changed
 
 - Changed the log to say whether an update replaced the program directly or with administrator rights
+- Changed the administrator step's "replaced, record not updated" exit code from 2 to 3, so a command-line usage error can never read as a successful update
+- Changed the log line about a kept update leftover to say that a protected folder's old copy goes at the next Windows restart
 
 ## [0.2.0] - 2026-12-10
 

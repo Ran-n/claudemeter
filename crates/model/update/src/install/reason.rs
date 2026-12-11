@@ -1,11 +1,11 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:06.466993
-+ Revised: 	2026/12/10 14:16:18.536316
++ Revised: 	2026/12/11 07:48:00.239122
 */
 
 //! The administrator's note: one line in `<download>.reason`, written by the helper when it stops
-//! with exit code 1 or 2, read and deleted by the app. The file sits in the user's folder, so the
+//! with exit code 1 or 3, read and deleted by the app. The file sits in the user's folder, so the
 //! app treats it as untrusted: it is size-capped, only its first line is used, and only a known
 //! code is turned into a translated sentence. The detail is for the log.
 

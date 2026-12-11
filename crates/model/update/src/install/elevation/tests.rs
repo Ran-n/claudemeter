@@ -1,7 +1,7 @@
 /*
 + Authors: 	Ran# <ran.hash@proton.me>
 + Created: 	2026/12/10 09:24:07.061937
-+ Revised: 	2026/12/10 14:32:47.506806
++ Revised: 	2026/12/11 07:48:00.200805
 */
 
 use std::cell::RefCell;
@@ -65,7 +65,7 @@ fn the_helper_is_given_the_download_and_nothing_else() {
 #[test]
 fn exit_codes_map_to_outcomes() {
     assert_eq!(elevated_outcome(Ok(0), None), Ok(()));
-    assert_eq!(elevated_outcome(Ok(2), note(None, "record")), Ok(()));
+    assert_eq!(elevated_outcome(Ok(3), note(None, "record")), Ok(()));
     assert_eq!(
         elevated_outcome(Ok(1), note(Some(HelperReason::Checksum), "the copy didn't match")),
         Err(InstallError::Administrator {
@@ -73,6 +73,12 @@ fn exit_codes_map_to_outcomes() {
             detail: "the copy didn't match".to_owned()
         })
     );
+}
+
+#[test]
+fn the_usage_errors_exit_code_is_never_read_as_a_swap() {
+    assert_ne!(EXIT_SWAPPED, 2, "2 is the command line's usage error");
+    assert!(elevated_outcome(Ok(2), None).is_err());
 }
 
 #[test]

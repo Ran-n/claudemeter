@@ -113,7 +113,8 @@ signature and checksum, replaces itself and restarts. If claudemeter sits in a f
 write to (for example a copy someone put in `C:\Program Files`), Windows asks for an
 administrator's permission once for that update; saying no leaves the old version in place (where
 Windows is set to approve administrators without asking, no prompt shows; the log says
-*replacing the program with administrator rights*). If
+*replacing the program with administrator rights*). The old copy, renamed
+`claudemeter.exe.old`, stays beside the program until Windows next restarts, then Windows deletes it. If
 claudemeter finds settings saved by a newer version of itself, it looks for an update at once.
 **Settings › Updates** shows the version,
 the last check and **Check now**. A copy built from source doesn't update itself.
